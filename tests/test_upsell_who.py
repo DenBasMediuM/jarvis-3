@@ -57,3 +57,12 @@ def test_merge_keeps_tickets_that_left_cache():
 def test_same_person():
     assert same_person("Аля (@Alya_Zlatina)", "Златіна Аля")
     assert not same_person("Аля (@Alya_Zlatina)", "Інна Балта")
+
+
+def test_same_ticket_amount_day_resent_counts_once():
+    vals = [
+        ["27.11.2026 16:25:26", "-1", "Аля", "125685 +500", "3093"],
+        ["27.11.2026 17:17:35", "-1", "Аля", "125685 +500", "3097"],
+        ["28.11.2026 10:00:00", "-1", "Аля", "125685 +500", "3101"],
+    ]
+    assert [e["date"] for e in parse_tg_rows(vals)] == ["2026-11-27", "2026-11-28"]
