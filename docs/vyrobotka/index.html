@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261103-upsell-month1" />
+  <link rel="stylesheet" href="./styles.css?v=20261129-who2" />
   <script src="../shared/auth.js?v=20261123-access1"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script src="./app.js?v=20261123-access1" defer></script>
+  <script src="./app.js?v=20261129-who2" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -125,6 +125,30 @@
               <div class="chart-box"><canvas id="chart-volume"></canvas></div>
             </article>
           </div>
+          <article class="card" id="upsell-who-card" hidden>
+            <h3>Кто проводил досогласования</h3>
+            <p class="card-sub">По сообщениям в ТГ (лист «dosoglasi») и живой ленте квитанции в CRM: за день сообщения ищем исходящий звонок
+              и кто первым правил квитанцию после него. Автор звонка в ленте — это линия (телефон), а не тот, кто говорил, поэтому засчитываем того, кто правил.
+              Разбираются квитанции, которые на момент утренней пересборки были в кэше «Качества» — это выборка, а не все досогласования.</p>
+            <p class="card-sub" id="upsell-who-note"></p>
+            <div class="chart-box"><canvas id="chart-upsell-who"></canvas></div>
+            <div class="table-wrap" style="margin-top:12px">
+              <table class="vtable">
+                <thead><tr><th>Кто (по ленте)</th><th>Досогласований</th><th>Сумма</th><th>Доля</th><th>По сообщению другого в ТГ</th></tr></thead>
+                <tbody id="tbody-upsell-who"></tbody>
+              </table>
+            </div>
+            <div class="upsell-filter" style="margin-top:12px">
+              <label><input type="checkbox" id="upsell-who-mismatch" /> только где делал не автор сообщения в ТГ</label>
+            </div>
+            <div class="table-wrap">
+              <table class="vtable">
+                <thead><tr><th>Дата</th><th>Квитанция</th><th>Сумма</th><th>В ТГ написал(а)</th><th>По ленте</th><th>Как определено</th></tr></thead>
+                <tbody id="tbody-upsell-who-list"></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn-link" id="upsell-who-more" hidden style="margin-top:8px"></button>
+          </article>
           <article class="card">
             <h3>По неделям</h3>
             <div class="table-wrap">

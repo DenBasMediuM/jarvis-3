@@ -48,6 +48,7 @@ _verify_lock = asyncio.Lock()
 _verify_task: asyncio.Task | None = None
 
 # Аккуратно к Gincore: строго по одной квитанции, паузы между запросами.
+UPSELL_WHO_KEY = "vyrobotka_upsell_who"
 VERIFY_PAUSE_S = 0.75
 VERIFY_BATCH_EVERY = 20
 VERIFY_BATCH_PAUSE_S = 4.0
@@ -776,6 +777,14 @@ class VyrobotkaService:
         else:
             await self.ensure_debt_baseline()
 
+        who_note = ""
+        try:
+            who = await self.sync_upsell_who(client, sid, probe)
+            who_note = f" Кто досогласовал: разобрано {who.get('analyzed', 0)} сообщ., всего {who.get('stored', 0)}."
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).warning("upsell_who: %s", exc)
+            who_note = f" Кто досогласовал: {exc}."
+
         total_rows = len(await self.db.vyrobotka_list_rows())
         pages_note = ""
         try:
@@ -792,10 +801,48 @@ class VyrobotkaService:
                 f"обновлено {updated} лист(ов), без изменений {skipped_same}; "
                 f"в кэше {len(await self.db.vyrobotka_list_sheet_stats())} листов, "
                 f"{total_rows} квитанций. "
-                f"Таблица: {probe.get('title') or sid}{pages_note}"
+                f"Таблица: {probe.get('title') or sid}{pages_note}.{who_note}"
             ),
             finished_at=_now(),
         )
+
+    async def sync_upsell_who(
+        self,
+        client: GoogleSheetsClient | None = None,
+        sid: str | None = None,
+        probe: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Лист «dosoglasi» + ленты из кэша Качества → кто провёл досогласование (копится)."""
+        from datetime import timedelta
+
+        from modules.vyrobotka.upsell_who import KEEP_DAYS, merge_results, parse_tg_rows
+
+        if client is None or sid is None:
+            client, sid = await self._client()
+        if probe is None:
+            probe = await client.probe(sid)
+        tab = next(
+            (str(s.get("title")) for s in probe.get("sheets") or [] if normalize_sheet_title(str(s.get("title") or "")).casefold() == "dosoglasi"),
+            None,
+        )
+        if not tab:
+            raise SheetsError("В таблице нет листа «dosoglasi»")
+        rng = client.a1_range(tab, "A:E")
+        vm = await client.batch_get_values(sid, [rng])
+        values = vm.get(rng) or (next(iter(vm.values())) if vm else [])
+        today = date.today()
+        entries = parse_tg_rows(values, since=today - timedelta(days=KEEP_DAYS))
+        feeds: dict[str, list[dict[str, Any]]] = {}
+        for r in await self.db.quality_list_orders():
+            try:
+                feeds[str(r.get("order_id"))] = json.loads(r.get("feed_json") or "[]")
+            except (TypeError, ValueError):
+                continue
+        prev = await self.db.get_setting(UPSELL_WHO_KEY, None) or {}
+        stored, stats = merge_results(prev.get("entries") or {}, entries, feeds, today=today)
+        state = {"entries": stored, "stats": stats, "updated_at": _now()}
+        await self.db.set_setting(UPSELL_WHO_KEY, state)
+        return {"ok": True, **stats}
 
     async def export_pages_snapshot(self, path: str | None = None) -> dict[str, Any]:
         """Собрать JSON для GitHub Pages (docs/vyrobotka/data.json)."""
@@ -829,6 +876,15 @@ class VyrobotkaService:
             },
             debt_decisions_series=debt.get("decisions_series"),
         )
+        from modules.vyrobotka.upsell_who import METHODS, export_rows
+
+        who = await self.db.get_setting(UPSELL_WHO_KEY, None) or {}
+        payload["upsell_who"] = {
+            "rows": export_rows(who.get("entries") or {}),
+            "stats": who.get("stats") or {},
+            "updated_at": who.get("updated_at"),
+            "methods": METHODS,
+        }
         out = write_vyrobotka_pages_json(payload, Path(path) if path else None)
         return {
             "ok": True,

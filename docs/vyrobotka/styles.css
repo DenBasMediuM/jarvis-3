@@ -387,3 +387,8 @@
   min-width: 200px;
 }
 .vtable tr.is-empty-week td { color: var(--muted); font-style: italic; }
+
+#tbody-upsell-who-list tr.is-mismatch td { background: rgba(214, 120, 40, 0.08); }
+#tbody-upsell-who-list .muted, #tbody-upsell-who .muted { color: #5d6b7c; font-size: 12px; }
+.btn-link { background: none; border: 1px solid rgba(28, 36, 48, 0.15); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: #2f6f4f; }
+.btn-link:hover { background: rgba(47, 111, 79, 0.06); }
