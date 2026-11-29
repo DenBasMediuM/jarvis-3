@@ -834,7 +834,14 @@ function weekStart(iso) {
 function renderUpsellWho() {
   const card = $("#upsell-who-card");
   const data = DATA?.upsell_who;
-  const all = data?.rows || [];
+  // повтор «квитанция +сумма» в тот же день (переслали в ТГ ещё раз) — одно досогласование
+  const seenWho = new Set();
+  const all = (data?.rows || []).filter((r) => {
+    const k = `${r.date}|${r.ticket}|${r.amount}`;
+    if (seenWho.has(k)) return false;
+    seenWho.add(k);
+    return true;
+  });
   if (!card) return;
   card.hidden = !all.length;
   if (!all.length) return;

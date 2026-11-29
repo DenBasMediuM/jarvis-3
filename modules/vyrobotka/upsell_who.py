@@ -95,9 +95,12 @@ def parse_tg_rows(values: list[list[Any]], *, since: date | None = None) -> list
         for m in TG_ITEM_RE.finditer(text):
             amount = _money(m.group("amount"))
             key = f"{msg_key}:{m.group('ticket')}"
-            if key in seen or not amount:
+            # повтор того же «квитанция +сумма» в тот же день (переслали ещё раз) — одно досогласование
+            same_day = f"{dt.date().isoformat()}|{m.group('ticket')}|{amount}"
+            if key in seen or same_day in seen or not amount:
                 continue
             seen.add(key)
+            seen.add(same_day)
             out.append(
                 {
                     "key": key,
@@ -186,6 +189,10 @@ def merge_results(
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """Пересчитать записи, у которых квитанция в кэше; остальные — как были. Старше KEEP_DAYS — удалить."""
     out = dict(stored or {})
+    current = {e["key"] for e in entries}
+    first_day = min((e["date"] for e in entries), default=None)
+    if first_day:
+        out = {k: v for k, v in out.items() if k in current or str(v.get("date") or "") < first_day}
     stats: dict[str, Any] = {"messages": len(entries), "analyzed": 0, "no_feed": 0, "by_month": {}}
     for e in entries:
         ym = e["date"][:7].replace("-", "")
