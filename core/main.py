@@ -552,6 +552,21 @@ async def vyrobotka_debt_decision_ingest() -> dict[str, Any]:
         raise HTTPException(500, str(exc)) from exc
 
 
+@app.post("/api/vyrobotka/upsell-who")
+async def vyrobotka_upsell_who() -> dict[str, Any]:
+    """Пересчитать «кто провёл досогласование» (лист dosoglasi + кэш Качества) и экспорт витрины."""
+    from modules.vyrobotka.sheets import SheetsError
+
+    if not vyrobotka_service:
+        raise HTTPException(503, "Сервис Выработка не готов")
+    try:
+        res = await vyrobotka_service.sync_upsell_who()
+        await vyrobotka_service.export_pages_snapshot()
+    except SheetsError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return res
+
+
 @app.post("/api/vyrobotka/export-pages")
 async def vyrobotka_export_pages() -> dict[str, Any]:
     """Записать docs/vyrobotka/data.json для GitHub Pages (без push)."""

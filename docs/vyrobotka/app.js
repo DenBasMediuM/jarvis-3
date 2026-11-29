@@ -11,6 +11,7 @@ let rsGoogleDynChart = null;
 let rsCallsDynChart = null;
 let moneyChart = null;
 let volumeChart = null;
+let whoChart = null;
 let debtChart = null;
 let bkCharts = {};
 let bqCharts = {};
@@ -523,7 +524,8 @@ function destroyCharts() {
   moneyChart?.destroy();
   volumeChart?.destroy();
   debtChart?.destroy();
-  moneyChart = volumeChart = debtChart = null;
+  whoChart?.destroy();
+  moneyChart = volumeChart = debtChart = whoChart = null;
 }
 
 function lineDefaults() {
@@ -586,6 +588,7 @@ function setTab(tab) {
   requestAnimationFrame(() => {
     moneyChart?.resize();
     volumeChart?.resize();
+    whoChart?.resize();
     debtChart?.resize();
     Object.values(bkCharts).forEach((c) => {
       try {
@@ -812,6 +815,143 @@ function renderUpsell(sheetsAll) {
       },
     });
   }
+  renderUpsellWho();
+}
+
+// ---------- Кто проводил досогласования ----------
+const WHO_COLORS = ["#2f6f4f", "#6b4f9a", "#c0612b", "#2b6ca3", "#a12828", "#8a7a1f", "#4f8a8b"];
+const WHO_OTHER = "Другие";
+const WHO_NONE = "Не определено";
+let whoShowAll = false;
+
+function weekStart(iso) {
+  const d = new Date(`${iso}T00:00:00`);
+  const wd = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - wd);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function renderUpsellWho() {
+  const card = $("#upsell-who-card");
+  const data = DATA?.upsell_who;
+  const all = data?.rows || [];
+  if (!card) return;
+  card.hidden = !all.length;
+  if (!all.length) return;
+  const month = upsellSelectedMonth();
+  const rows = month ? all.filter((r) => String(r.date || "").slice(0, 7).replace("-", "") === month) : all;
+  const label = (r) => r.who || WHO_NONE;
+
+  const byWho = new Map();
+  for (const r of rows) {
+    const k = label(r);
+    const a = byWho.get(k) || { n: 0, sum: 0, other: 0 };
+    a.n += 1;
+    a.sum += Number(r.amount) || 0;
+    if (r.who && !r.same) a.other += 1;
+    byWho.set(k, a);
+  }
+  const ranked = [...byWho.entries()].filter(([k]) => k !== WHO_NONE).sort((a, b) => b[1].n - a[1].n);
+  const top = ranked.slice(0, WHO_COLORS.length - 1).map(([k]) => k);
+  const groupOf = (r) => (!r.who ? WHO_NONE : top.includes(r.who) ? r.who : WHO_OTHER);
+  const groups = [...top, ...(ranked.length > top.length ? [WHO_OTHER] : []), ...(byWho.has(WHO_NONE) ? [WHO_NONE] : [])];
+
+  const msgs = data.stats?.by_month || {};
+  const msgN = month ? msgs[month] || 0 : Object.values(msgs).reduce((a, b) => a + b, 0);
+  const sure = rows.filter((r) => r.method === "call_edit").length;
+  const note = $("#upsell-who-note");
+  if (note) {
+    note.textContent =
+      `Разобрано ${rows.length}${msgN ? ` из ${msgN} сообщений «+сумма» в ТГ` : ""}${month ? ` за ${upsellMonthLabel(month).toLowerCase()}` : ""}` +
+      ` · уверенно (звонок → правка): ${sure}` +
+      (data.updated_at ? ` · обновлено ${new Date(data.updated_at).toLocaleString("ru-RU")}` : "");
+  }
+
+  const weeks = [...new Set(rows.map((r) => weekStart(r.date)))].sort();
+  const canvas = $("#chart-upsell-who");
+  if (canvas && typeof Chart !== "undefined") {
+    whoChart?.destroy();
+    const base = lineDefaults();
+    whoChart = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: weeks.map((w) => `нед. ${w.slice(8, 10)}.${w.slice(5, 7)}`),
+        datasets: groups.map((g, i) => ({
+          label: g,
+          data: weeks.map((w) => rows.filter((r) => groupOf(r) === g && weekStart(r.date) === w).length),
+          backgroundColor: g === WHO_NONE ? "#c9ced6" : g === WHO_OTHER ? "#9aa5b1" : WHO_COLORS[i % WHO_COLORS.length],
+          stack: "who",
+        })),
+      },
+      options: {
+        ...base,
+        scales: {
+          x: { stacked: true, grid: { display: false }, ticks: { color: "#5d6b7c", font: { size: 10 } } },
+          y: { stacked: true, beginAtZero: true, ticks: { precision: 0, color: "#5d6b7c", font: { size: 10 } }, grid: { color: "rgba(28,36,48,0.07)" } },
+        },
+      },
+    });
+  }
+
+  const total = rows.length || 1;
+  const tb = $("#tbody-upsell-who");
+  if (tb) {
+    tb.innerHTML = [...ranked, ...(byWho.has(WHO_NONE) ? [[WHO_NONE, byWho.get(WHO_NONE)]] : [])]
+      .map(
+        ([k, a]) => `<tr>
+          <td>${k === WHO_NONE ? `<span class="muted">${WHO_NONE}</span>` : escapeHtml(k)}</td>
+          <td>${a.n}</td>
+          <td>${fmtMoney(a.sum)}</td>
+          <td>${fmtPct(a.n / total)}</td>
+          <td>${k === WHO_NONE ? "—" : a.other}</td>
+        </tr>`,
+      )
+      .join("");
+  }
+
+  const methods = data.methods || {};
+  const onlyMismatch = $("#upsell-who-mismatch")?.checked;
+  const filtered = rows.filter((r) => !onlyMismatch || (r.who && !r.same));
+  const list = whoShowAll ? filtered : filtered.slice(0, 20);
+  const tl = $("#tbody-upsell-who-list");
+  if (tl) {
+    tl.innerHTML = list.length
+      ? list
+          .map(
+            (r) => `<tr class="${r.who && !r.same ? "is-mismatch" : ""}">
+          <td>${escapeHtml(fmtDateRu(r.date))}</td>
+          <td>${escapeHtml(r.ticket)}</td>
+          <td>${fmtMoney(r.amount)}</td>
+          <td>${escapeHtml(r.tg || "—")}</td>
+          <td>${r.who ? escapeHtml(r.who) : `<span class="muted">${WHO_NONE}</span>`}</td>
+          <td><span class="muted">${escapeHtml(methods[r.method] || r.method || "")}${r.line ? ` · линия: ${escapeHtml(r.line)}` : ""}</span></td>
+        </tr>`,
+          )
+          .join("")
+      : `<tr><td colspan="6" class="muted">Нет записей</td></tr>`;
+  }
+  const more = $("#upsell-who-more");
+  if (more) {
+    more.hidden = filtered.length <= 20;
+    more.textContent = whoShowAll ? "Свернуть" : `Показать все (${filtered.length})`;
+    if (!more.dataset.bound) {
+      more.dataset.bound = "1";
+      more.addEventListener("click", () => {
+        whoShowAll = !whoShowAll;
+        renderUpsellWho();
+      });
+    }
+  }
+  const cb = $("#upsell-who-mismatch");
+  if (cb && !cb.dataset.bound) {
+    cb.dataset.bound = "1";
+    cb.addEventListener("change", renderUpsellWho);
+  }
+}
+
+function fmtDateRu(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1].slice(2)}` : String(iso || "");
 }
 
 function renderDebt() {
