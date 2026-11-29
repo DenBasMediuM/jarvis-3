@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "exported_at": "2026-11-29T09:04:34.753741+00:00",
+  "exported_at": "2026-11-29T09:10:45.651009+00:00",
   "source": "jarvis-vyrobotka",
   "spreadsheet_title": "Рассчет прибыльности июнь",
   "sync": {
@@ -25348,5 +25348,901 @@
     "debt_daily": 33,
     "pending": 4,
     "rework": 0
+  },
+  "upsell_who": {
+    "rows": [
+      {
+        "date": "2026-11-28",
+        "ticket": "125735",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125685",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125685",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125664",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125626",
+        "amount": 3000.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125602",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125497",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-27",
+        "ticket": "125413",
+        "amount": 2000.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-26",
+        "ticket": "125598",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-26",
+        "ticket": "125590",
+        "amount": 2100.0,
+        "tg": "Аля",
+        "who": null,
+        "method": "no_events",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125520",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125496",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125475",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125458",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125442",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125318",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125213",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125113",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-25",
+        "ticket": "125070",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-24",
+        "ticket": "125309",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-24",
+        "ticket": "125140",
+        "amount": 2000.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-23",
+        "ticket": "125625",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Букулеско Маргарита",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-22",
+        "ticket": "125254",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-22",
+        "ticket": "125210",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-20",
+        "ticket": "125363",
+        "amount": 550.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-11-19",
+        "ticket": "125237",
+        "amount": 550.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-19",
+        "ticket": "125154",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-19",
+        "ticket": "124972",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-19",
+        "ticket": "124543",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-11-18",
+        "ticket": "125454",
+        "amount": 3800.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-18",
+        "ticket": "125403",
+        "amount": 1750.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-18",
+        "ticket": "125389",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Драгомарецкая Руслана",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-18",
+        "ticket": "125319",
+        "amount": 1500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-17",
+        "ticket": "125478",
+        "amount": 3500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-17",
+        "ticket": "125157",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-16",
+        "ticket": "125365",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-16",
+        "ticket": "125059",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-12",
+        "ticket": "125231",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-12",
+        "ticket": "125194",
+        "amount": 2150.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-12",
+        "ticket": "125144",
+        "amount": 1750.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-11-11",
+        "ticket": "125142",
+        "amount": 750.0,
+        "tg": "Аля",
+        "who": "Драгомарецкая Руслана",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-10",
+        "ticket": "125220",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-11-09",
+        "ticket": "125019",
+        "amount": 1500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-11-07",
+        "ticket": "124908",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-06",
+        "ticket": "124917",
+        "amount": 1600.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-11-05",
+        "ticket": "124928",
+        "amount": 1200.0,
+        "tg": "Аля",
+        "who": "Букулеско Маргарита",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-05",
+        "ticket": "124889",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Букулеско Маргарита",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-04",
+        "ticket": "124957",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Букулеско Маргарита",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-04",
+        "ticket": "124130",
+        "amount": 1350.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-11-03",
+        "ticket": "124989",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-11-03",
+        "ticket": "124675",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-11-02",
+        "ticket": "124879",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-31",
+        "ticket": "124799",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-10-31",
+        "ticket": "124786",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-10-31",
+        "ticket": "124605",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-10-30",
+        "ticket": "124737",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-10-29",
+        "ticket": "125006",
+        "amount": 650.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-28",
+        "ticket": "124563",
+        "amount": 750.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-23",
+        "ticket": "124864",
+        "amount": 300.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-10-19",
+        "ticket": "124554",
+        "amount": 1500.0,
+        "tg": "Аля",
+        "who": "Букулеско Маргарита",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-10-16",
+        "ticket": "124555",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Демина Виктория",
+        "method": "call_edit",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-10-12",
+        "ticket": "124449",
+        "amount": 650.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-12",
+        "ticket": "124434",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-12",
+        "ticket": "124433",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-10",
+        "ticket": "124390",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-10-09",
+        "ticket": "124436",
+        "amount": 3150.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-10-05",
+        "ticket": "123555",
+        "amount": 1650.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-09-30",
+        "ticket": "124213",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-09-29",
+        "ticket": "124218",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-09-29",
+        "ticket": "124086",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-09-29",
+        "ticket": "124084",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-09-29",
+        "ticket": "124076",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-09-25",
+        "ticket": "124081",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Ефимов Игорь Дмитрович",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-09-23",
+        "ticket": "123988",
+        "amount": 700.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-09-11",
+        "ticket": "123392",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-09-08",
+        "ticket": "123550",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-09-04",
+        "ticket": "123664",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Вовчук Владимир",
+        "method": "call_edit",
+        "line": "Вовчук Владимир",
+        "same": false
+      },
+      {
+        "date": "2026-08-27",
+        "ticket": "123302",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-08-26",
+        "ticket": "123295",
+        "amount": 400.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Вовчук Владимир",
+        "same": false
+      },
+      {
+        "date": "2026-08-25",
+        "ticket": "123130",
+        "amount": 750.0,
+        "tg": "Аля",
+        "who": "Інна Балта",
+        "method": "call_edit",
+        "line": "Вовчук Владимир",
+        "same": false
+      },
+      {
+        "date": "2026-08-20",
+        "ticket": "123162",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-08-05",
+        "ticket": "122916",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-08-04",
+        "ticket": "122863",
+        "amount": 2600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-06-19",
+        "ticket": "121780",
+        "amount": 550.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-06-17",
+        "ticket": "121627",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-06-12",
+        "ticket": "121677",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Ефимов Игорь Дмитрович",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": false
+      },
+      {
+        "date": "2026-05-28",
+        "ticket": "121443",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      }
+    ],
+    "stats": {
+      "messages": 1370,
+      "analyzed": 87,
+      "no_feed": 1283,
+      "by_month": {
+        "202605": 159,
+        "202606": 249,
+        "202607": 243,
+        "202608": 244,
+        "202609": 171,
+        "202610": 152,
+        "202611": 152
+      },
+      "stored": 87
+    },
+    "updated_at": "2026-11-29T09:10:34.144396+00:00",
+    "methods": {
+      "call_edit": "звонок → правка",
+      "edit_only": "правка без исходящего звонка",
+      "call_only": "звонок без правки",
+      "no_events": "в ленте за день пусто"
+    }
   }
 }
