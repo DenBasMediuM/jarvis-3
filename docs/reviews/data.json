@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-11-17T08:19:27.367878+00:00",
+  "exported_at": "2026-12-01T06:34:28.064042+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -5260,31 +5260,31 @@
   ],
   "google_latest": [
     {
-      "id": 34,
-      "day": "2026-11-17",
+      "id": 37,
+      "day": "2026-11-27",
       "branch_id": "karetnaya",
       "rating": 3.9,
-      "review_count": 836,
-      "noted_by": "demo",
-      "noted_at": "2026-11-17T07:46:35.672Z"
+      "review_count": 837,
+      "noted_by": "balta",
+      "noted_at": "2026-11-27T16:50:35.366Z"
     },
     {
-      "id": 36,
-      "day": "2026-11-17",
+      "id": 39,
+      "day": "2026-11-27",
       "branch_id": "levitana",
       "rating": 3.0,
       "review_count": 10,
-      "noted_by": "demo",
-      "noted_at": "2026-11-17T07:46:35.672Z"
+      "noted_by": "balta",
+      "noted_at": "2026-11-27T16:50:35.366Z"
     },
     {
-      "id": 35,
-      "day": "2026-11-17",
+      "id": 38,
+      "day": "2026-11-27",
       "branch_id": "segedskaya",
       "rating": 4.3,
       "review_count": 236,
-      "noted_by": "demo",
-      "noted_at": "2026-11-17T07:46:35.672Z"
+      "noted_by": "balta",
+      "noted_at": "2026-11-27T16:50:35.366Z"
     }
   ],
   "google_series": {
@@ -5296,7 +5296,8 @@
       "2026-11-03",
       "2026-11-04",
       "2026-11-13",
-      "2026-11-17"
+      "2026-11-17",
+      "2026-11-27"
     ],
     "by_branch": {
       "karetnaya": [
@@ -5347,6 +5348,12 @@
           "rating": 3.9,
           "review_count": 836,
           "noted_at": "2026-11-17T07:46:35.672Z"
+        },
+        {
+          "day": "2026-11-27",
+          "rating": 3.9,
+          "review_count": 837,
+          "noted_at": "2026-11-27T16:50:35.366Z"
         }
       ],
       "levitana": [
@@ -5397,6 +5404,12 @@
           "rating": 3.0,
           "review_count": 10,
           "noted_at": "2026-11-17T07:46:35.672Z"
+        },
+        {
+          "day": "2026-11-27",
+          "rating": 3.0,
+          "review_count": 10,
+          "noted_at": "2026-11-27T16:50:35.366Z"
         }
       ],
       "segedskaya": [
@@ -5447,6 +5460,12 @@
           "rating": 4.3,
           "review_count": 236,
           "noted_at": "2026-11-17T07:46:35.672Z"
+        },
+        {
+          "day": "2026-11-27",
+          "rating": 4.3,
+          "review_count": 236,
+          "noted_at": "2026-11-27T16:50:35.366Z"
         }
       ]
     }
@@ -5459,7 +5478,8 @@
       "2026-11-01",
       "2026-11-03",
       "2026-11-04",
-      "2026-11-13"
+      "2026-11-13",
+      "2026-11-27"
     ],
     "total": [
       {
@@ -5489,6 +5509,10 @@
       {
         "day": "2026-11-13",
         "count": 7
+      },
+      {
+        "day": "2026-11-27",
+        "count": 2
       }
     ],
     "by_manager": {
@@ -5520,6 +5544,10 @@
         {
           "day": "2026-11-13",
           "count": 0
+        },
+        {
+          "day": "2026-11-27",
+          "count": 0
         }
       ],
       "zlatal": [
@@ -5550,12 +5578,16 @@
         {
           "day": "2026-11-13",
           "count": 7
+        },
+        {
+          "day": "2026-11-27",
+          "count": 2
         }
       ]
     }
   },
   "outcome_counts": {
-    "will_review": 6,
+    "will_review": 8,
     "no_answer": 5,
     "wont_review": 32,
     "unhappy": 1
@@ -5563,12 +5595,12 @@
   "managers": [
     {
       "manager": "zlatal",
-      "total": 39,
-      "will_review": 5,
+      "total": 41,
+      "will_review": 7,
       "no_answer": 1,
       "wont_review": 32,
       "unhappy": 1,
-      "will_review_rate": 0.128
+      "will_review_rate": 0.171
     },
     {
       "manager": "demo",
@@ -5580,13 +5612,13 @@
       "will_review_rate": 0.2
     }
   ],
-  "calls_total": 44,
-  "will_review_rate": 0.136,
+  "calls_total": 46,
+  "will_review_rate": 0.174,
   "counts": {
     "pool": 56,
     "batch": 56,
     "queue_size": 10,
     "branches": 3,
-    "calls": 44
+    "calls": 46
   }
 }
