@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-01T06:12:55.250297+00:00",
+  "exported_at": "2026-12-02T07:01:34.232272+00:00",
   "title": "КПД филиалов",
   "branches": [
     {
@@ -389,34 +389,34 @@
       "year": 2026,
       "month": 12,
       "branch_id": "karetn",
-      "acceptances": 0,
-      "gross_profit": 28000.0,
-      "net_profit": 11260.0,
-      "expense": -16740.0,
+      "acceptances": 13,
+      "gross_profit": 42050.0,
+      "net_profit": 6402.0,
+      "expense": -35648.0,
       "refusals": 0,
-      "return_rate": null
+      "return_rate": 0.0
     },
     {
       "year": 2026,
       "month": 12,
       "branch_id": "levitan",
-      "acceptances": 0,
+      "acceptances": 2,
       "gross_profit": 3300.0,
       "net_profit": -3380.0,
       "expense": -6680.0,
       "refusals": 0,
-      "return_rate": null
+      "return_rate": 0.0
     },
     {
       "year": 2026,
       "month": 12,
       "branch_id": "seged",
-      "acceptances": 0,
-      "gross_profit": 19450.0,
-      "net_profit": 9850.0,
-      "expense": -9600.0,
+      "acceptances": 12,
+      "gross_profit": 36688.0,
+      "net_profit": 15688.0,
+      "expense": -21000.0,
       "refusals": 0,
-      "return_rate": null
+      "return_rate": 0.0
     }
   ],
   "charts": {
@@ -451,7 +451,7 @@
           270,
           243,
           229,
-          0
+          13
         ]
       },
       {
@@ -470,7 +470,7 @@
           277,
           281,
           268,
-          0
+          12
         ]
       },
       {
@@ -489,7 +489,7 @@
           29,
           38,
           35,
-          0
+          2
         ]
       }
     ],
@@ -510,7 +510,7 @@
           373185.0,
           364717.0,
           395518.0,
-          28000.0
+          42050.0
         ]
       },
       {
@@ -529,7 +529,7 @@
           305105.0,
           286987.01,
           319764.0,
-          19450.0
+          36688.0
         ]
       },
       {
@@ -569,7 +569,7 @@
           94137.0,
           144078.0,
           121821.0,
-          11260.0
+          6402.0
         ]
       },
       {
@@ -588,7 +588,7 @@
           117223.0,
           104587.01,
           82709.0,
-          9850.0
+          15688.0
         ]
       },
       {
@@ -628,7 +628,7 @@
           0.0,
           0.0,
           0.0,
-          null
+          0.0
         ]
       },
       {
@@ -647,7 +647,7 @@
           0.0,
           0.0,
           0.0,
-          null
+          0.0
         ]
       },
       {
@@ -666,7 +666,7 @@
           0.0,
           0.0,
           0.0,
-          null
+          0.0
         ]
       }
     ]
