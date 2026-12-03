@@ -882,7 +882,11 @@ function renderUpsellWho() {
     whoChart = new Chart(canvas, {
       type: "bar",
       data: {
-        labels: weeks.map((w) => `нед. ${w.slice(8, 10)}.${w.slice(5, 7)}`),
+        labels: weeks.map((w) => {
+          const e = new Date(`${w}T00:00:00`);
+          e.setDate(e.getDate() + 6);
+          return `${w.slice(8, 10)}.${w.slice(5, 7)}–${String(e.getDate()).padStart(2, "0")}.${String(e.getMonth() + 1).padStart(2, "0")}`;
+        }),
         datasets: groups.map((g, i) => ({
           label: g,
           data: weeks.map((w) => rows.filter((r) => groupOf(r) === g && weekStart(r.date) === w).length),
