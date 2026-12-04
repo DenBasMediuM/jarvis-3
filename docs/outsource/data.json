@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-03T06:53:07.908307+00:00",
+  "exported_at": "2026-12-04T07:13:04.721822+00:00",
   "source": "jarvis-outsource",
-  "generated_at": "2026-12-03T06:51:52.060812+00:00",
-  "today": "2026-12-03",
+  "generated_at": "2026-12-04T07:12:14.120528+00:00",
+  "today": "2026-12-04",
   "window": {
     "from": "2026-09-01",
-    "to": "2026-12-03",
+    "to": "2026-12-04",
     "months": [
       "2026-09",
       "2026-10",
@@ -21,7 +21,6 @@
     "Дубовой Юрий Владимирович",
     "Ефимов Игорь Дмитрович",
     "Знайдёнов Валентин",
-    "Коноваленко Владимир",
     "Курган Юрий",
     "Лазаренко Артем",
     "Максим Селиванов",
@@ -43,8 +42,8 @@
       "engineers_matched": [
         "Саша Андрусяк"
       ],
-      "in_work": 29,
-      "ready": 3,
+      "in_work": 30,
+      "ready": 2,
       "long_at_master": 15,
       "in_work_orders": [
         {
@@ -52,8 +51,8 @@
           "status": "Принят на доработку",
           "device": "инвертор гибридный",
           "accepted_at": "2025-12-05",
-          "days_total": 363,
-          "days_at_master": 399,
+          "days_total": 364,
+          "days_at_master": 400,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/117923"
@@ -63,8 +62,8 @@
           "status": "Принят на доработку",
           "device": "зар.станція Powe Flu...",
           "accepted_at": "2026-08-12",
-          "days_total": 113,
-          "days_at_master": 113,
+          "days_total": 114,
+          "days_at_master": 114,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/123094"
@@ -74,8 +73,8 @@
           "status": "Принят на доработку",
           "device": "зарядная станция WEL...",
           "accepted_at": "2026-08-29",
-          "days_total": 96,
-          "days_at_master": 93,
+          "days_total": 97,
+          "days_at_master": 94,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/123550"
@@ -85,8 +84,8 @@
           "status": "В процессе ремонта",
           "device": "зарядная станция ALL...",
           "accepted_at": "2026-09-04",
-          "days_total": 90,
-          "days_at_master": 86,
+          "days_total": 91,
+          "days_at_master": 87,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/123700"
@@ -96,8 +95,8 @@
           "status": "Принят в ремонт",
           "device": "ИБП APC",
           "accepted_at": "2026-10-06",
-          "days_total": 58,
-          "days_at_master": 58,
+          "days_total": 59,
+          "days_at_master": 59,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/124448"
@@ -107,8 +106,8 @@
           "status": "Принят в ремонт",
           "device": "ИБП APC",
           "accepted_at": "2026-10-06",
-          "days_total": 58,
-          "days_at_master": 58,
+          "days_total": 59,
+          "days_at_master": 59,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/124447"
@@ -118,8 +117,8 @@
           "status": "В процессе ремонта",
           "device": "зар. станція powerOa...",
           "accepted_at": "2026-10-05",
-          "days_total": 59,
-          "days_at_master": 58,
+          "days_total": 60,
+          "days_at_master": 59,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/124436"
@@ -129,8 +128,8 @@
           "status": "Принят в ремонт",
           "device": "зарядная станция OUK...",
           "accepted_at": "2026-11-04",
-          "days_total": 29,
-          "days_at_master": 27,
+          "days_total": 30,
+          "days_at_master": 28,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125149"
@@ -140,8 +139,8 @@
           "status": "На согласовании",
           "device": "зарядная станция Rea...",
           "accepted_at": "2026-11-04",
-          "days_total": 29,
-          "days_at_master": 27,
+          "days_total": 30,
+          "days_at_master": 28,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125144"
@@ -151,8 +150,8 @@
           "status": "В процессе ремонта",
           "device": "Зарядная станция Fla...",
           "accepted_at": "2026-11-04",
-          "days_total": 29,
-          "days_at_master": 27,
+          "days_total": 30,
+          "days_at_master": 28,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125140"
@@ -162,8 +161,8 @@
           "status": "В процессе ремонта",
           "device": "зарядная станция ANK...",
           "accepted_at": "2026-11-10",
-          "days_total": 23,
-          "days_at_master": 23,
+          "days_total": 24,
+          "days_at_master": 24,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125305"
@@ -173,8 +172,8 @@
           "status": "Принят в ремонт",
           "device": "зарядная станция pec...",
           "accepted_at": "2026-11-07",
-          "days_total": 26,
-          "days_at_master": 23,
+          "days_total": 27,
+          "days_at_master": 24,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125236"
@@ -184,8 +183,8 @@
           "status": "Принят в ремонт",
           "device": "УПС Logic Power 1200 va",
           "accepted_at": "2026-11-07",
-          "days_total": 26,
-          "days_at_master": 23,
+          "days_total": 27,
+          "days_at_master": 24,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125229"
@@ -195,8 +194,8 @@
           "status": "Ждем оплату",
           "device": "зарядная станция brand",
           "accepted_at": "2026-11-16",
-          "days_total": 17,
-          "days_at_master": 17,
+          "days_total": 18,
+          "days_at_master": 18,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125478"
@@ -206,8 +205,8 @@
           "status": "В процессе ремонта",
           "device": "зарядная станция pre...",
           "accepted_at": "2026-11-16",
-          "days_total": 17,
-          "days_at_master": 16,
+          "days_total": 18,
+          "days_at_master": 17,
           "long": true,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125454"
@@ -217,8 +216,8 @@
           "status": "Принят в ремонт",
           "device": "зар. станція bluetti...",
           "accepted_at": "2026-11-19",
-          "days_total": 14,
-          "days_at_master": 13,
+          "days_total": 15,
+          "days_at_master": 14,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125550"
@@ -228,8 +227,8 @@
           "status": "На согласовании",
           "device": "зарядная станция myA...",
           "accepted_at": "2026-11-19",
-          "days_total": 14,
-          "days_at_master": 13,
+          "days_total": 15,
+          "days_at_master": 14,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125546"
@@ -239,8 +238,8 @@
           "status": "В процессе ремонта",
           "device": "зарядная станция BRE...",
           "accepted_at": "2026-11-13",
-          "days_total": 20,
-          "days_at_master": 13,
+          "days_total": 21,
+          "days_at_master": 14,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125413"
@@ -250,8 +249,8 @@
           "status": "Принят в ремонт",
           "device": "ИБП Luxeon",
           "accepted_at": "2026-11-23",
-          "days_total": 10,
-          "days_at_master": 9,
+          "days_total": 11,
+          "days_at_master": 10,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125634"
@@ -261,8 +260,8 @@
           "status": "В процессе ремонта",
           "device": "ИБП Luxeon UPS-500L",
           "accepted_at": "2026-11-23",
-          "days_total": 10,
-          "days_at_master": 9,
+          "days_total": 11,
+          "days_at_master": 10,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125630"
@@ -272,8 +271,8 @@
           "status": "На согласовании",
           "device": "Инвертор WimpeX 3000",
           "accepted_at": "2026-11-23",
-          "days_total": 10,
-          "days_at_master": 9,
+          "days_total": 11,
+          "days_at_master": 10,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125626"
@@ -283,8 +282,8 @@
           "status": "В процессе ремонта",
           "device": "зарядна станція Powe...",
           "accepted_at": "2026-11-22",
-          "days_total": 11,
-          "days_at_master": 9,
+          "days_total": 12,
+          "days_at_master": 10,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125600"
@@ -294,8 +293,8 @@
           "status": "Принят в ремонт",
           "device": "Бесперебойник Kstar",
           "accepted_at": "2026-11-22",
-          "days_total": 11,
-          "days_at_master": 9,
+          "days_total": 12,
+          "days_at_master": 10,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125597"
@@ -305,8 +304,8 @@
           "status": "Принят в ремонт",
           "device": "зар. станция Free En...",
           "accepted_at": "2026-11-21",
-          "days_total": 12,
-          "days_at_master": 9,
+          "days_total": 13,
+          "days_at_master": 10,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125589"
@@ -316,8 +315,8 @@
           "status": "Принят в ремонт",
           "device": "инвертор  charger GG...",
           "accepted_at": "2026-11-20",
-          "days_total": 13,
-          "days_at_master": 9,
+          "days_total": 14,
+          "days_at_master": 10,
           "long": false,
           "location": "Аутсорс Андрусяк",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125580"
@@ -327,8 +326,8 @@
           "status": "Принят в ремонт",
           "device": "бесперебойник Ritar",
           "accepted_at": "2026-11-27",
-          "days_total": 6,
-          "days_at_master": 6,
+          "days_total": 7,
+          "days_at_master": 7,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125733"
@@ -338,8 +337,8 @@
           "status": "Принят в ремонт",
           "device": "Стабилизатор ЭЛЕКС Г...",
           "accepted_at": "2026-12-01",
-          "days_total": 2,
-          "days_at_master": 2,
+          "days_total": 3,
+          "days_at_master": 3,
           "long": false,
           "location": "Каретный Центральный Перемещен...",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125794"
@@ -349,8 +348,8 @@
           "status": "Принят в ремонт",
           "device": "зар.станція oukitel ...",
           "accepted_at": "2026-11-30",
-          "days_total": 3,
-          "days_at_master": 2,
+          "days_total": 4,
+          "days_at_master": 3,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125759"
@@ -360,21 +359,32 @@
           "status": "Принят в ремонт",
           "device": "зарядная станция PEC...",
           "accepted_at": "2026-11-25",
-          "days_total": 8,
-          "days_at_master": 2,
+          "days_total": 9,
+          "days_at_master": 3,
           "long": false,
           "location": "Каретный Центральный Центральн...",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125682"
+        },
+        {
+          "ticket": "125861",
+          "status": "Принят в ремонт",
+          "device": "зар. станція allpowe...",
+          "accepted_at": "2026-12-03",
+          "days_total": 1,
+          "days_at_master": 1,
+          "long": false,
+          "location": "Сегедская, основной Сегедская",
+          "url": "https://itserviceoutsourcing.gincore.net/orders/125861"
         }
       ],
-      "orders_total": 83,
+      "orders_total": 84,
       "issued": 15,
-      "refusals": 38,
+      "refusals": 39,
       "in_progress": 30,
-      "return_rate": 0.717,
-      "gross": 61850.0,
-      "payouts": 47300.0,
-      "net": 14550.0,
+      "return_rate": 0.7222,
+      "gross": 67200.0,
+      "payouts": 55300.0,
+      "net": 11900.0,
       "by_month": [
         {
           "month": "2026-09",
@@ -398,19 +408,19 @@
           "month": "2026-11",
           "orders": 39,
           "issued": 6,
-          "refusals": 10,
-          "gross": 24050.0,
+          "refusals": 11,
+          "gross": 29400.0,
           "payouts": 13300.0,
-          "net": 10750.0
+          "net": 16100.0
         },
         {
           "month": "2026-12",
-          "orders": 1,
+          "orders": 2,
           "issued": 0,
           "refusals": 0,
           "gross": 0.0,
-          "payouts": 4000.0,
-          "net": -4000.0
+          "payouts": 12000.0,
+          "net": -12000.0
         }
       ],
       "payouts_contractor": "Андрусяк Александр",
@@ -455,8 +465,8 @@
           "status": "Не дозвонились",
           "device": "пауербанк Hoco 65W",
           "accepted_at": "2026-11-13",
-          "days_total": 20,
-          "days_at_master": 20,
+          "days_total": 21,
+          "days_at_master": 21,
           "long": true,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125380"
@@ -466,8 +476,8 @@
           "status": "Принят в ремонт",
           "device": "пускове baseus CGNL0...",
           "accepted_at": "2026-11-12",
-          "days_total": 21,
-          "days_at_master": 20,
+          "days_total": 22,
+          "days_at_master": 21,
           "long": true,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125361"
@@ -477,8 +487,8 @@
           "status": "Принят в ремонт",
           "device": "беспроводные наушник...",
           "accepted_at": "2026-11-10",
-          "days_total": 23,
-          "days_at_master": 20,
+          "days_total": 24,
+          "days_at_master": 21,
           "long": true,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125308"
@@ -488,8 +498,8 @@
           "status": "Принят в ремонт",
           "device": "Наушники Anker",
           "accepted_at": "2026-11-09",
-          "days_total": 24,
-          "days_at_master": 20,
+          "days_total": 25,
+          "days_at_master": 21,
           "long": true,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125293"
@@ -499,8 +509,8 @@
           "status": "Не дозвонились",
           "device": "комп мишка Lamzu",
           "accepted_at": "2026-11-19",
-          "days_total": 14,
-          "days_at_master": 13,
+          "days_total": 15,
+          "days_at_master": 14,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125552"
@@ -510,8 +520,8 @@
           "status": "В процессе ремонта",
           "device": "планшет lenovo tb-x605f",
           "accepted_at": "2026-11-24",
-          "days_total": 9,
-          "days_at_master": 9,
+          "days_total": 10,
+          "days_at_master": 10,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125643"
@@ -521,8 +531,8 @@
           "status": "Принят в ремонт",
           "device": "навушники hyper x",
           "accepted_at": "2026-11-23",
-          "days_total": 10,
-          "days_at_master": 9,
+          "days_total": 11,
+          "days_at_master": 10,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125621"
@@ -532,8 +542,8 @@
           "status": "Принят в ремонт",
           "device": "комп. мишь logi",
           "accepted_at": "2026-11-28",
-          "days_total": 5,
-          "days_at_master": 2,
+          "days_total": 6,
+          "days_at_master": 3,
           "long": false,
           "location": "Сегедская, основной Сегедская",
           "url": "https://itserviceoutsourcing.gincore.net/orders/125739"
@@ -591,15 +601,15 @@
     }
   },
   "trials": {},
-  "history_orders": 1708,
+  "history_orders": 1729,
   "warnings": [
     "мастер «Роман Михайлюк» не найден в CRM"
   ],
   "sync": {
     "status": "idle",
-    "message": "Готово: кандидатов 3, в работе у аутсорсеров 37 устр., без устройств 0, история 1708 квит., pages ок · предупреждений 1: мастер «Роман Михайлюк» не найден в CRM",
-    "started_at": "2026-12-03T06:50:42.811711+00:00",
-    "finished_at": "2026-12-03T06:51:52.069829+00:00",
+    "message": "Готово: кандидатов 3, в работе у аутсорсеров 38 устр., без устройств 0, история 1729 квит., pages ок · предупреждений 1: мастер «Роман Михайлюк» не найден в CRM",
+    "started_at": "2026-12-04T07:11:27.329660+00:00",
+    "finished_at": "2026-12-04T07:12:14.129291+00:00",
     "done": 3,
     "total": 3
   }
