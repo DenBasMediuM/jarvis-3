@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "exported_at": "2026-12-04T07:14:02.340696+00:00",
+  "exported_at": "2026-12-05T06:10:35.431013+00:00",
   "source": "jarvis-vyrobotka",
   "spreadsheet_title": "Рассчет прибыльности июнь",
   "sync": {
@@ -774,10 +774,10 @@
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1391251169#gid=1391251169&range=A11",
       "crm_feed_at": "2026-12-04T06:58:49.480762+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:30:06.467Z",
       "live_feed": [
         {
           "date": "3 Дек.",
@@ -1006,10 +1006,10 @@
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=752303423#gid=752303423&range=A7",
       "crm_feed_at": "2026-12-04T06:58:39.491239+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:30:21.353Z",
       "live_feed": [
         {
           "date": "3 Дек.",
@@ -1382,10 +1382,10 @@
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=892071819#gid=892071819&range=A57",
       "crm_feed_at": "2026-12-04T06:58:40.723355+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:30:31.666Z",
       "live_feed": [
         {
           "date": "3 Дек.",
@@ -1855,10 +1855,10 @@
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=675927907#gid=675927907&range=A28",
       "crm_feed_at": "2026-12-04T06:58:45.800867+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:30:46.091Z",
       "live_feed": [
         {
           "date": "3 Дек.",
@@ -2714,10 +2714,10 @@
       "sheet_url": null,
       "crm_feed_at": "2026-12-04T06:58:57.337281+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:31:36.245Z",
       "live_feed": [
         {
           "date": "8:44",
@@ -3982,10 +3982,10 @@
       "sheet_url": null,
       "crm_feed_at": "2026-12-04T06:58:58.546197+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:31:48.675Z",
       "live_feed": [
         {
           "date": "3 Дек.",
@@ -4214,10 +4214,10 @@
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1778512940#gid=1778512940&range=A97",
       "crm_feed_at": "2026-12-04T06:58:08.299152+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:37:21.692Z",
       "live_feed": [
         {
           "date": "29 Июн.",
@@ -4515,10 +4515,10 @@
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1778512940#gid=1778512940&range=A99",
       "crm_feed_at": "2026-12-04T06:58:09.604467+00:00",
       "on_pay_list": 0,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
+      "decision_status": "pending",
+      "decision_code": "mgmt_ok",
+      "decision_by": "zlatal",
+      "decision_at": "2026-12-04T14:37:31.625Z",
       "live_feed": [
         {
           "date": "29 Июн.",
@@ -19942,12 +19942,12 @@
     }
   ],
   "debt_table_counts": {
-    "total": 138,
-    "red": 45,
+    "total": 130,
+    "red": 37,
     "yellow": 43,
     "open": 48,
     "mismatch": 2,
-    "pending": 2,
+    "pending": 10,
     "rework": 0
   },
   "debt_daily": [
@@ -20299,7 +20299,7 @@
     "sheets_debt_sum": 693417.0,
     "sheets_tickets": 412
   },
-  "debt_verify_message": "В таблице 138 (жёлтых 43, красных 45, open 48, mismatch 2)",
+  "debt_verify_message": "В таблице 130 (жёлтых 43, красных 37, open 48, mismatch 2)",
   "debt_inbox": {
     "url": "https://jarvis-debt-inbox.isaev-denis-igorevih.workers.dev",
     "write_key": "43f3170df67b73786dcc3c1512b113ff94b7caaec2696a8a",
@@ -20377,7 +20377,7 @@
     "upsell_sheets": 62,
     "debt_table": 140,
     "debt_daily": 38,
-    "pending": 2,
+    "pending": 10,
     "rework": 0
   },
   "upsell_who": {
