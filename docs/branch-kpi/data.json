@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-05T06:33:04.839866+00:00",
+  "exported_at": "2026-12-06T08:56:02.829103+00:00",
   "title": "КПД филиалов",
   "branches": [
     {
@@ -389,7 +389,7 @@
       "year": 2026,
       "month": 12,
       "branch_id": "karetn",
-      "acceptances": 37,
+      "acceptances": 46,
       "gross_profit": 110463.0,
       "net_profit": 33620.0,
       "expense": -76843.0,
@@ -411,7 +411,7 @@
       "year": 2026,
       "month": 12,
       "branch_id": "seged",
-      "acceptances": 37,
+      "acceptances": 43,
       "gross_profit": 84888.0,
       "net_profit": 32103.0,
       "expense": -52785.0,
@@ -451,7 +451,7 @@
           270,
           243,
           229,
-          37
+          46
         ]
       },
       {
@@ -470,7 +470,7 @@
           277,
           281,
           268,
-          37
+          43
         ]
       },
       {
