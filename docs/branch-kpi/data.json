@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-11T10:32:00.997217+00:00",
+  "exported_at": "2026-12-12T08:04:16.502922+00:00",
   "title": "КПД филиалов",
   "branches": [
     {
@@ -389,7 +389,7 @@
       "year": 2026,
       "month": 12,
       "branch_id": "karetn",
-      "acceptances": 84,
+      "acceptances": 97,
       "gross_profit": 173676.0,
       "net_profit": 54961.0,
       "expense": -118715.0,
@@ -400,7 +400,7 @@
       "year": 2026,
       "month": 12,
       "branch_id": "levitan",
-      "acceptances": 11,
+      "acceptances": 14,
       "gross_profit": 10300.0,
       "net_profit": -380.0,
       "expense": -10680.0,
@@ -411,7 +411,7 @@
       "year": 2026,
       "month": 12,
       "branch_id": "seged",
-      "acceptances": 88,
+      "acceptances": 93,
       "gross_profit": 170019.0,
       "net_profit": 72982.0,
       "expense": -97037.0,
@@ -451,7 +451,7 @@
           270,
           243,
           229,
-          84
+          97
         ]
       },
       {
@@ -470,7 +470,7 @@
           277,
           281,
           268,
-          88
+          93
         ]
       },
       {
@@ -489,7 +489,7 @@
           29,
           38,
           35,
-          11
+          14
         ]
       }
     ],
