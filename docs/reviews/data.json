@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-12-13T08:58:50.848243+00:00",
+  "exported_at": "2026-12-13T09:41:47.346828+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -10110,7 +10110,8 @@
       "2026-11-27",
       "2026-12-08",
       "2026-12-11",
-      "2026-12-12"
+      "2026-12-12",
+      "2026-12-13"
     ],
     "total": [
       {
@@ -10156,6 +10157,10 @@
       {
         "day": "2026-12-12",
         "count": 20
+      },
+      {
+        "day": "2026-12-13",
+        "count": 13
       }
     ],
     "by_manager": {
@@ -10203,6 +10208,10 @@
         {
           "day": "2026-12-12",
           "count": 0
+        },
+        {
+          "day": "2026-12-13",
+          "count": 0
         }
       ],
       "vikid1": [
@@ -10249,6 +10258,10 @@
         {
           "day": "2026-12-12",
           "count": 20
+        },
+        {
+          "day": "2026-12-13",
+          "count": 13
         }
       ],
       "zlatal": [
@@ -10295,25 +10308,29 @@
         {
           "day": "2026-12-12",
           "count": 0
+        },
+        {
+          "day": "2026-12-13",
+          "count": 0
         }
       ]
     }
   },
   "outcome_counts": {
-    "will_review": 25,
-    "no_answer": 11,
-    "wont_review": 32,
-    "unhappy": 1
+    "will_review": 33,
+    "no_answer": 13,
+    "wont_review": 33,
+    "unhappy": 3
   },
   "managers": [
     {
       "manager": "vikid1",
-      "total": 23,
-      "will_review": 17,
-      "no_answer": 6,
-      "wont_review": 0,
-      "unhappy": 0,
-      "will_review_rate": 0.739
+      "total": 36,
+      "will_review": 25,
+      "no_answer": 8,
+      "wont_review": 1,
+      "unhappy": 2,
+      "will_review_rate": 0.694
     },
     {
       "manager": "zlatal",
@@ -10334,13 +10351,13 @@
       "will_review_rate": 0.2
     }
   ],
-  "calls_total": 69,
-  "will_review_rate": 0.362,
+  "calls_total": 82,
+  "will_review_rate": 0.402,
   "counts": {
     "pool": 99,
     "batch": 99,
     "queue_size": 10,
     "branches": 3,
-    "calls": 69
+    "calls": 82
   }
 }
