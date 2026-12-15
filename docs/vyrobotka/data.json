@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "exported_at": "2026-12-14T07:10:02.362655+00:00",
+  "exported_at": "2026-12-15T07:03:40.498668+00:00",
   "source": "jarvis-vyrobotka",
   "spreadsheet_title": "Рассчет прибыльности июнь",
   "sync": {
-    "finished_at": "2026-12-14T07:08:53.020042+00:00",
-    "message": "Готово: все листы — обновлено 0 лист(ов), без изменений 63; в кэше 63 листов, 3847 квитанций. Таблица: Рассчет прибыльности июнь, pages 105 долгов. Кто досогласовал: разобрано 95 сообщ., всего 162.",
+    "finished_at": "2026-12-15T06:44:18.996303+00:00",
+    "message": "Готово: все листы — обновлено 0 лист(ов), без изменений 63; в кэше 63 листов, 3847 квитанций. Таблица: Рассчет прибыльности июнь, pages 105 долгов. Кто досогласовал: разобрано 108 сообщ., всего 176.",
     "status": "idle"
   },
   "upsell_sheets": [
@@ -784,7 +784,7 @@
       "flag": "red",
       "flag_reason": "Пропал из фильтра недоплат CRM при открытом долге",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1870217490#gid=1870217490&range=A5",
-      "crm_feed_at": "2026-12-14T06:47:38.715645+00:00",
+      "crm_feed_at": "2026-12-15T06:44:27.957086+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -969,7 +969,7 @@
       "flag": "red",
       "flag_reason": "Пропал из фильтра недоплат CRM при открытом долге",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=159600484#gid=159600484&range=A76",
-      "crm_feed_at": "2026-12-14T06:47:43.874553+00:00",
+      "crm_feed_at": "2026-12-15T06:44:31.781617+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -1075,7 +1075,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=167882906#gid=167882906&range=A31",
-      "crm_feed_at": "2026-12-14T06:47:54.351612+00:00",
+      "crm_feed_at": "2026-12-15T06:44:41.955009+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -1266,7 +1266,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1836756146#gid=1836756146&range=A64",
-      "crm_feed_at": "2026-12-14T06:47:58.337162+00:00",
+      "crm_feed_at": "2026-12-15T06:44:45.838692+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -1467,7 +1467,7 @@
       "flag": "red",
       "flag_reason": "Статус «Не подлежит ремонту», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1207439478#gid=1207439478&range=A26",
-      "crm_feed_at": "2026-12-14T06:48:01.018483+00:00",
+      "crm_feed_at": "2026-12-15T06:44:48.345946+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -1658,7 +1658,7 @@
       "flag": "red",
       "flag_reason": "Был «Готов», сейчас «Принят на доработку» при ожидаемом долге 1950",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=363817257#gid=363817257&range=A37",
-      "crm_feed_at": "2026-12-14T06:48:08.215873+00:00",
+      "crm_feed_at": "2026-12-15T06:44:55.521130+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -1929,7 +1929,7 @@
       "flag": "red",
       "flag_reason": "Статус «Собран на возврат», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=798577801#gid=798577801&range=A71",
-      "crm_feed_at": "2026-12-14T06:48:16.243925+00:00",
+      "crm_feed_at": "2026-12-15T06:45:03.102351+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -2085,7 +2085,7 @@
       "flag": "red",
       "flag_reason": "Был «Готов», сейчас «В процессе ремонта» при ожидаемом долге 3500",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1836756146#gid=1836756146&range=A45",
-      "crm_feed_at": "2026-12-14T06:48:18.833427+00:00",
+      "crm_feed_at": "2026-12-15T06:45:05.629491+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -2306,7 +2306,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1415612777#gid=1415612777&range=A32",
-      "crm_feed_at": "2026-12-14T06:48:58.334079+00:00",
+      "crm_feed_at": "2026-12-15T06:45:44.000736+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -2407,7 +2407,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1052080922#gid=1052080922&range=A79",
-      "crm_feed_at": "2026-12-14T06:49:06.499490+00:00",
+      "crm_feed_at": "2026-12-15T06:45:52.132724+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -2513,7 +2513,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1314089713#gid=1314089713&range=A20",
-      "crm_feed_at": "2026-12-14T06:49:14.511473+00:00",
+      "crm_feed_at": "2026-12-15T06:45:59.877927+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -2658,13 +2658,18 @@
       "flag": "red",
       "flag_reason": "Был «Готов», сейчас «В процессе ремонта» при ожидаемом долге 750",
       "sheet_url": null,
-      "crm_feed_at": "2026-12-14T06:49:17.035275+00:00",
+      "crm_feed_at": "2026-12-15T06:46:02.292752+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
       "decision_by": null,
       "decision_at": null,
       "live_feed": [
+        {
+          "date": "14 Дек.",
+          "author": "Інна Балта",
+          "text": "Входящий"
+        },
         {
           "date": "8 Дек.",
           "author": "Перебейнос Игорь",
@@ -2779,7 +2784,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=712552981#gid=712552981&range=A32",
-      "crm_feed_at": "2026-12-14T06:49:18.274423+00:00",
+      "crm_feed_at": "2026-12-15T06:46:03.568387+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -2935,7 +2940,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1820317842#gid=1820317842&range=A42",
-      "crm_feed_at": "2026-12-14T06:49:19.578529+00:00",
+      "crm_feed_at": "2026-12-15T06:46:04.850673+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -3036,7 +3041,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1834296366#gid=1834296366&range=A29",
-      "crm_feed_at": "2026-12-14T06:49:23.572828+00:00",
+      "crm_feed_at": "2026-12-15T06:46:09.032010+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -3142,7 +3147,7 @@
       "flag": "red",
       "flag_reason": "Пропал из фильтра недоплат CRM при открытом долге",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=712552981#gid=712552981&range=A15",
-      "crm_feed_at": "2026-12-14T06:49:24.782907+00:00",
+      "crm_feed_at": "2026-12-15T06:46:10.270674+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -3253,7 +3258,7 @@
       "flag": "red",
       "flag_reason": "Статус «Выдан без ремонта», оплата не собрана",
       "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1944472646#gid=1944472646&range=A27",
-      "crm_feed_at": "2026-12-14T06:49:31.025079+00:00",
+      "crm_feed_at": "2026-12-15T06:46:16.451873+00:00",
       "on_pay_list": 0,
       "decision_status": null,
       "decision_code": null,
@@ -5676,117 +5681,6 @@
       ]
     },
     {
-      "ticket": "125145",
-      "sheet_title": "202611(09-15)",
-      "master": "Плачковський",
-      "sheet_debt": 1800.0,
-      "sheet_total": 1800.0,
-      "sheet_paid": 0.0,
-      "crm_debt": 1800.0,
-      "crm_paid": 0.0,
-      "crm_total": 1800.0,
-      "crm_status": "Готов",
-      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/125145",
-      "report_amount": 1300.0,
-      "salary": 650.0,
-      "flag": "yellow",
-      "flag_reason": "Долг совпадает в отчёте и CRM",
-      "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=159600484#gid=159600484&range=A43",
-      "crm_feed_at": "2026-11-13T04:30:07.171742+00:00",
-      "on_pay_list": 1,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
-      "live_feed": [
-        {
-          "date": "",
-          "author": "Златіна Аля",
-          "text": "SMS : Ваше замовлення №125145 готово. Вартість ремонту 1800 грн."
-        },
-        {
-          "date": "12 Ноя.",
-          "author": "Златіна Аля",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "12 Ноя.",
-          "author": "Златіна Аля",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "12 Ноя.",
-          "author": "Златіна Аля",
-          "text": "125145 реанимация аккмлятора, выровнять напряжения элементов, чистка восстановление контакта разьема зарядной базы, тест зарядки , готов, сбоку 10"
-        },
-        {
-          "date": "12 Ноя.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "11 Ноя.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на В процессе ремонта"
-        },
-        {
-          "date": "11 Ноя.",
-          "author": "Інна Балта",
-          "text": "Входящий"
-        },
-        {
-          "date": "",
-          "author": "Златіна Аля",
-          "text": "SMS : Ваше замовлення №125145 на узгодженнi. Не дозвонились. Наберiть 0931708353"
-        },
-        {
-          "date": "11 Ноя.",
-          "author": "Златіна Аля",
-          "text": "1800"
-        },
-        {
-          "date": "11 Ноя.",
-          "author": "Златіна Аля",
-          "text": "Изменил статус на Не дозвонились"
-        },
-        {
-          "date": "11 Ноя.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "11 Ноя.",
-          "author": "Златіна Аля",
-          "text": "Согласовать:125145 Что ремонтировать:БМС  плата заблокирована из-за разряда и разбалансировки элементов, нужно реанимировать аккмлятор, выровнять напряжения элементов, чистка восстановление контакта разьема зарядной базы, тест зарядки Цена, грн:1300 Сроки, день:1 Особые условия\\риски: Предоплата, грн"
-        },
-        {
-          "date": "9 Ноя.",
-          "author": "Златіна Аля",
-          "text": "Изменил мастера на Плачковский Александр"
-        },
-        {
-          "date": "4 Ноя.",
-          "author": "Інна Балта",
-          "text": "+станция"
-        },
-        {
-          "date": "4 Ноя.",
-          "author": "Інна Балта",
-          "text": "возле п19"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Замовлення пылесос  Greame scruber floor brush, №125145 прийнято. ☎ 0931708353"
-        },
-        {
-          "date": "4 Ноя.",
-          "author": "Інна Балта",
-          "text": "Входящий"
-        }
-      ]
-    },
-    {
       "ticket": "115262",
       "sheet_title": "20250909(01-08)",
       "master": "Сатаулов",
@@ -6933,7 +6827,7 @@
       "crm_debt": 1030.0,
       "crm_paid": 7970.0,
       "crm_total": 9000.0,
-      "crm_status": "Готов",
+      "crm_status": "Выдан",
       "crm_url": "https://itserviceoutsourcing.gincore.net/orders/124957",
       "report_amount": 4000.0,
       "salary": 2000.0,
@@ -7106,152 +7000,6 @@
           "date": "",
           "author": "Дубовой Юрий Владимирович",
           "text": "SMS : Замовлення пилосос dyson, №124957 прийнято. ☎ 093 7559626"
-        }
-      ]
-    },
-    {
-      "ticket": "124773",
-      "sheet_title": "202611(09-15)",
-      "master": "Тарасенко",
-      "sheet_debt": 850.0,
-      "sheet_total": 1850.0,
-      "sheet_paid": 1000.0,
-      "crm_debt": 850.0,
-      "crm_paid": 1000.0,
-      "crm_total": 1850.0,
-      "crm_status": "Готов",
-      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/124773",
-      "report_amount": 750.0,
-      "salary": 375.0,
-      "flag": "yellow",
-      "flag_reason": "Долг совпадает в отчёте и CRM",
-      "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=159600484#gid=159600484&range=A53",
-      "crm_feed_at": "2026-11-11T08:02:22.160524+00:00",
-      "on_pay_list": 1,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
-      "live_feed": [
-        {
-          "date": "8:11",
-          "author": "J",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "8:11",
-          "author": "J",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "8:11",
-          "author": "J",
-          "text": "Запчасть отгружена под ремонт"
-        },
-        {
-          "date": "8:11",
-          "author": "Система",
-          "text": "Изменил статус на В процессе ремонта"
-        },
-        {
-          "date": "8:11",
-          "author": "J",
-          "text": "Ожидаемая запчасть была принята"
-        },
-        {
-          "date": "8:11",
-          "author": "J",
-          "text": "Отправлен запрос на покупку запчасти: Запчасти.. Ожидаем ответ."
-        },
-        {
-          "date": "8:11",
-          "author": "Система",
-          "text": "Изменил статус на Ожидает запчастей"
-        },
-        {
-          "date": "8:11",
-          "author": "J",
-          "text": "Изменил статус на В процессе ремонта"
-        },
-        {
-          "date": "10 Ноя.",
-          "author": "Інна Балта",
-          "text": "п8"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Ваше замовлення №124773 готово. Вартість ремонту 1850 грн."
-        },
-        {
-          "date": "10 Ноя.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "10 Ноя.",
-          "author": "Інна Балта",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "5 Ноя.",
-          "author": "Інна Балта",
-          "text": "1850 пред 1000"
-        },
-        {
-          "date": "5 Ноя.",
-          "author": "Інна Балта",
-          "text": "124773 согл замена муфты, работа 750 грн, запчасть оригинал 500 грн +доставка, копия 250 грн + доставка."
-        },
-        {
-          "date": "5 Ноя.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "5 Ноя.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на В процессе ремонта"
-        },
-        {
-          "date": "5 Ноя.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "2 Ноя.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "26 Окт.",
-          "author": "Златіна Аля",
-          "text": "Изменил мастера на Тарасенко Игорь Викторович"
-        },
-        {
-          "date": "20 Окт.",
-          "author": "Інна Балта",
-          "text": "ПРИНЯТ НА СЕГЕД!!!!!!!!"
-        },
-        {
-          "date": "20 Окт.",
-          "author": "Інна Балта",
-          "text": "П22"
-        },
-        {
-          "date": "20 Окт.",
-          "author": "Інна Балта",
-          "text": "Заказ перемещен на Сегедская, основной (Сегедская)"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Замовлення Блендер BOSH ErgoMixx 1000 w, №124773 прийнято. ☎ 0931703105"
-        },
-        {
-          "date": "19 Окт.",
-          "author": "Інна Балта",
-          "text": "Входящий"
         }
       ]
     },
@@ -11767,7 +11515,7 @@
       "crm_debt": 1700.0,
       "crm_paid": 0.0,
       "crm_total": 1700.0,
-      "crm_status": "Готов",
+      "crm_status": "Выдан",
       "crm_url": "https://itserviceoutsourcing.gincore.net/orders/125511",
       "report_amount": null,
       "flag": "open",
@@ -11913,22 +11661,22 @@
       ]
     },
     {
-      "ticket": "125397",
+      "ticket": "125452",
       "sheet_title": null,
       "master": null,
       "sheet_debt": null,
       "sheet_total": null,
       "sheet_paid": null,
-      "crm_debt": 1650.0,
-      "crm_paid": 3500.0,
-      "crm_total": 5150.0,
+      "crm_debt": 1600.0,
+      "crm_paid": 1600.0,
+      "crm_total": 3200.0,
       "crm_status": "Готов",
-      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/125397",
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/125452",
       "report_amount": null,
       "flag": "open",
       "flag_reason": "Дебиторка в CRM, в отчётах мастеров нет",
       "sheet_url": null,
-      "crm_feed_at": "2026-12-12T07:49:45.964545+00:00",
+      "crm_feed_at": "2026-12-15T06:46:51.694199+00:00",
       "on_pay_list": 1,
       "decision_status": null,
       "decision_code": null,
@@ -11936,94 +11684,99 @@
       "decision_at": null,
       "live_feed": [
         {
-          "date": "11 Дек.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
-          "text": "Заказ перемещен на Сегедская, основной (Сегедская)"
-        },
-        {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
-          "text": "перд приёмкой на чёрном принтер"
-        },
-        {
           "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Ваше замовлення №125397 готово. Вартість ремонту 1650 грн."
+          "author": "Златіна Аля",
+          "text": "SMS : Ваше замовлення №125452 готово. Вартість ремонту 1600 грн."
         },
         {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
           "text": "Изменил статус на Готов"
         },
         {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
           "text": "Заказ готов"
         },
         {
-          "date": "10 Дек.",
-          "author": "Інна Балта",
-          "text": "п30"
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "125452 замена акб, готов п 4 (зарядный док внизу рядом"
+        },
+        {
+          "date": "11 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил мастера на Плачковский Александр"
         },
         {
           "date": "10 Дек.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на У курьера ГОТОВ"
-        },
-        {
-          "date": "2 Дек.",
-          "author": "Інна Балта",
+          "author": "Ефимов Игорь Дмитрович",
           "text": "Изменил статус на В процессе ремонта"
         },
         {
-          "date": "1 Дек.",
-          "author": "Златіна Аля",
-          "text": "Изменил статус на На согласовании"
-        },
-        {
-          "date": "1 Дек.",
-          "author": "Златіна Аля",
-          "text": "5150 пред 3500"
-        },
-        {
-          "date": "1 Дек.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "1 Дек.",
-          "author": "Златіна Аля",
-          "text": "125397 Согласуйте (Полное то, замена датчика, замена уплотнителей гидроцелиндра и верхнего и нижнего поршня , 4500, 4-5 дней)"
+          "date": "10 Дек.",
+          "author": "Без оператора",
+          "text": "Входящий"
         },
         {
           "date": "30 Ноя.",
-          "author": "Драгомарецкая Руслана",
-          "text": "звонили с номера 0677230973"
+          "author": "Ефимов Игорь Дмитрович",
+          "text": "Установлена галочка \"Итого\" = \"Стоимость ремонта\""
         },
         {
-          "date": "18 Ноя.",
-          "author": "Златіна Аля",
-          "text": "Изменил мастера на Сатаулов Владислав"
+          "date": "30 Ноя.",
+          "author": "Букулеско Маргарита",
+          "text": "Изменил статус на Ждем оплату"
         },
         {
-          "date": "13 Ноя.",
-          "author": "Демина Виктория",
-          "text": "Заказ перемещен на Каретный Центральный (Перемещено по сроку давности)"
+          "date": "30 Ноя.",
+          "author": "Інна Балта",
+          "text": "Входящий"
         },
         {
-          "date": "13 Ноя.",
-          "author": "Демина Виктория",
-          "text": "приемка за менеджером"
+          "date": "30 Ноя.",
+          "author": "Без оператора",
+          "text": "Входящий"
         },
         {
           "date": "",
           "author": "Інна Балта",
-          "text": "SMS : Замовлення кофемашина Krups EA875, №125397 прийнято. ☎ 0931708353"
+          "text": "SMS : Ваше замовлення №125452 на узгодженнi. Не дозвонились. Наберiть 0931708353"
+        },
+        {
+          "date": "20 Ноя.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Не дозвонились"
+        },
+        {
+          "date": "20 Ноя.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "20 Ноя.",
+          "author": "Інна Балта",
+          "text": "3200"
+        },
+        {
+          "date": "20 Ноя.",
+          "author": "Інна Балта",
+          "text": "согласовать замену Аккумулятора стоимость аккумулятора 1500+ работа 1100"
+        },
+        {
+          "date": "19 Ноя.",
+          "author": "Златіна Аля",
+          "text": "Изменил мастера на Лазаренко Артем"
+        },
+        {
+          "date": "16 Ноя.",
+          "author": "Златіна Аля",
+          "text": "за манагером"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Замовлення робот-пилос lydsto HD-STYTJ-B03, №125452 прийнято. ☎ 0931708353"
         }
       ]
     },
@@ -12630,106 +12383,6 @@
           "date": "",
           "author": "Демина Виктория",
           "text": "SMS : Замовлення отпариватель Tefal Pro Expres Vision, №125381 прийнято. ☎ 0931703105"
-        }
-      ]
-    },
-    {
-      "ticket": "125873",
-      "sheet_title": null,
-      "master": null,
-      "sheet_debt": null,
-      "sheet_total": null,
-      "sheet_paid": null,
-      "crm_debt": 1500.0,
-      "crm_paid": 0.0,
-      "crm_total": 1500.0,
-      "crm_status": "Готов",
-      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/125873",
-      "report_amount": null,
-      "flag": "open",
-      "flag_reason": "Дебиторка в CRM, в отчётах мастеров нет",
-      "sheet_url": null,
-      "crm_feed_at": "2026-12-13T06:54:59.654874+00:00",
-      "on_pay_list": 1,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
-      "live_feed": [
-        {
-          "date": "12 Дек.",
-          "author": "Інна Балта",
-          "text": "Исходящий"
-        },
-        {
-          "date": "12 Дек.",
-          "author": "Інна Балта",
-          "text": "125873 готов, замена ролика, за менеджером"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Ваше замовлення №125873 готово. Вартість ремонту 1500 грн."
-        },
-        {
-          "date": "12 Дек.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "12 Дек.",
-          "author": "Інна Балта",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "10 Дек.",
-          "author": "Златіна Аля",
-          "text": "тільки ролики"
-        },
-        {
-          "date": "10 Дек.",
-          "author": "Златіна Аля",
-          "text": "Изменил статус на В процессе ремонта"
-        },
-        {
-          "date": "10 Дек.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "9 Дек.",
-          "author": "Златіна Аля",
-          "text": "ролики 3-5 дней 1500 печка 3-5 дней 2800 1500+2800=4300 пред 2000"
-        },
-        {
-          "date": "9 Дек.",
-          "author": "Златіна Аля",
-          "text": "125873 досогл по желанию: по центру не запекается тонер, ремонт печки ориентировочно 2000-2200 грн (из них запчасти 500-600 грн)."
-        },
-        {
-          "date": "9 Дек.",
-          "author": "Златіна Аля",
-          "text": "125873 согл замена ролика захвата, работа 750 грн + ролик 50 грн. Возьмите 3 шт. brain.com.ua/ukr/Rolik_zahoplennya_paperu_HP_LJ_1010_RC1-2050_RL1-0266_Makkon_ZMN-HP-1010-PICK-p583711.html"
-        },
-        {
-          "date": "8 Дек.",
-          "author": "Златіна Аля",
-          "text": "Изменил мастера на Тарасенко Игорь Викторович"
-        },
-        {
-          "date": "4 Дек.",
-          "author": "Інна Балта",
-          "text": "ВОЗЛЕ П10"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Замовлення принтер canon f149202, №125873 прийнято. ☎ 0931708353"
-        },
-        {
-          "date": "4 Дек.",
-          "author": "Хаустов Сергей",
-          "text": "Входящий"
         }
       ]
     },
@@ -14390,177 +14043,6 @@
       ]
     },
     {
-      "ticket": "124081",
-      "sheet_title": "202609(24-30)",
-      "master": "Плачковський",
-      "sheet_debt": null,
-      "sheet_total": null,
-      "sheet_paid": null,
-      "crm_debt": 750.0,
-      "crm_paid": 2000.0,
-      "crm_total": 2750.0,
-      "crm_status": "Готов",
-      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/124081",
-      "report_amount": 1500.0,
-      "salary": 675.0,
-      "flag": "open",
-      "flag_reason": "Дебиторка в CRM, в отчётах мастеров нет",
-      "sheet_url": "https://docs.google.com/spreadsheets/d/1ardPmT-a-eyFZmEk97J70aPiirlLDhoySCXlauZbT-c/edit?gid=1131287833#gid=1131287833&range=A49",
-      "crm_feed_at": "2026-12-12T07:49:55.623163+00:00",
-      "on_pay_list": 1,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
-      "live_feed": [
-        {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
-          "text": "124081 ремонт шлейфа правого колеса, готов, это вроде как другой ремонт, 750 грн, (колесо немного туго ходит,  вверх-вниз, но это не проблема, все будет работать)  п4 @Alya_Zlatina"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Ваше замовлення №124081 готово. Вартість ремонту 750 грн."
-        },
-        {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "11 Дек.",
-          "author": "Інна Балта",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "7 Дек.",
-          "author": "Інна Балта",
-          "text": "Исходящий"
-        },
-        {
-          "date": "7 Дек.",
-          "author": "Без оператора",
-          "text": "Входящий"
-        },
-        {
-          "date": "7 Дек.",
-          "author": "Інна Балта",
-          "text": "Входящий"
-        },
-        {
-          "date": "7 Дек.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "7 Дек.",
-          "author": "Златіна Аля",
-          "text": "124081 - не доработка (был перепак аккума) не могу понять пока в чем проблема, круговое вращение, при том, что с модулем колеса все ок, материнская плата не дает команды на работу модуля. разбираемся надо подождать"
-        },
-        {
-          "date": "5 Дек.",
-          "author": "Інна Балта",
-          "text": "Входящий"
-        },
-        {
-          "date": "28 Ноя.",
-          "author": "Інна Балта",
-          "text": "п10"
-        },
-        {
-          "date": "28 Ноя.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на Принят на доработку"
-        },
-        {
-          "date": "28 Ноя.",
-          "author": "Інна Балта",
-          "text": "сначало не видел стену и пытается заехать на стену посте выстройки карты, и побольшей части ездит по кругу в ростеряности"
-        },
-        {
-          "date": "3 Окт.",
-          "author": "Інна Балта",
-          "text": "Изменил статус на Выдан"
-        },
-        {
-          "date": "",
-          "author": "Златіна Аля",
-          "text": "SMS : Ваше замовлення №124081 готово. Вартість ремонту 2000 грн."
-        },
-        {
-          "date": "28 Сен.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "",
-          "author": "Златіна Аля",
-          "text": "SMS : Ваше замовлення №124081 готово. Вартість ремонту 2000 грн."
-        },
-        {
-          "date": "28 Сен.",
-          "author": "Златіна Аля",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "28 Сен.",
-          "author": "Златіна Аля",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "28 Сен.",
-          "author": "Златіна Аля",
-          "text": "124081 перепаковка АКБ, +ТО чистка датчиков, лидара, внутренних фильтров, готов, п 4"
-        },
-        {
-          "date": "25 Сен.",
-          "author": "Ефимов Игорь Дмитрович",
-          "text": "озвучил 2000"
-        },
-        {
-          "date": "25 Сен.",
-          "author": "Ефимов Игорь Дмитрович",
-          "text": "Изменил статус на В процессе ремонта"
-        },
-        {
-          "date": "25 Сен.",
-          "author": "Перебейнос Игорь",
-          "text": "Исходящий"
-        },
-        {
-          "date": "25 Сен.",
-          "author": "Ефимов Игорь Дмитрович",
-          "text": "Изменил статус на На согласовании"
-        },
-        {
-          "date": "25 Сен.",
-          "author": "Ефимов Игорь Дмитрович",
-          "text": "Согласовать: 124081 Что ремонтировать: перепаковка АКБ, +ТО чистка датчиков, лидара, внутренних фильтров Цена, грн:1500 Сроки, день:1-2 Особые условия\\риски: Предоплата, грн:"
-        },
-        {
-          "date": "24 Сен.",
-          "author": "Златіна Аля",
-          "text": "Изменил мастера на Плачковский Александр"
-        },
-        {
-          "date": "19 Сен.",
-          "author": "Інна Балта",
-          "text": "П10"
-        },
-        {
-          "date": "19 Сен.",
-          "author": "Інна Балта",
-          "text": "+СТАНЦИЯ, +БП"
-        },
-        {
-          "date": "",
-          "author": "Інна Балта",
-          "text": "SMS : Замовлення робот-пылесос mi Charging Dock STYTJ02YM, №124081 прийнято. ☎ 0931708353"
-        }
-      ]
-    },
-    {
       "ticket": "125504",
       "sheet_title": null,
       "master": null,
@@ -14632,6 +14114,66 @@
           "date": "13 Ноя.",
           "author": "Інна Балта",
           "text": "Входящий"
+        }
+      ]
+    },
+    {
+      "ticket": "126011",
+      "sheet_title": null,
+      "master": null,
+      "sheet_debt": null,
+      "sheet_total": null,
+      "sheet_paid": null,
+      "crm_debt": 750.0,
+      "crm_paid": 0.0,
+      "crm_total": 750.0,
+      "crm_status": "Готов",
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/126011",
+      "report_amount": null,
+      "flag": "open",
+      "flag_reason": "Дебиторка в CRM, в отчётах мастеров нет",
+      "sheet_url": null,
+      "crm_feed_at": "2026-12-15T06:46:52.904761+00:00",
+      "on_pay_list": 1,
+      "decision_status": null,
+      "decision_code": null,
+      "decision_by": null,
+      "decision_at": null,
+      "live_feed": [
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Ваше замовлення №126011 готово. Вартість ремонту 750 грн."
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "126011 готов, выравнивание 6 ножек в сокете, 750 грн, 17"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил мастера на Тарасенко Игорь Викторович"
+        },
+        {
+          "date": "10 Дек.",
+          "author": "Златіна Аля",
+          "text": "п16"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Замовлення мат.плата asus PRIME B660M-K D4, №126011 прийнято. ☎ 0931708353"
         }
       ]
     },
@@ -15572,76 +15114,6 @@
       ]
     },
     {
-      "ticket": "126030",
-      "sheet_title": null,
-      "master": null,
-      "sheet_debt": null,
-      "sheet_total": null,
-      "sheet_paid": null,
-      "crm_debt": 400.0,
-      "crm_paid": 0.0,
-      "crm_total": 400.0,
-      "crm_status": "Готов",
-      "crm_url": "https://itserviceoutsourcing.gincore.net/orders/126030",
-      "report_amount": null,
-      "flag": "open",
-      "flag_reason": "Дебиторка в CRM, в отчётах мастеров нет",
-      "sheet_url": null,
-      "crm_feed_at": "2026-12-14T06:50:26.368030+00:00",
-      "on_pay_list": 1,
-      "decision_status": null,
-      "decision_code": null,
-      "decision_by": null,
-      "decision_at": null,
-      "live_feed": [
-        {
-          "date": "",
-          "author": "Демина Виктория",
-          "text": "SMS : Ваше замовлення №126030 готово. Вартість ремонту 400 грн."
-        },
-        {
-          "date": "13 Дек.",
-          "author": "Демина Виктория",
-          "text": "Установлена галочка \"Итого\" = \"Стоимость ремонта\""
-        },
-        {
-          "date": "",
-          "author": "Демина Виктория",
-          "text": "SMS : Ваше замовлення №126030 готово. Вартість ремонту 0 грн."
-        },
-        {
-          "date": "13 Дек.",
-          "author": "Демина Виктория",
-          "text": "Изменил статус на Готов"
-        },
-        {
-          "date": "13 Дек.",
-          "author": "Демина Виктория",
-          "text": "Заказ готов"
-        },
-        {
-          "date": "13 Дек.",
-          "author": "Демина Виктория",
-          "text": "126030 готов (полка 2)"
-        },
-        {
-          "date": "11 Дек.",
-          "author": "Демина Виктория",
-          "text": "п2"
-        },
-        {
-          "date": "11 Дек.",
-          "author": "Демина Виктория",
-          "text": "Изменил мастера на Сатаулов Владислав"
-        },
-        {
-          "date": "",
-          "author": "Демина Виктория",
-          "text": "SMS : Замовлення Картридж hp35a, №126030 прийнято. ☎ 0931703105"
-        }
-      ]
-    },
-    {
       "ticket": "126051",
       "sheet_title": null,
       "master": null,
@@ -15963,10 +15435,10 @@
     }
   ],
   "debt_table_counts": {
-    "total": 104,
+    "total": 100,
     "red": 17,
-    "yellow": 40,
-    "open": 45,
+    "yellow": 38,
+    "open": 43,
     "mismatch": 2,
     "pending": 1,
     "rework": 0
@@ -16403,6 +15875,15 @@
       "sheets_tickets": 412,
       "source": "verify-all",
       "updated_at": "2026-12-14T07:02:25.274274+00:00"
+    },
+    {
+      "day": "2026-12-15",
+      "crm_debt_sum": 128702.0,
+      "sheets_debt_sum": 693417.0,
+      "crm_orders": 84,
+      "sheets_tickets": 412,
+      "source": "verify-all",
+      "updated_at": "2026-12-15T06:58:29.292058+00:00"
     }
   ],
   "debt_baseline": {
@@ -16410,7 +15891,7 @@
     "sheets_debt_sum": 693417.0,
     "sheets_tickets": 412
   },
-  "debt_verify_message": "В таблице 104 (жёлтых 40, красных 17, open 45, mismatch 2)",
+  "debt_verify_message": "В таблице 100 (жёлтых 38, красных 17, open 43, mismatch 2)",
   "debt_inbox": {
     "url": "https://jarvis-debt-inbox.isaev-denis-igorevih.workers.dev",
     "write_key": "43f3170df67b73786dcc3c1512b113ff94b7caaec2696a8a",
@@ -16512,13 +15993,163 @@
   },
   "counts": {
     "upsell_sheets": 63,
-    "debt_table": 105,
-    "debt_daily": 48,
+    "debt_table": 101,
+    "debt_daily": 49,
     "pending": 1,
     "rework": 0
   },
   "upsell_who": {
     "rows": [
+      {
+        "date": "2026-12-14",
+        "ticket": "126091",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "126077",
+        "amount": 2300.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "126072",
+        "amount": 750.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "126064",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": null,
+        "method": "call_only",
+        "line": "Інна Балта",
+        "same": false
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125951",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125935",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125922",
+        "amount": 1000.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125903",
+        "amount": 1750.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125864",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125809",
+        "amount": 60.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125809",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125804",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125756",
+        "amount": 550.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "edit_only",
+        "line": null,
+        "same": true
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125730",
+        "amount": 500.0,
+        "tg": "Аля",
+        "who": "Букулеско Маргарита",
+        "method": "edit_only",
+        "line": null,
+        "same": false
+      },
+      {
+        "date": "2026-12-14",
+        "ticket": "125604",
+        "amount": 600.0,
+        "tg": "Аля",
+        "who": "Златіна Аля",
+        "method": "call_edit",
+        "line": "Перебейнос Игорь",
+        "same": true
+      },
       {
         "date": "2026-12-13",
         "ticket": "126065",
@@ -18128,35 +17759,25 @@
         "method": "call_edit",
         "line": "Перебейнос Игорь",
         "same": false
-      },
-      {
-        "date": "2026-05-28",
-        "ticket": "121443",
-        "amount": 500.0,
-        "tg": "Аля",
-        "who": "Златіна Аля",
-        "method": "call_edit",
-        "line": "Перебейнос Игорь",
-        "same": true
       }
     ],
     "stats": {
       "messages": 1312,
-      "analyzed": 95,
-      "no_feed": 1150,
+      "analyzed": 108,
+      "no_feed": 1136,
       "by_month": {
-        "202605": 24,
+        "202605": 7,
         "202606": 246,
         "202607": 242,
         "202608": 244,
         "202609": 171,
         "202610": 152,
         "202611": 158,
-        "202612": 75
+        "202612": 92
       },
-      "stored": 162
+      "stored": 176
     },
-    "updated_at": "2026-12-14T07:08:52.776116+00:00",
+    "updated_at": "2026-12-15T06:44:18.611315+00:00",
     "methods": {
       "call_edit": "звонок → правка",
       "edit_only": "правка без исходящего звонка",

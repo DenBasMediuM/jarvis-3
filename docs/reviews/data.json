@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-12-14T07:07:42.499789+00:00",
+  "exported_at": "2026-12-15T07:02:58.964565+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -64,12 +64,15 @@
   },
   "queue_size": 10,
   "batch": {
-    "day": "2026-12-14",
+    "day": "2026-12-15",
     "tickets": [
+      "126088",
       "126055",
       "126041",
       "126039",
+      "126030",
       "125998",
+      "125987",
       "125986",
       "125984",
       "125967",
@@ -120,9 +123,42 @@
       "124708",
       "124700"
     ],
-    "built_at": "2026-12-14T07:07:42.005172+00:00"
+    "built_at": "2026-12-15T07:02:58.476818+00:00"
   },
   "cards": [
+    {
+      "excluded_branch": false,
+      "ticket": "126088",
+      "client_name": "Геннадий Геннадий +380638009308",
+      "device": "телефон samsung",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "karetnaya",
+      "phone": "380638009308",
+      "phone_norm": "0638009308",
+      "accepted_where": "14 Дек. Каретный Центральный",
+      "accepted_at": "2026-12-14",
+      "issued_at": "2026-12-14",
+      "repair_days": 0,
+      "live_feed": [
+        {
+          "date": "14 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Установлена галочка \"Итого\" = \"Стоимость ремонта\""
+        }
+      ],
+      "crm_total": 750.0,
+      "crm_paid": 750.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126088&kind=repair",
+      "branch_name": "Каретный",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%9A%D0%B0%D1%80%D0%B5%D1%82%D0%BD%D1%8B%D0%B9+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
     {
       "excluded_branch": false,
       "ticket": "126055",
@@ -201,6 +237,11 @@
       "issued_at": "2026-12-11",
       "repair_days": 0,
       "live_feed": [
+        {
+          "date": "14 Дек.",
+          "author": "Інна Балта",
+          "text": "Входящий"
+        },
         {
           "date": "12 Дек.",
           "author": "Інна Балта",
@@ -354,6 +395,79 @@
     },
     {
       "excluded_branch": false,
+      "ticket": "126030",
+      "client_name": "Оксана Оксана +380933028504",
+      "device": "Картридж hp35a",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "karetnaya",
+      "phone": "380933028504",
+      "phone_norm": "0933028504",
+      "accepted_where": "11 Дек. Каретный Центральный",
+      "accepted_at": "2026-12-11",
+      "issued_at": "2026-12-14",
+      "repair_days": 3,
+      "live_feed": [
+        {
+          "date": "14 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "",
+          "author": "Демина Виктория",
+          "text": "SMS : Ваше замовлення №126030 готово. Вартість ремонту 400 грн."
+        },
+        {
+          "date": "13 Дек.",
+          "author": "Демина Виктория",
+          "text": "Установлена галочка \"Итого\" = \"Стоимость ремонта\""
+        },
+        {
+          "date": "",
+          "author": "Демина Виктория",
+          "text": "SMS : Ваше замовлення №126030 готово. Вартість ремонту 0 грн."
+        },
+        {
+          "date": "13 Дек.",
+          "author": "Демина Виктория",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "13 Дек.",
+          "author": "Демина Виктория",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "13 Дек.",
+          "author": "Демина Виктория",
+          "text": "126030 готов (полка 2)"
+        },
+        {
+          "date": "11 Дек.",
+          "author": "Демина Виктория",
+          "text": "п2"
+        },
+        {
+          "date": "11 Дек.",
+          "author": "Демина Виктория",
+          "text": "Изменил мастера на Сатаулов Владислав"
+        },
+        {
+          "date": "",
+          "author": "Демина Виктория",
+          "text": "SMS : Замовлення Картридж hp35a, №126030 прийнято. ☎ 0931703105"
+        }
+      ],
+      "crm_total": 400.0,
+      "crm_paid": 400.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126030&kind=repair",
+      "branch_name": "Каретный",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%9A%D0%B0%D1%80%D0%B5%D1%82%D0%BD%D1%8B%D0%B9+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
       "ticket": "125998",
       "client_name": "Дмитрий Дмитрий +380675173040",
       "device": "фен  YEMELLA  ghd au...",
@@ -417,6 +531,79 @@
       "crm_paid": 1500.0,
       "crm_debt": 0.0,
       "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=125998&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "125987",
+      "client_name": "Радион Радион +380932472808",
+      "device": "колонка Remr Radiote...",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380932472808",
+      "phone_norm": "0932472808",
+      "accepted_where": "9 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-09",
+      "issued_at": "2026-12-14",
+      "repair_days": 5,
+      "live_feed": [
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Ваше замовлення №125987 готово. Вартість ремонту 750 грн."
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Установлена галочка \"Итого\" = \"Стоимость ремонта\""
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "125987 готов, пайка контактов, 750 грн, 1"
+        },
+        {
+          "date": "13 Дек.",
+          "author": "Златіна Аля",
+          "text": "переїзд п1"
+        },
+        {
+          "date": "12 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил мастера на Тарасенко Игорь Викторович"
+        },
+        {
+          "date": "9 Дек.",
+          "author": "Інна Балта",
+          "text": "перед п10"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Замовлення колонка Remr Radiotehnika, №125987 прийнято. ☎ 0931708353"
+        }
+      ],
+      "crm_total": 750.0,
+      "crm_paid": 750.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=125987&kind=repair",
       "branch_name": "Сегедская",
       "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
     },
@@ -6080,8 +6267,8 @@
   "calls_total": 126,
   "will_review_rate": 0.476,
   "counts": {
-    "pool": 53,
-    "batch": 53,
+    "pool": 56,
+    "batch": 56,
     "queue_size": 10,
     "branches": 3,
     "calls": 126
