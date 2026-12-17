@@ -15,6 +15,7 @@
     reviews: "reviews",
     reviews_stats: "reviews_stats",
     buffer_quality: "buffer",
+    logistics: "logistics",
     outsource: "outsource",
     clients: "clients",
     diag: "diag",

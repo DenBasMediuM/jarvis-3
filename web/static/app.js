@@ -6798,6 +6798,10 @@ async function runUpdatesAction(actionId) {
       res = await fetch("/api/buffer-quality/export-pages", { method: "POST" });
     } else if (actionId === "diag-sync") {
       res = await fetch("/api/diag/sync", { method: "POST" });
+    } else if (actionId === "logistics-sync") {
+      res = await fetch("/api/logistics/sync", { method: "POST" });
+    } else if (actionId === "logistics-export") {
+      res = await fetch("/api/logistics/export-pages", { method: "POST" });
     } else if (actionId === "clients-sync") {
       res = await fetch("/api/clients/sync", { method: "POST" });
     } else if (actionId === "outsource-sync") {
@@ -6831,6 +6835,7 @@ async function runUpdatesAction(actionId) {
       actionId === "branch-kpi-sync" ||
       actionId === "outsource-sync" ||
       actionId === "clients-sync" ||
+      actionId === "logistics-sync" ||
       actionId === "diag-sync";
     if (needsPoll) startUpdatesPoll();
     await loadUpdatesStatus({ quiet: true });
