@@ -77,6 +77,11 @@ ACCESS_OPTIONS: list[dict[str, str]] = [
         "label": "Платная диагностика — статистика руководителя и план",
         "group": "Процессы",
     },
+    {
+        "id": "processes.logistics",
+        "label": "Логистика — затраты по неделям и месяцам",
+        "group": "Процессы",
+    },
     {"id": "finance", "label": "Финансы", "group": "Финансы"},
 ]
 

@@ -5,6 +5,7 @@ let DATA = null;
 let BRANCH_KPI = null;
 let REVIEWS_STATS = null;
 let BUFFER_QUALITY = null;
+let LOGISTICS = null;
 let rsOutcomesChart = null;
 let rsGoogleChart = null;
 let rsGoogleDynChart = null;
@@ -580,6 +581,9 @@ function setTab(tab) {
   if (tab === "buffer_quality") {
     requestAnimationFrame(() => renderBufferQuality(BUFFER_QUALITY));
   }
+  if (tab === "logistics") {
+    requestAnimationFrame(() => renderLogistics(LOGISTICS));
+  }
   try {
     localStorage.setItem("jarvis.pages.vyrobotka.tab", tab);
   } catch {
@@ -963,6 +967,229 @@ function renderUpsellWho() {
 function fmtDateRu(iso) {
   const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}.${m[2]}.${m[1].slice(2)}` : String(iso || "");
+}
+
+// ---------- Логистика ----------
+const LG_KINDS = ["supplier", "courier", "taxi", "post", "other"];
+const LG_COLORS = { supplier: "#2b6ca3", courier: "#c0612b", taxi: "#6b4f9a", post: "#2f6f4f", other: "#9aa5b1" };
+const LG_BRANCHES = ["Каретный", "Сегедская", "Левитан", "Прочие кассы"];
+const LG_RANGE_KEY = "jarvis.logistics.range";
+let lgCharts = {};
+let lgShowAll = false;
+
+const lgDay = (iso) => {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}` : "—";
+};
+const lgWeekLabel = (w) => `${lgDay(w.week)}–${lgDay(w.week_end)}${w.partial ? " (идёт)" : ""}`;
+const lgMonthLabel = (ym) => {
+  const [y, m] = String(ym).split("-");
+  return `${(MONTHS_RU[Number(m) - 1] || m).slice(0, 3)} ${String(y).slice(2)}`;
+};
+
+function lgDestroy() {
+  Object.values(lgCharts).forEach((c) => {
+    try {
+      c.destroy();
+    } catch {
+      /* ignore */
+    }
+  });
+  lgCharts = {};
+}
+
+function renderLogistics(data) {
+  const empty = $("#logistics-empty");
+  const body = $("#logistics-body");
+  if (!data?.weeks?.length) {
+    if (empty) empty.hidden = false;
+    if (body) body.hidden = true;
+    return;
+  }
+  if (empty) empty.hidden = true;
+  if (body) body.hidden = false;
+  const kinds = data.kinds || {};
+  const s = data.summary || {};
+  const sel = $("#logistics-range");
+  if (sel && !sel.dataset.bound) {
+    sel.dataset.bound = "1";
+    try {
+      const saved = localStorage.getItem(LG_RANGE_KEY);
+      if (saved) sel.value = saved;
+    } catch {
+      /* ignore */
+    }
+    sel.addEventListener("change", () => {
+      try {
+        localStorage.setItem(LG_RANGE_KEY, sel.value);
+      } catch {
+        /* ignore */
+      }
+      renderLogistics(LOGISTICS);
+    });
+  }
+  const nWeeks = Number(sel?.value || 26);
+  const weeks = data.weeks.slice(-nWeeks);
+  const months = data.months.filter((m) => m.month >= (weeks[0]?.week || "").slice(0, 7));
+
+  const note = $("#logistics-note");
+  if (note) {
+    const when = data.exported_at ? new Date(data.exported_at).toLocaleString("ru-RU") : "—";
+    note.textContent = `Статья «${data.category || "Почтовые расходы, логистика"}», все кассы · снимок ${when}` + (data.warnings?.length ? ` · ${data.warnings.join("; ")}` : "");
+  }
+
+  const cur = s.current_week;
+  const kpis = $("#logistics-kpis");
+  if (kpis) {
+    kpis.innerHTML = [
+      ["Этот месяц", `${fmtMoney(s.month_total)} грн`, `прошлый ${fmtMoney(s.prev_month_total)} грн`],
+      ["Средняя неделя", `${fmtMoney(s.avg_week_4)} грн`, `за 4 полные недели · норма ${fmtMoney(s.norm_week)} грн`],
+      ["Дней поездок в неделю", String(s.avg_trip_days_4 ?? "—"), `в среднем за 4 нед. · норма ${s.norm_trip_days}`],
+      ["Сверх нормы", `${fmtMoney(s.over_norm_4)} грн`, `за 4 недели · недель выше нормы: ${s.weeks_over_norm_4 ?? "—"}`],
+      ["Типичный день поездок", `${fmtMoney(s.day_cost)} грн`, "медиана за 12 недель"],
+      ["Текущая неделя", cur ? `${fmtMoney(cur.total)} грн` : "—", cur ? `${cur.trip_days} дн. поездок · ${lgWeekLabel(cur)}` : "проводок ещё нет"],
+    ]
+      .map(
+        ([l, v, h]) => `<div class="kpi"><span class="kpi-label">${escapeHtml(l)}</span>
+        <span class="kpi-value">${escapeHtml(v)}</span>
+        <span class="kpi-hint">${escapeHtml(h)}</span></div>`,
+      )
+      .join("");
+  }
+
+  if (typeof Chart === "undefined") return;
+  lgDestroy();
+  const base = lineDefaults();
+  const stackedScales = {
+    x: { stacked: true, grid: { display: false }, ticks: { color: "#5d6b7c", font: { size: 10 }, maxRotation: 50, autoSkip: true } },
+    y: { stacked: true, beginAtZero: true, grid: { color: "rgba(28,36,48,0.07)" }, ticks: { color: "#5d6b7c", font: { size: 10 } } },
+  };
+  const usedKinds = LG_KINDS.filter((k) => data.weeks.some((w) => (w.by_kind?.[k] || 0) > 0));
+  const wc = $("#chart-lg-weeks");
+  if (wc) {
+    lgCharts.weeks = new Chart(wc, {
+      type: "bar",
+      data: {
+        labels: weeks.map(lgWeekLabel),
+        datasets: [
+          ...usedKinds.map((k) => ({
+            type: "bar",
+            label: kinds[k] || k,
+            data: weeks.map((w) => w.by_kind?.[k] || 0),
+            backgroundColor: LG_COLORS[k],
+            stack: "lg",
+          })),
+          {
+            type: "line",
+            label: "Норма недели",
+            data: weeks.map((w) => w.norm),
+            borderColor: "#a12828",
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: false,
+          },
+        ],
+      },
+      options: { ...base, scales: stackedScales },
+    });
+  }
+  const dc = $("#chart-lg-days");
+  if (dc) {
+    lgCharts.days = new Chart(dc, {
+      type: "bar",
+      data: {
+        labels: weeks.map(lgWeekLabel),
+        datasets: [
+          {
+            type: "bar",
+            label: "Дней поездок",
+            data: weeks.map((w) => w.trip_days),
+            backgroundColor: weeks.map((w) => (w.trip_days > s.norm_trip_days ? "#c0612b" : "#2f6f4f")),
+          },
+          {
+            type: "line",
+            label: `Норма (${s.norm_trip_days})`,
+            data: weeks.map(() => s.norm_trip_days),
+            borderColor: "#a12828",
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        ...base,
+        scales: {
+          x: stackedScales.x,
+          y: { beginAtZero: true, ticks: { precision: 0, color: "#5d6b7c", font: { size: 10 } }, grid: { color: "rgba(28,36,48,0.07)" } },
+        },
+      },
+    });
+  }
+  const mc = $("#chart-lg-months");
+  if (mc) {
+    lgCharts.months = new Chart(mc, {
+      type: "bar",
+      data: {
+        labels: months.map((m) => lgMonthLabel(m.month)),
+        datasets: usedKinds.map((k) => ({ label: kinds[k] || k, data: months.map((m) => m.by_kind?.[k] || 0), backgroundColor: LG_COLORS[k], stack: "lg" })),
+      },
+      options: { ...base, scales: stackedScales },
+    });
+  }
+
+  const tm = $("#tbody-logistics-months");
+  if (tm) {
+    tm.innerHTML = months
+      .slice()
+      .reverse()
+      .map(
+        (m) => `<tr>
+          <td>${escapeHtml(lgMonthLabel(m.month))}</td>
+          <td><b>${fmtMoney(m.total)}</b></td>
+          <td>${fmtMoney(m.by_kind?.supplier)}</td>
+          <td>${fmtMoney(m.by_kind?.courier)}</td>
+          <td>${fmtMoney(m.by_kind?.taxi)}</td>
+          <td>${fmtMoney(m.by_kind?.post)}</td>
+          <td>${m.count}</td>
+          <td>${m.trip_days}</td>
+          <td>${fmtMoney(m.avg_week)}</td>
+          ${LG_BRANCHES.map((b) => `<td>${fmtMoney(m.by_branch?.[b] || 0)}</td>`).join("")}
+        </tr>`,
+      )
+      .join("");
+  }
+
+  const recent = data.recent || [];
+  const shown = lgShowAll ? recent : recent.slice(0, 25);
+  const tr = $("#tbody-logistics-recent");
+  if (tr) {
+    tr.innerHTML = shown
+      .map(
+        (r) => `<tr>
+          <td>${escapeHtml(lgDay(r.posted))}</td>
+          <td>${escapeHtml(lgDay(r.trip))}</td>
+          <td>${escapeHtml(r.cashbox)}</td>
+          <td>${escapeHtml(r.contractor)}</td>
+          <td>${fmtMoney(r.amount)}</td>
+          <td>${escapeHtml(r.note || "")}</td>
+        </tr>`,
+      )
+      .join("");
+  }
+  const more = $("#logistics-more");
+  if (more) {
+    more.hidden = recent.length <= 25;
+    more.textContent = lgShowAll ? "Свернуть" : `Показать все (${recent.length})`;
+    if (!more.dataset.bound) {
+      more.dataset.bound = "1";
+      more.addEventListener("click", () => {
+        lgShowAll = !lgShowAll;
+        renderLogistics(LOGISTICS);
+      });
+    }
+  }
 }
 
 function renderDebt() {
@@ -1717,13 +1944,14 @@ async function boot() {
     branch_kpi: "processes.branch_kpi",
     reviews_stats: "processes.reviews_stats",
     buffer_quality: "processes.buffer_quality",
+    logistics: "processes.logistics",
     reviews: "processes.reviews",
     outsource: "processes.outsource",
     clients: "processes.clients",
     diag: "processes.diag",
   };
   const can = (t) => !!auth?.hasAccess?.(access, NEED[t]);
-  const IN_PAGE = ["upsell", "debt", "branch_kpi", "reviews_stats", "buffer_quality"];
+  const IN_PAGE = ["upsell", "debt", "branch_kpi", "reviews_stats", "buffer_quality", "logistics"];
   const SEPARATE = ["reviews", "outsource", "clients", "diag"];
   let saved = "";
   try {
@@ -1780,8 +2008,15 @@ async function boot() {
   } catch {
     BUFFER_QUALITY = null;
   }
+  try {
+    const res = await fetch(`../logistics/data.json?t=${Date.now()}`);
+    if (res.ok) LOGISTICS = await res.json();
+  } catch {
+    LOGISTICS = null;
+  }
   renderReviewsStats(REVIEWS_STATS);
   renderBufferQuality(BUFFER_QUALITY);
+  renderLogistics(LOGISTICS);
   if (!BRANCH_KPI?.months?.length) {
     const empty = $("#branch-kpi-empty");
     if (empty) empty.hidden = false;

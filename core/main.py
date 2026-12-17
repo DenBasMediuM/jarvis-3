@@ -34,6 +34,7 @@ from modules.gincore.branch_kpi import BranchKpiService
 from modules.buffer_quality import BufferQualityService
 from modules.clients import ClientsService
 from modules.diag import DiagService
+from modules.logistics import LogisticsService
 from modules.outsource import OutsourceService
 from modules.masters_kpi.service import MastersKpiService
 from modules.vyrobotka.service import VyrobotkaService
@@ -59,6 +60,7 @@ buffer_quality_service: BufferQualityService | None = None
 outsource_service: OutsourceService | None = None
 clients_service: ClientsService | None = None
 diag_service: DiagService | None = None
+logistics_service: LogisticsService | None = None
 masters_kpi_service: MastersKpiService | None = None
 reviews_service: ReviewsService | None = None
 
@@ -168,6 +170,7 @@ async def build_llm() -> LLMService:
 async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
+    global logistics_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
     modules = load_modules()
@@ -234,6 +237,7 @@ async def lifespan(_: FastAPI):
         gincore_client_factory=_outsource_gincore,
         feedback_client_factory=_feedback_client,
     )
+    logistics_service = LogisticsService(db, gincore_client_factory=_outsource_gincore)
     # Подтянуть решения витрины из Cloudflare KV (если настроено)
     if vyrobotka_service is not None:
         try:
@@ -752,6 +756,40 @@ async def diag_sync_start() -> dict[str, Any]:
         return await diag_service.sync()
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/logistics/stats")
+async def logistics_stats() -> dict[str, Any]:
+    if not logistics_service:
+        raise HTTPException(503, "Сервис логистики не готов")
+    return await logistics_service.get_stats()
+
+
+@app.get("/api/logistics/sync")
+async def logistics_sync_status() -> dict[str, Any]:
+    if not logistics_service:
+        raise HTTPException(503, "Сервис логистики не готов")
+    return {"ok": True, "sync": await logistics_service.get_sync_state()}
+
+
+@app.post("/api/logistics/sync")
+async def logistics_sync_start() -> dict[str, Any]:
+    if not logistics_service:
+        raise HTTPException(503, "Сервис логистики не готов")
+    try:
+        return await logistics_service.start_sync()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/logistics/export-pages")
+async def logistics_export_pages() -> dict[str, Any]:
+    if not logistics_service:
+        raise HTTPException(503, "Сервис логистики не готов")
+    try:
+        return await logistics_service.export_pages_snapshot()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(500, str(exc)) from exc
 
 
 @app.get("/api/clients/stats")
@@ -1555,6 +1593,7 @@ async def updates_status() -> dict[str, Any]:
         await clients_service.get_sync_state() if clients_service else {"status": "idle"}
     )
     diag_sync_state = await diag_service.get_sync_state() if diag_service else {"status": "idle"}
+    logistics_sync_state = await logistics_service.get_sync_state() if logistics_service else {"status": "idle"}
     modules = [
         {
             "id": "quality",
@@ -1635,6 +1674,29 @@ async def updates_status() -> dict[str, Any]:
                 {"id": "branch-kpi-export", "label": "Экспорт в Pages", "kind": "muted"},
             ],
             "pages": _read_pages_export_meta("docs/branch-kpi/data.json"),
+        },
+        {
+            "id": "processes-logistics",
+            "block": "Процессы",
+            "title": "Логистика",
+            "description": (
+                "Расходы статьи «Почтовые расходы, логистика» по всем кассам за 12 месяцев: "
+                "по неделям (с поправкой на занесение проводки на следующий рабочий день) и по месяцам, "
+                "дни поездок против нормы — 2 в неделю."
+            ),
+            "status": logistics_sync_state.get("status") or "idle",
+            "message": logistics_sync_state.get("message"),
+            "started_at": logistics_sync_state.get("started_at"),
+            "finished_at": logistics_sync_state.get("finished_at"),
+            "progress": {
+                "done": int(logistics_sync_state.get("done") or 0),
+                "total": int(logistics_sync_state.get("total") or 0),
+            },
+            "actions": [
+                {"id": "logistics-sync", "label": "Обновить из CRM", "kind": "primary"},
+                {"id": "logistics-export", "label": "Экспорт в Pages", "kind": "muted"},
+            ],
+            "pages": _read_pages_export_meta("docs/logistics/data.json"),
         },
         {
             "id": "processes-diag",

@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261129-who2" />
-  <script src="../shared/auth.js?v=20261123-access1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261217-logistics1" />
+  <script src="../shared/auth.js?v=20261217-logistics1"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script src="./app.js?v=20261203-who4" defer></script>
+  <script src="./app.js?v=20261217-logistics1" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -33,12 +33,15 @@
         active = "processes.clients";
       } else if (want === "diag" && auth.hasAccess(s.access, "processes.diag")) {
         active = "processes.diag";
+      } else if (want === "logistics" && auth.hasAccess(s.access, "processes.logistics")) {
+        active = "processes.logistics";
       } else if (auth.hasAccess(s.access, "processes.upsell")) active = "processes.upsell";
       else if (auth.hasAccess(s.access, "processes.debt")) active = "processes.debt";
       else if (auth.hasAccess(s.access, "processes.branch_kpi")) active = "processes.branch_kpi";
       else if (auth.hasAccess(s.access, "processes.reviews")) active = "processes.reviews";
       else if (auth.hasAccess(s.access, "processes.reviews_stats")) active = "processes.reviews_stats";
       else if (auth.hasAccess(s.access, "processes.buffer_quality")) active = "processes.buffer_quality";
+      else if (auth.hasAccess(s.access, "processes.logistics")) active = "processes.logistics";
       auth.applyShellNav(active);
       auth.filterProcessesTabs(s.access);
       if (want === "reviews" && auth.hasAccess(s.access, "processes.reviews")) {
@@ -62,7 +65,8 @@
         want === "upsell" ||
         want === "branch_kpi" ||
         want === "reviews_stats" ||
-        want === "buffer_quality"
+        want === "buffer_quality" ||
+        want === "logistics"
       ) {
         const btn = document.querySelector(`.mod-tab[data-tab="${want}"]`);
         if (btn && !btn.hidden) btn.click();
@@ -98,6 +102,7 @@
       <button type="button" class="mod-tab" data-tab="reviews">Сбор отзывов</button>
       <button type="button" class="mod-tab" data-tab="reviews_stats">Статистика по сбору отзывов</button>
       <button type="button" class="mod-tab" data-tab="buffer_quality">Качество буфера</button>
+      <button type="button" class="mod-tab" data-tab="logistics">Логистика</button>
       <button type="button" class="mod-tab" data-tab="outsource">Аутсорс мастера</button>
       <button type="button" class="mod-tab" data-tab="clients">Постоянные клиенты</button>
       <button type="button" class="mod-tab" data-tab="diag">Платная диагностика</button>
@@ -354,6 +359,59 @@
                 <tbody id="tbody-rs-managers"></tbody>
               </table>
             </div>
+          </article>
+        </div>
+      </section>
+      <section id="panel-logistics" class="panel" hidden>
+        <div id="logistics-empty" class="empty" hidden>Нет снимка логистики. Обновите в Jarvis («Обновления» → «Логистика») и экспортируйте.</div>
+        <div id="logistics-body" class="stack" hidden>
+          <div class="upsell-filter">
+            <label for="logistics-range">Период</label>
+            <select id="logistics-range">
+              <option value="13">3 месяца</option>
+              <option value="26" selected>6 месяцев</option>
+              <option value="60">12 месяцев</option>
+            </select>
+            <span class="card-sub" id="logistics-note"></span>
+          </div>
+          <div class="kpis" id="logistics-kpis"></div>
+          <article class="card">
+            <h3>Затраты по неделям</h3>
+            <p class="card-sub">Неделя — по оценке дня поездки: проводку заносят на следующий рабочий день, понедельничные — за пятницу–воскресенье.
+              Пунктир — норма недели: 2 дня поездок × типичная стоимость дня (медиана за 12 недель). Последняя неделя ещё идёт.</p>
+            <div class="chart-box chart-box--tall"><canvas id="chart-lg-weeks"></canvas></div>
+          </article>
+          <div class="charts-grid">
+            <article class="card">
+              <h3>Дни поездок в неделю</h3>
+              <p class="card-sub">Сколько разных дней были расходы на логистику. Идеал — 2 дня: Каретный → Сегедская → Левитан → Андрусяк и обратно.</p>
+              <div class="chart-box"><canvas id="chart-lg-days"></canvas></div>
+            </article>
+            <article class="card">
+              <h3>Затраты по месяцам</h3>
+              <p class="card-sub">По дате проводки — совпадает с отчётом Gincore по статье «Почтовые расходы, логистика».</p>
+              <div class="chart-box"><canvas id="chart-lg-months"></canvas></div>
+            </article>
+          </div>
+          <article class="card">
+            <h3>По месяцам</h3>
+            <div class="table-wrap">
+              <table class="vtable">
+                <thead><tr><th>Месяц</th><th>Всего, грн</th><th>Поставщик</th><th>Курьер</th><th>Такси</th><th>Почта / доставка</th><th>Проводок</th><th>Дней поездок</th><th>Ср. неделя</th><th>Каретный</th><th>Сегедская</th><th>Левитан</th><th>Прочие кассы</th></tr></thead>
+                <tbody id="tbody-logistics-months"></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Последние проводки</h3>
+            <p class="card-sub">Для разбора необычных недель: дата проводки, оценка дня поездки, касса, контрагент, сумма и примечание из кассы.</p>
+            <div class="table-wrap">
+              <table class="vtable">
+                <thead><tr><th>Проводка</th><th>Поездка (оценка)</th><th>Касса</th><th>Контрагент</th><th>Сумма, грн</th><th>Примечание</th></tr></thead>
+                <tbody id="tbody-logistics-recent"></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn-link" id="logistics-more" hidden style="margin-top:8px"></button>
           </article>
         </div>
       </section>
