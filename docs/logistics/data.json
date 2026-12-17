@@ -1,0 +1,2706 @@
+{
+ "schema_version": 1,
+ "exported_at": "2026-12-17T08:54:32.267196+00:00",
+ "source": "jarvis-logistics",
+ "title": "Логистика",
+ "category": "Почтовые расходы, логистика",
+ "period": {
+  "from": "2025-12-01",
+  "to": "2026-12-17"
+ },
+ "fetched_at": "2026-12-17T08:54:32.251479+00:00",
+ "crm_total": 224288.0,
+ "warnings": [],
+ "kinds": {
+  "supplier": "Поставщик",
+  "courier": "Курьер",
+  "taxi": "Такси",
+  "post": "Новая Почта / доставка",
+  "other": "Другое"
+ },
+ "summary": {
+  "today": "2026-12-17",
+  "month": "2026-12",
+  "month_total": 8260.0,
+  "prev_month": "2026-11",
+  "prev_month_total": 16781.0,
+  "day_cost": 625.0,
+  "norm_week": 1250.0,
+  "norm_trip_days": 2,
+  "avg_week_4": 3547.5,
+  "avg_trip_days_4": 4.2,
+  "weeks_over_norm_4": 4,
+  "over_norm_4": 9190.0,
+  "current_week": {
+   "week": "2026-12-14",
+   "week_end": "2026-12-20",
+   "partial": true,
+   "total": 2110.0,
+   "by_kind": {
+    "supplier": 2010.0,
+    "courier": 100.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1100.0,
+    "Каретный": 1010.0
+   },
+   "count": 4,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16"
+   ],
+   "norm": 1250.0,
+   "over_norm": 860.0,
+   "days_over": 1
+  }
+ },
+ "weeks": [
+  {
+   "week": "2025-11-24",
+   "week_end": "2025-11-30",
+   "partial": false,
+   "total": 500.0,
+   "by_kind": {
+    "supplier": 0,
+    "courier": 0,
+    "taxi": 500.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 500.0
+   },
+   "count": 1,
+   "trip_days": 1,
+   "trip_day_list": [
+    "2025-11-28"
+   ],
+   "norm": 1250.0,
+   "over_norm": -750.0,
+   "days_over": 0
+  },
+  {
+   "week": "2025-12-01",
+   "week_end": "2025-12-07",
+   "partial": false,
+   "total": 6920.0,
+   "by_kind": {
+    "supplier": 620.0,
+    "courier": 6000.0,
+    "taxi": 300.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 4990.0,
+    "Сегедская": 1930.0
+   },
+   "count": 12,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2025-12-01",
+    "2025-12-02",
+    "2025-12-03",
+    "2025-12-04",
+    "2025-12-05"
+   ],
+   "norm": 1250.0,
+   "over_norm": 5670.0,
+   "days_over": 3
+  },
+  {
+   "week": "2025-12-08",
+   "week_end": "2025-12-14",
+   "partial": false,
+   "total": 9465.0,
+   "by_kind": {
+    "supplier": 350.0,
+    "courier": 8100.0,
+    "taxi": 1015.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 2800.0,
+    "Сегедская": 6665.0
+   },
+   "count": 14,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2025-12-08",
+    "2025-12-09",
+    "2025-12-10",
+    "2025-12-11",
+    "2025-12-12"
+   ],
+   "norm": 1250.0,
+   "over_norm": 8215.0,
+   "days_over": 3
+  },
+  {
+   "week": "2025-12-15",
+   "week_end": "2025-12-21",
+   "partial": false,
+   "total": 4335.0,
+   "by_kind": {
+    "supplier": 1445.0,
+    "courier": 2000.0,
+    "taxi": 890.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 550.0,
+    "Сегедская": 3545.0,
+    "Левитан": 240.0
+   },
+   "count": 11,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2025-12-16",
+    "2025-12-17",
+    "2025-12-18",
+    "2025-12-19"
+   ],
+   "norm": 1250.0,
+   "over_norm": 3085.0,
+   "days_over": 2
+  },
+  {
+   "week": "2025-12-22",
+   "week_end": "2025-12-28",
+   "partial": false,
+   "total": 6675.0,
+   "by_kind": {
+    "supplier": 0,
+    "courier": 4589.0,
+    "taxi": 2086.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 2430.0,
+    "Сегедская": 3245.0,
+    "Левитан": 1000.0
+   },
+   "count": 17,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2025-12-23",
+    "2025-12-24",
+    "2025-12-25",
+    "2025-12-26"
+   ],
+   "norm": 1250.0,
+   "over_norm": 5425.0,
+   "days_over": 2
+  },
+  {
+   "week": "2025-12-29",
+   "week_end": "2026-01-04",
+   "partial": false,
+   "total": 2557.0,
+   "by_kind": {
+    "supplier": 0,
+    "courier": 2200.0,
+    "taxi": 357.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1370.0,
+    "Каретный": 187.0,
+    "Левитан": 1000.0
+   },
+   "count": 4,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2025-12-29",
+    "2026-01-01",
+    "2026-01-02"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1307.0,
+   "days_over": 1
+  },
+  {
+   "week": "2026-01-05",
+   "week_end": "2026-01-11",
+   "partial": false,
+   "total": 1440.0,
+   "by_kind": {
+    "supplier": 200.0,
+    "courier": 1140.0,
+    "taxi": 100.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 330.0,
+    "Сегедская": 1110.0
+   },
+   "count": 5,
+   "trip_days": 2,
+   "trip_day_list": [
+    "2026-01-08",
+    "2026-01-10"
+   ],
+   "norm": 1250.0,
+   "over_norm": 190.0,
+   "days_over": 0
+  },
+  {
+   "week": "2026-01-12",
+   "week_end": "2026-01-18",
+   "partial": false,
+   "total": 4376.0,
+   "by_kind": {
+    "supplier": 440.0,
+    "courier": 3200.0,
+    "taxi": 736.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 1006.0,
+    "Сегедская": 3370.0
+   },
+   "count": 10,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-01-12",
+    "2026-01-14",
+    "2026-01-15",
+    "2026-01-16"
+   ],
+   "norm": 1250.0,
+   "over_norm": 3126.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-01-19",
+   "week_end": "2026-01-25",
+   "partial": false,
+   "total": 7464.0,
+   "by_kind": {
+    "supplier": 1151.0,
+    "courier": 5200.0,
+    "taxi": 1113.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1434.0,
+    "Каретный": 6030.0
+   },
+   "count": 17,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-01-19",
+    "2026-01-21",
+    "2026-01-23"
+   ],
+   "norm": 1250.0,
+   "over_norm": 6214.0,
+   "days_over": 1
+  },
+  {
+   "week": "2026-01-26",
+   "week_end": "2026-02-01",
+   "partial": false,
+   "total": 8820.0,
+   "by_kind": {
+    "supplier": 630.0,
+    "courier": 8000.0,
+    "taxi": 190.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 8730.0,
+    "Сегедская": 90.0
+   },
+   "count": 9,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-01-26",
+    "2026-01-28",
+    "2026-01-29",
+    "2026-01-30"
+   ],
+   "norm": 1250.0,
+   "over_norm": 7570.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-02-02",
+   "week_end": "2026-02-08",
+   "partial": false,
+   "total": 460.0,
+   "by_kind": {
+    "supplier": 0,
+    "courier": 100.0,
+    "taxi": 0,
+    "post": 360.0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 460.0
+   },
+   "count": 2,
+   "trip_days": 2,
+   "trip_day_list": [
+    "2026-02-02",
+    "2026-02-03"
+   ],
+   "norm": 1250.0,
+   "over_norm": -790.0,
+   "days_over": 0
+  },
+  {
+   "week": "2026-02-09",
+   "week_end": "2026-02-15",
+   "partial": false,
+   "total": 8116.0,
+   "by_kind": {
+    "supplier": 1030.0,
+    "courier": 7000.0,
+    "taxi": 86.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 6200.0,
+    "Сегедская": 1916.0
+   },
+   "count": 11,
+   "trip_days": 6,
+   "trip_day_list": [
+    "2026-02-09",
+    "2026-02-10",
+    "2026-02-11",
+    "2026-02-12",
+    "2026-02-13",
+    "2026-02-14"
+   ],
+   "norm": 1250.0,
+   "over_norm": 6866.0,
+   "days_over": 4
+  },
+  {
+   "week": "2026-02-16",
+   "week_end": "2026-02-22",
+   "partial": false,
+   "total": 3480.0,
+   "by_kind": {
+    "supplier": 230.0,
+    "courier": 3250.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 3250.0,
+    "Сегедская": 230.0
+   },
+   "count": 7,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-02-16",
+    "2026-02-17",
+    "2026-02-18",
+    "2026-02-20"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2230.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-02-23",
+   "week_end": "2026-03-01",
+   "partial": false,
+   "total": 7365.0,
+   "by_kind": {
+    "supplier": 1210.0,
+    "courier": 5485.0,
+    "taxi": 670.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 4390.0,
+    "Сегедская": 1430.0,
+    "Прочие кассы": 1545.0
+   },
+   "count": 11,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-02-23",
+    "2026-02-24",
+    "2026-02-25",
+    "2026-02-26"
+   ],
+   "norm": 1250.0,
+   "over_norm": 6115.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-03-02",
+   "week_end": "2026-03-08",
+   "partial": false,
+   "total": 5920.0,
+   "by_kind": {
+    "supplier": 0,
+    "courier": 5100.0,
+    "taxi": 820.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 3400.0,
+    "Сегедская": 2520.0
+   },
+   "count": 9,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05"
+   ],
+   "norm": 1250.0,
+   "over_norm": 4670.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-03-09",
+   "week_end": "2026-03-15",
+   "partial": false,
+   "total": 7964.0,
+   "by_kind": {
+    "supplier": 1449.0,
+    "courier": 5150.0,
+    "taxi": 1365.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2795.0,
+    "Каретный": 3469.0,
+    "Прочие кассы": 1700.0
+   },
+   "count": 17,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-03-09",
+    "2026-03-10",
+    "2026-03-11",
+    "2026-03-12",
+    "2026-03-13"
+   ],
+   "norm": 1250.0,
+   "over_norm": 6714.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-03-16",
+   "week_end": "2026-03-22",
+   "partial": false,
+   "total": 5937.0,
+   "by_kind": {
+    "supplier": 370.0,
+    "courier": 5100.0,
+    "taxi": 467.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2570.0,
+    "Каретный": 3242.0,
+    "Прочие кассы": 125.0
+   },
+   "count": 9,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-03-16",
+    "2026-03-17",
+    "2026-03-18",
+    "2026-03-19"
+   ],
+   "norm": 1250.0,
+   "over_norm": 4687.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-03-23",
+   "week_end": "2026-03-29",
+   "partial": false,
+   "total": 7185.0,
+   "by_kind": {
+    "supplier": 760.0,
+    "courier": 5885.0,
+    "taxi": 380.0,
+    "post": 160.0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 4310.0,
+    "Каретный": 2340.0,
+    "Прочие кассы": 535.0
+   },
+   "count": 15,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-03-23",
+    "2026-03-24",
+    "2026-03-26",
+    "2026-03-27"
+   ],
+   "norm": 1250.0,
+   "over_norm": 5935.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-03-30",
+   "week_end": "2026-04-05",
+   "partial": false,
+   "total": 9972.0,
+   "by_kind": {
+    "supplier": 987.0,
+    "courier": 8200.0,
+    "taxi": 785.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 7642.0,
+    "Каретный": 2330.0
+   },
+   "count": 17,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-03-30",
+    "2026-03-31",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-04"
+   ],
+   "norm": 1250.0,
+   "over_norm": 8722.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-04-06",
+   "week_end": "2026-04-12",
+   "partial": false,
+   "total": 2950.0,
+   "by_kind": {
+    "supplier": 440.0,
+    "courier": 2050.0,
+    "taxi": 460.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 690.0,
+    "Каретный": 2260.0
+   },
+   "count": 6,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-09",
+    "2026-04-10"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1700.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-04-13",
+   "week_end": "2026-04-19",
+   "partial": false,
+   "total": 5730.0,
+   "by_kind": {
+    "supplier": 480.0,
+    "courier": 5250.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2000.0,
+    "Каретный": 3730.0
+   },
+   "count": 8,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-04-13",
+    "2026-04-14",
+    "2026-04-16",
+    "2026-04-17"
+   ],
+   "norm": 1250.0,
+   "over_norm": 4480.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-04-20",
+   "week_end": "2026-04-26",
+   "partial": false,
+   "total": 4560.0,
+   "by_kind": {
+    "supplier": 1010.0,
+    "courier": 3280.0,
+    "taxi": 270.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3040.0,
+    "Каретный": 1520.0
+   },
+   "count": 12,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-04-20",
+    "2026-04-21",
+    "2026-04-22",
+    "2026-04-23",
+    "2026-04-24"
+   ],
+   "norm": 1250.0,
+   "over_norm": 3310.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-04-27",
+   "week_end": "2026-05-03",
+   "partial": false,
+   "total": 3506.0,
+   "by_kind": {
+    "supplier": 256.0,
+    "courier": 3150.0,
+    "taxi": 100.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2356.0,
+    "Каретный": 1150.0
+   },
+   "count": 7,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-05-01"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2256.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-05-04",
+   "week_end": "2026-05-10",
+   "partial": false,
+   "total": 4966.0,
+   "by_kind": {
+    "supplier": 716.0,
+    "courier": 4250.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3716.0,
+    "Каретный": 1250.0
+   },
+   "count": 8,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-05-04",
+    "2026-05-05",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-09"
+   ],
+   "norm": 1250.0,
+   "over_norm": 3716.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-05-11",
+   "week_end": "2026-05-17",
+   "partial": false,
+   "total": 10700.0,
+   "by_kind": {
+    "supplier": 0,
+    "courier": 10150.0,
+    "taxi": 550.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 6850.0,
+    "Левитан": 150.0,
+    "Сегедская": 3700.0
+   },
+   "count": 11,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-05-11",
+    "2026-05-12",
+    "2026-05-13",
+    "2026-05-14",
+    "2026-05-16"
+   ],
+   "norm": 1250.0,
+   "over_norm": 9450.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-05-18",
+   "week_end": "2026-05-24",
+   "partial": false,
+   "total": 1901.0,
+   "by_kind": {
+    "supplier": 496.0,
+    "courier": 350.0,
+    "taxi": 1055.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1286.0,
+    "Каретный": 615.0
+   },
+   "count": 10,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-05-19",
+    "2026-05-20",
+    "2026-05-22",
+    "2026-05-23"
+   ],
+   "norm": 1250.0,
+   "over_norm": 651.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-05-25",
+   "week_end": "2026-05-31",
+   "partial": false,
+   "total": 1297.0,
+   "by_kind": {
+    "supplier": 440.0,
+    "courier": 50.0,
+    "taxi": 807.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 640.0,
+    "Каретный": 657.0
+   },
+   "count": 6,
+   "trip_days": 2,
+   "trip_day_list": [
+    "2026-05-26",
+    "2026-05-30"
+   ],
+   "norm": 1250.0,
+   "over_norm": 47.0,
+   "days_over": 0
+  },
+  {
+   "week": "2026-06-01",
+   "week_end": "2026-06-07",
+   "partial": false,
+   "total": 2170.0,
+   "by_kind": {
+    "supplier": 1310.0,
+    "courier": 0,
+    "taxi": 860.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 320.0,
+    "Сегедская": 1120.0,
+    "Прочие кассы": 730.0
+   },
+   "count": 10,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-06-02",
+    "2026-06-03",
+    "2026-06-05"
+   ],
+   "norm": 1250.0,
+   "over_norm": 920.0,
+   "days_over": 1
+  },
+  {
+   "week": "2026-06-08",
+   "week_end": "2026-06-14",
+   "partial": false,
+   "total": 1957.0,
+   "by_kind": {
+    "supplier": 747.0,
+    "courier": 50.0,
+    "taxi": 1160.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1630.0,
+    "Каретный": 327.0
+   },
+   "count": 11,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-13"
+   ],
+   "norm": 1250.0,
+   "over_norm": 707.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-06-15",
+   "week_end": "2026-06-21",
+   "partial": false,
+   "total": 3117.0,
+   "by_kind": {
+    "supplier": 2327.0,
+    "courier": 0,
+    "taxi": 790.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2527.0,
+    "Каретный": 590.0
+   },
+   "count": 13,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-06-15",
+    "2026-06-16",
+    "2026-06-18",
+    "2026-06-19"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1867.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-06-22",
+   "week_end": "2026-06-28",
+   "partial": false,
+   "total": 3296.0,
+   "by_kind": {
+    "supplier": 3296.0,
+    "courier": 0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Прочие кассы": 610.0,
+    "Сегедская": 2066.0,
+    "Каретный": 620.0
+   },
+   "count": 8,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-06-22",
+    "2026-06-23",
+    "2026-06-24",
+    "2026-06-25",
+    "2026-06-26"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2046.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-06-29",
+   "week_end": "2026-07-05",
+   "partial": false,
+   "total": 1909.0,
+   "by_kind": {
+    "supplier": 1210.0,
+    "courier": 0,
+    "taxi": 699.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1519.0,
+    "Каретный": 390.0
+   },
+   "count": 7,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-06-29",
+    "2026-06-30",
+    "2026-07-01",
+    "2026-07-03"
+   ],
+   "norm": 1250.0,
+   "over_norm": 659.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-07-06",
+   "week_end": "2026-07-12",
+   "partial": false,
+   "total": 1585.0,
+   "by_kind": {
+    "supplier": 885.0,
+    "courier": 0,
+    "taxi": 700.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 885.0,
+    "Каретный": 700.0
+   },
+   "count": 8,
+   "trip_days": 6,
+   "trip_day_list": [
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-09",
+    "2026-07-10",
+    "2026-07-11"
+   ],
+   "norm": 1250.0,
+   "over_norm": 335.0,
+   "days_over": 4
+  },
+  {
+   "week": "2026-07-13",
+   "week_end": "2026-07-19",
+   "partial": false,
+   "total": 1880.0,
+   "by_kind": {
+    "supplier": 1220.0,
+    "courier": 0,
+    "taxi": 560.0,
+    "post": 100.0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1180.0,
+    "Каретный": 220.0,
+    "Прочие кассы": 480.0
+   },
+   "count": 8,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-07-14",
+    "2026-07-15",
+    "2026-07-16",
+    "2026-07-17"
+   ],
+   "norm": 1250.0,
+   "over_norm": 630.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-07-20",
+   "week_end": "2026-07-26",
+   "partial": false,
+   "total": 3420.0,
+   "by_kind": {
+    "supplier": 2780.0,
+    "courier": 0,
+    "taxi": 640.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3020.0,
+    "Каретный": 400.0
+   },
+   "count": 14,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-07-20",
+    "2026-07-21",
+    "2026-07-22",
+    "2026-07-23",
+    "2026-07-24"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2170.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-07-27",
+   "week_end": "2026-08-02",
+   "partial": false,
+   "total": 2031.0,
+   "by_kind": {
+    "supplier": 1622.0,
+    "courier": 0,
+    "taxi": 409.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 822.0,
+    "Сегедская": 800.0,
+    "Прочие кассы": 409.0
+   },
+   "count": 9,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-07-29",
+    "2026-07-30",
+    "2026-07-31"
+   ],
+   "norm": 1250.0,
+   "over_norm": 781.0,
+   "days_over": 1
+  },
+  {
+   "week": "2026-08-03",
+   "week_end": "2026-08-09",
+   "partial": false,
+   "total": 3730.0,
+   "by_kind": {
+    "supplier": 3730.0,
+    "courier": 0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 490.0,
+    "Сегедская": 3240.0
+   },
+   "count": 14,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-08-03",
+    "2026-08-04",
+    "2026-08-06",
+    "2026-08-07"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2480.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-08-10",
+   "week_end": "2026-08-16",
+   "partial": false,
+   "total": 1794.0,
+   "by_kind": {
+    "supplier": 294.0,
+    "courier": 50.0,
+    "taxi": 1450.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 964.0,
+    "Сегедская": 830.0
+   },
+   "count": 9,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-08-11",
+    "2026-08-12",
+    "2026-08-13",
+    "2026-08-14"
+   ],
+   "norm": 1250.0,
+   "over_norm": 544.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-08-17",
+   "week_end": "2026-08-23",
+   "partial": false,
+   "total": 1840.0,
+   "by_kind": {
+    "supplier": 50.0,
+    "courier": 0,
+    "taxi": 1790.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 590.0,
+    "Сегедская": 1250.0
+   },
+   "count": 8,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-08-17",
+    "2026-08-18",
+    "2026-08-19",
+    "2026-08-20",
+    "2026-08-21"
+   ],
+   "norm": 1250.0,
+   "over_norm": 590.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-08-24",
+   "week_end": "2026-08-30",
+   "partial": false,
+   "total": 1740.0,
+   "by_kind": {
+    "supplier": 470.0,
+    "courier": 100.0,
+    "taxi": 1170.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 350.0,
+    "Сегедская": 1390.0
+   },
+   "count": 9,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-08-24",
+    "2026-08-25",
+    "2026-08-28"
+   ],
+   "norm": 1250.0,
+   "over_norm": 490.0,
+   "days_over": 1
+  },
+  {
+   "week": "2026-08-31",
+   "week_end": "2026-09-06",
+   "partial": false,
+   "total": 3340.0,
+   "by_kind": {
+    "supplier": 140.0,
+    "courier": 50.0,
+    "taxi": 3150.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3000.0,
+    "Каретный": 340.0
+   },
+   "count": 12,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-08-31",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-04"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2090.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-09-07",
+   "week_end": "2026-09-13",
+   "partial": false,
+   "total": 2158.0,
+   "by_kind": {
+    "supplier": 1928.0,
+    "courier": 50.0,
+    "taxi": 180.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1243.0,
+    "Каретный": 915.0
+   },
+   "count": 12,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-09-07",
+    "2026-09-09",
+    "2026-09-10",
+    "2026-09-11"
+   ],
+   "norm": 1250.0,
+   "over_norm": 908.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-09-14",
+   "week_end": "2026-09-20",
+   "partial": false,
+   "total": 2500.0,
+   "by_kind": {
+    "supplier": 1900.0,
+    "courier": 150.0,
+    "taxi": 450.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 1200.0,
+    "Сегедская": 1300.0
+   },
+   "count": 13,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-16",
+    "2026-09-17",
+    "2026-09-18"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1250.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-09-21",
+   "week_end": "2026-09-27",
+   "partial": false,
+   "total": 3660.0,
+   "by_kind": {
+    "supplier": 2340.0,
+    "courier": 250.0,
+    "taxi": 1070.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1820.0,
+    "Каретный": 1190.0,
+    "Прочие кассы": 650.0
+   },
+   "count": 17,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-25"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2410.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-09-28",
+   "week_end": "2026-10-04",
+   "partial": false,
+   "total": 1345.0,
+   "by_kind": {
+    "supplier": 1145.0,
+    "courier": 100.0,
+    "taxi": 100.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 720.0,
+    "Каретный": 625.0
+   },
+   "count": 7,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-09-28",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-02"
+   ],
+   "norm": 1250.0,
+   "over_norm": 95.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-10-05",
+   "week_end": "2026-10-11",
+   "partial": false,
+   "total": 3980.0,
+   "by_kind": {
+    "supplier": 3380.0,
+    "courier": 600.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2850.0,
+    "Каретный": 1130.0
+   },
+   "count": 16,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-10-05",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2730.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-10-12",
+   "week_end": "2026-10-18",
+   "partial": false,
+   "total": 2914.0,
+   "by_kind": {
+    "supplier": 2180.0,
+    "courier": 0,
+    "taxi": 734.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1460.0,
+    "Каретный": 764.0,
+    "Прочие кассы": 690.0
+   },
+   "count": 9,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-10-12",
+    "2026-10-15",
+    "2026-10-16"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1664.0,
+   "days_over": 1
+  },
+  {
+   "week": "2026-10-19",
+   "week_end": "2026-10-25",
+   "partial": false,
+   "total": 3120.0,
+   "by_kind": {
+    "supplier": 2800.0,
+    "courier": 100.0,
+    "taxi": 220.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2360.0,
+    "Каретный": 760.0
+   },
+   "count": 13,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1870.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-10-26",
+   "week_end": "2026-11-01",
+   "partial": false,
+   "total": 2901.0,
+   "by_kind": {
+    "supplier": 2300.0,
+    "courier": 150.0,
+    "taxi": 451.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1900.0,
+    "Каретный": 601.0,
+    "Левитан": 400.0
+   },
+   "count": 12,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-30"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1651.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-11-02",
+   "week_end": "2026-11-08",
+   "partial": false,
+   "total": 2775.0,
+   "by_kind": {
+    "supplier": 2625.0,
+    "courier": 150.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 275.0,
+    "Сегедская": 2500.0
+   },
+   "count": 10,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1525.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-11-09",
+   "week_end": "2026-11-15",
+   "partial": false,
+   "total": 4265.0,
+   "by_kind": {
+    "supplier": 2880.0,
+    "courier": 555.0,
+    "taxi": 830.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3380.0,
+    "Каретный": 885.0
+   },
+   "count": 14,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13"
+   ],
+   "norm": 1250.0,
+   "over_norm": 3015.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-11-16",
+   "week_end": "2026-11-22",
+   "partial": false,
+   "total": 3370.0,
+   "by_kind": {
+    "supplier": 2350.0,
+    "courier": 50.0,
+    "taxi": 970.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 2580.0,
+    "Каретный": 790.0
+   },
+   "count": 13,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2120.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-11-23",
+   "week_end": "2026-11-29",
+   "partial": false,
+   "total": 4670.0,
+   "by_kind": {
+    "supplier": 4570.0,
+    "courier": 100.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3850.0,
+    "Каретный": 820.0
+   },
+   "count": 13,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27"
+   ],
+   "norm": 1250.0,
+   "over_norm": 3420.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-11-30",
+   "week_end": "2026-12-06",
+   "partial": false,
+   "total": 3400.0,
+   "by_kind": {
+    "supplier": 3300.0,
+    "courier": 100.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 3300.0,
+    "Каретный": 100.0
+   },
+   "count": 12,
+   "trip_days": 5,
+   "trip_day_list": [
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04"
+   ],
+   "norm": 1250.0,
+   "over_norm": 2150.0,
+   "days_over": 3
+  },
+  {
+   "week": "2026-12-07",
+   "week_end": "2026-12-13",
+   "partial": false,
+   "total": 2750.0,
+   "by_kind": {
+    "supplier": 2450.0,
+    "courier": 300.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 100.0,
+    "Сегедская": 2650.0
+   },
+   "count": 10,
+   "trip_days": 4,
+   "trip_day_list": [
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-11",
+    "2026-12-12"
+   ],
+   "norm": 1250.0,
+   "over_norm": 1500.0,
+   "days_over": 2
+  },
+  {
+   "week": "2026-12-14",
+   "week_end": "2026-12-20",
+   "partial": true,
+   "total": 2110.0,
+   "by_kind": {
+    "supplier": 2010.0,
+    "courier": 100.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 1100.0,
+    "Каретный": 1010.0
+   },
+   "count": 4,
+   "trip_days": 3,
+   "trip_day_list": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16"
+   ],
+   "norm": 1250.0,
+   "over_norm": 860.0,
+   "days_over": 1
+  }
+ ],
+ "months": [
+  {
+   "month": "2025-12",
+   "total": 29095.0,
+   "by_kind": {
+    "supplier": 2415.0,
+    "courier": 21889.0,
+    "taxi": 4791.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 11270.0,
+    "Сегедская": 16585.0,
+    "Левитан": 1240.0
+   },
+   "count": 56,
+   "trip_days": 20,
+   "avg_week": 5990.4
+  },
+  {
+   "month": "2026-01",
+   "total": 23457.0,
+   "by_kind": {
+    "supplier": 2421.0,
+    "courier": 18540.0,
+    "taxi": 2496.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 16283.0,
+    "Сегедская": 6174.0,
+    "Левитан": 1000.0
+   },
+   "count": 44,
+   "trip_days": 15,
+   "avg_week": 5525.0
+  },
+  {
+   "month": "2026-02",
+   "total": 19421.0,
+   "by_kind": {
+    "supplier": 2470.0,
+    "courier": 15835.0,
+    "taxi": 756.0,
+    "post": 360.0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 14300.0,
+    "Сегедская": 3576.0,
+    "Прочие кассы": 1545.0
+   },
+   "count": 31,
+   "trip_days": 16,
+   "avg_week": 4855.25
+  },
+  {
+   "month": "2026-03",
+   "total": 27386.0,
+   "by_kind": {
+    "supplier": 2579.0,
+    "courier": 21235.0,
+    "taxi": 3412.0,
+    "post": 160.0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 12681.0,
+    "Сегедская": 12345.0,
+    "Прочие кассы": 2360.0
+   },
+   "count": 52,
+   "trip_days": 18,
+   "avg_week": 7395.6
+  },
+  {
+   "month": "2026-04",
+   "total": 26248.0,
+   "by_kind": {
+    "supplier": 3083.0,
+    "courier": 21930.0,
+    "taxi": 1235.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 10760.0,
+    "Сегедская": 15488.0
+   },
+   "count": 47,
+   "trip_days": 20,
+   "avg_week": 4186.5
+  },
+  {
+   "month": "2026-05",
+   "total": 18954.0,
+   "by_kind": {
+    "supplier": 1742.0,
+    "courier": 14800.0,
+    "taxi": 2412.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 9432.0,
+    "Каретный": 9372.0,
+    "Левитан": 150.0
+   },
+   "count": 36,
+   "trip_days": 17,
+   "avg_week": 4716.0
+  },
+  {
+   "month": "2026-06",
+   "total": 10760.0,
+   "by_kind": {
+    "supplier": 7900.0,
+    "courier": 50.0,
+    "taxi": 2810.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Каретный": 1857.0,
+    "Сегедская": 7563.0,
+    "Прочие кассы": 1340.0
+   },
+   "count": 43,
+   "trip_days": 17,
+   "avg_week": 2489.8
+  },
+  {
+   "month": "2026-07",
+   "total": 10046.0,
+   "by_kind": {
+    "supplier": 7347.0,
+    "courier": 0,
+    "taxi": 2599.0,
+    "post": 100.0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 7034.0,
+    "Каретный": 2532.0,
+    "Прочие кассы": 480.0
+   },
+   "count": 43,
+   "trip_days": 20,
+   "avg_week": 2229.0
+  },
+  {
+   "month": "2026-08",
+   "total": 9663.0,
+   "by_kind": {
+    "supplier": 4694.0,
+    "courier": 150.0,
+    "taxi": 4819.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 6860.0,
+    "Прочие кассы": 409.0,
+    "Каретный": 2394.0
+   },
+   "count": 42,
+   "trip_days": 17,
+   "avg_week": 2488.8
+  },
+  {
+   "month": "2026-09",
+   "total": 12233.0,
+   "by_kind": {
+    "supplier": 6783.0,
+    "courier": 500.0,
+    "taxi": 4950.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 7783.0,
+    "Каретный": 3800.0,
+    "Прочие кассы": 650.0
+   },
+   "count": 57,
+   "trip_days": 20,
+   "avg_week": 2415.75
+  },
+  {
+   "month": "2026-10",
+   "total": 11984.0,
+   "by_kind": {
+    "supplier": 10180.0,
+    "courier": 850.0,
+    "taxi": 954.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 8120.0,
+    "Каретный": 3174.0,
+    "Прочие кассы": 690.0
+   },
+   "count": 47,
+   "trip_days": 18,
+   "avg_week": 3228.75
+  },
+  {
+   "month": "2026-11",
+   "total": 16781.0,
+   "by_kind": {
+    "supplier": 13575.0,
+    "courier": 955.0,
+    "taxi": 2251.0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Левитан": 400.0,
+    "Каретный": 3321.0,
+    "Сегедская": 13060.0
+   },
+   "count": 57,
+   "trip_days": 18,
+   "avg_week": 3696.0
+  },
+  {
+   "month": "2026-12",
+   "total": 8260.0,
+   "by_kind": {
+    "supplier": 7760.0,
+    "courier": 500.0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 7050.0,
+    "Каретный": 1210.0
+   },
+   "count": 26,
+   "trip_days": 12,
+   "avg_week": 2750.0
+  }
+ ],
+ "by_cashbox": {
+  "Каретный new": 92954.0,
+  "Сегедская": 115739.0,
+  "Сегедская, безнал": 5331.0,
+  "Левитан": 2790.0,
+  "Сейф": 4629.0,
+  "Ваня Касса": 2845.0
+ },
+ "recent": [
+  {
+   "posted": "2026-12-17",
+   "trip": "2026-12-16",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 455.0,
+   "note": "-455 логісти..."
+  },
+  {
+   "posted": "2026-12-17",
+   "trip": "2026-12-16",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 555.0,
+   "note": "-555 логісти..."
+  },
+  {
+   "posted": "2026-12-16",
+   "trip": "2026-12-15",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 100.0,
+   "note": "-100 курьер"
+  },
+  {
+   "posted": "2026-12-15",
+   "trip": "2026-12-14",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 1000.0,
+   "note": "Тут 548 дост..."
+  },
+  {
+   "posted": "2026-12-14",
+   "trip": "2026-12-11",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": ""
+  },
+  {
+   "posted": "2026-12-13",
+   "trip": "2026-12-12",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 100.0,
+   "note": "-100 курьер"
+  },
+  {
+   "posted": "2026-12-13",
+   "trip": "2026-12-12",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-12-13",
+   "trip": "2026-12-12",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-12-13",
+   "trip": "2026-12-12",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "50грн курьер"
+  },
+  {
+   "posted": "2026-12-10",
+   "trip": "2026-12-09",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 100.0,
+   "note": "-100 курьер"
+  },
+  {
+   "posted": "2026-12-10",
+   "trip": "2026-12-09",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-12-09",
+   "trip": "2026-12-08",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логісти..."
+  },
+  {
+   "posted": "2026-12-09",
+   "trip": "2026-12-08",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 450.0,
+   "note": "-450 логісти..."
+  },
+  {
+   "posted": "2026-12-09",
+   "trip": "2026-12-08",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "-50 грн курьер"
+  },
+  {
+   "posted": "2026-12-07",
+   "trip": "2026-12-04",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "+50 грн курьер"
+  },
+  {
+   "posted": "2026-12-07",
+   "trip": "2026-12-04",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логистика"
+  },
+  {
+   "posted": "2026-12-05",
+   "trip": "2026-12-04",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-12-05",
+   "trip": "2026-12-04",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 450.0,
+   "note": "-450 логісти..."
+  },
+  {
+   "posted": "2026-12-04",
+   "trip": "2026-12-03",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 200.0,
+   "note": "-200 доставк..."
+  },
+  {
+   "posted": "2026-12-04",
+   "trip": "2026-12-03",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 50.0,
+   "note": "-50 доставка"
+  },
+  {
+   "posted": "2026-12-04",
+   "trip": "2026-12-03",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "-50 курьер"
+  },
+  {
+   "posted": "2026-12-03",
+   "trip": "2026-12-02",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 200.0,
+   "note": "-200 логісти..."
+  },
+  {
+   "posted": "2026-12-02",
+   "trip": "2026-12-01",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 350.0,
+   "note": "-350 логісти..."
+  },
+  {
+   "posted": "2026-12-02",
+   "trip": "2026-12-01",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-12-02",
+   "trip": "2026-12-01",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-12-01",
+   "trip": "2026-11-30",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 300.0,
+   "note": "-300 логістика"
+  },
+  {
+   "posted": "2026-11-30",
+   "trip": "2026-11-27",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логистика"
+  },
+  {
+   "posted": "2026-11-30",
+   "trip": "2026-11-27",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "50 грн курьер"
+  },
+  {
+   "posted": "2026-11-28",
+   "trip": "2026-11-27",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 400.0,
+   "note": "-400 логісти..."
+  },
+  {
+   "posted": "2026-11-28",
+   "trip": "2026-11-27",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-11-28",
+   "trip": "2026-11-27",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 220.0,
+   "note": "-220 грн дос..."
+  },
+  {
+   "posted": "2026-11-27",
+   "trip": "2026-11-26",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 1000.0,
+   "note": "-1000 відкла..."
+  },
+  {
+   "posted": "2026-11-27",
+   "trip": "2026-11-26",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 200.0,
+   "note": "-200 логістика"
+  },
+  {
+   "posted": "2026-11-26",
+   "trip": "2026-11-25",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 100.0,
+   "note": "-100 доставк..."
+  },
+  {
+   "posted": "2026-11-26",
+   "trip": "2026-11-25",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 300.0,
+   "note": "-300 логісти..."
+  },
+  {
+   "posted": "2026-11-26",
+   "trip": "2026-11-25",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 350.0,
+   "note": "-350 доставк..."
+  },
+  {
+   "posted": "2026-11-26",
+   "trip": "2026-11-25",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "-50 курьер"
+  },
+  {
+   "posted": "2026-11-25",
+   "trip": "2026-11-24",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логістика"
+  },
+  {
+   "posted": "2026-11-25",
+   "trip": "2026-11-24",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логістика"
+  },
+  {
+   "posted": "2026-11-23",
+   "trip": "2026-11-20",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 90.0,
+   "note": "-90 доставка..."
+  },
+  {
+   "posted": "2026-11-23",
+   "trip": "2026-11-20",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 400.0,
+   "note": "-400 логісти..."
+  },
+  {
+   "posted": "2026-11-23",
+   "trip": "2026-11-20",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логісти..."
+  },
+  {
+   "posted": "2026-11-23",
+   "trip": "2026-11-20",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Такси",
+   "kind": "taxi",
+   "amount": 220.0,
+   "note": "-220 грн так..."
+  },
+  {
+   "posted": "2026-11-20",
+   "trip": "2026-11-19",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "-50 курьер"
+  },
+  {
+   "posted": "2026-11-20",
+   "trip": "2026-11-19",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 300.0,
+   "note": "-300 логистика"
+  },
+  {
+   "posted": "2026-11-20",
+   "trip": "2026-11-19",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 220.0,
+   "note": "-220 логисти..."
+  },
+  {
+   "posted": "2026-11-20",
+   "trip": "2026-11-19",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 200.0,
+   "note": ""
+  },
+  {
+   "posted": "2026-11-19",
+   "trip": "2026-11-18",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 50.0,
+   "note": "-50 курьєр"
+  },
+  {
+   "posted": "2026-11-19",
+   "trip": "2026-11-18",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 90.0,
+   "note": "-90 доставка..."
+  },
+  {
+   "posted": "2026-11-18",
+   "trip": "2026-11-17",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Такси",
+   "kind": "taxi",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-18",
+   "trip": "2026-11-17",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-18",
+   "trip": "2026-11-17",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Такси",
+   "kind": "taxi",
+   "amount": 250.0,
+   "note": "-250 такси о..."
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 210.0,
+   "note": "-210 доставка"
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Такси",
+   "kind": "taxi",
+   "amount": 450.0,
+   "note": "Тут 450 такси"
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логистика"
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 220.0,
+   "note": "-220 доставк..."
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "-50 курьер"
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логистика"
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "+50 грн курьер"
+  },
+  {
+   "posted": "2026-11-16",
+   "trip": "2026-11-13",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Такси",
+   "kind": "taxi",
+   "amount": 380.0,
+   "note": "-380 такси л..."
+  },
+  {
+   "posted": "2026-11-13",
+   "trip": "2026-11-12",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "-50 курьер"
+  },
+  {
+   "posted": "2026-11-12",
+   "trip": "2026-11-11",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 405.0,
+   "note": "-405 доставк..."
+  },
+  {
+   "posted": "2026-11-11",
+   "trip": "2026-11-10",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-11",
+   "trip": "2026-11-10",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 450.0,
+   "note": "-450 логисти..."
+  },
+  {
+   "posted": "2026-11-09",
+   "trip": "2026-11-06",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "50 грн курьер"
+  },
+  {
+   "posted": "2026-11-09",
+   "trip": "2026-11-06",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-09",
+   "trip": "2026-11-06",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 500.0,
+   "note": "-500 логисти..."
+  },
+  {
+   "posted": "2026-11-06",
+   "trip": "2026-11-05",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 100.0,
+   "note": "-100 курьер"
+  },
+  {
+   "posted": "2026-11-06",
+   "trip": "2026-11-05",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логисти..."
+  },
+  {
+   "posted": "2026-11-05",
+   "trip": "2026-11-04",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 200.0,
+   "note": "-200 логистика"
+  },
+  {
+   "posted": "2026-11-04",
+   "trip": "2026-11-03",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 400.0,
+   "note": "-400 логісти..."
+  },
+  {
+   "posted": "2026-11-04",
+   "trip": "2026-11-03",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 300.0,
+   "note": "-300 логисти..."
+  },
+  {
+   "posted": "2026-11-04",
+   "trip": "2026-11-03",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логисти..."
+  },
+  {
+   "posted": "2026-11-03",
+   "trip": "2026-11-02",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 225.0,
+   "note": "-225 логисти..."
+  },
+  {
+   "posted": "2026-11-02",
+   "trip": "2026-10-30",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логисти..."
+  },
+  {
+   "posted": "2026-11-02",
+   "trip": "2026-10-30",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логистика"
+  },
+  {
+   "posted": "2026-11-02",
+   "trip": "2026-10-30",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 250.0,
+   "note": "-250 логистика"
+  },
+  {
+   "posted": "2026-11-02",
+   "trip": "2026-10-30",
+   "cashbox": "Каретный new",
+   "branch": "Каретный",
+   "contractor": "курьер",
+   "kind": "courier",
+   "amount": 50.0,
+   "note": "+50 грн курьер"
+  }
+ ]
+}
