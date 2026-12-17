@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-12-16T07:08:57.841223+00:00",
+  "exported_at": "2026-12-17T07:13:09.265573+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -64,12 +64,20 @@
   },
   "queue_size": 10,
   "batch": {
-    "day": "2026-12-16",
+    "day": "2026-12-17",
     "tickets": [
+      "126166",
       "126123",
+      "126116",
       "126114",
+      "126113",
       "126110",
+      "126099",
+      "126097",
+      "126072",
+      "126064",
       "126051",
+      "126011",
       "125872",
       "125863",
       "125862",
@@ -111,9 +119,102 @@
       "124708",
       "124700"
     ],
-    "built_at": "2026-12-16T07:08:57.355410+00:00"
+    "built_at": "2026-12-17T07:13:08.810466+00:00"
   },
   "cards": [
+    {
+      "excluded_branch": false,
+      "ticket": "126166",
+      "client_name": "Марина Марина +380931432243",
+      "device": "парогенератор philips",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380931432243",
+      "phone_norm": "0931432243",
+      "accepted_where": "16 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-16",
+      "issued_at": "2026-12-16",
+      "repair_days": 0,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Без оператора",
+          "text": "Входящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "126166 декаль и чистка бойлера и подошвы утюга, готов 750, стол приемки"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Ваше замовлення №126166 готово. Вартість ремонту 750 грн."
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Без оператора",
+          "text": "Входящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Входящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Без оператора",
+          "text": "Входящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Хаустов Сергей",
+          "text": "Входящий"
+        },
+        {
+          "date": "03.08.20",
+          "author": "Евгений",
+          "text": "Исходящий"
+        }
+      ],
+      "crm_total": 1500.0,
+      "crm_paid": 1500.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126166&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
     {
       "excluded_branch": false,
       "ticket": "126123",
@@ -169,6 +270,74 @@
       "crm_paid": 400.0,
       "crm_debt": 0.0,
       "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126123&kind=repair",
+      "branch_name": "Каретный",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%9A%D0%B0%D1%80%D0%B5%D1%82%D0%BD%D1%8B%D0%B9+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "126116",
+      "client_name": "Елизавета Елизавета +380678719036",
+      "device": "картридж",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "karetnaya",
+      "phone": "380678719036",
+      "phone_norm": "0678719036",
+      "accepted_where": "15 Дек. Каретный Центральный",
+      "accepted_at": "2026-12-15",
+      "issued_at": "2026-12-16",
+      "repair_days": 1,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Исходящий"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Демина Виктория",
+          "text": "126116 готов (полка 2)"
+        },
+        {
+          "date": "",
+          "author": "Демина Виктория",
+          "text": "SMS : Ваше замовлення №126116 готово. Вартість ремонту 400 грн."
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Демина Виктория",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Демина Виктория",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Демина Виктория",
+          "text": "п2"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Демина Виктория",
+          "text": "Изменил мастера на Сатаулов Владислав"
+        },
+        {
+          "date": "",
+          "author": "Демина Виктория",
+          "text": "SMS : Замовлення картридж, №126116 прийнято. ☎ 0931703105"
+        }
+      ],
+      "crm_total": 400.0,
+      "crm_paid": 400.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126116&kind=repair",
       "branch_name": "Каретный",
       "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%9A%D0%B0%D1%80%D0%B5%D1%82%D0%BD%D1%8B%D0%B9+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
     },
@@ -247,6 +416,84 @@
       "crm_paid": 400.0,
       "crm_debt": 0.0,
       "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126114&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "126113",
+      "client_name": "Олег Олег +380672972854",
+      "device": "картридж Canon",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380672972854",
+      "phone_norm": "0672972854",
+      "accepted_where": "14 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-14",
+      "issued_at": "2026-12-16",
+      "repair_days": 2,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "оплатил квитанция в вайбер"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Входящий"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Ваше замовлення №126113 готово. Вартість ремонту 400 грн."
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "п8"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Замовлення картридж Canon, №126113 прийнято. ☎ 0931708353"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Входящий"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Хаустов Сергей",
+          "text": "Входящий"
+        }
+      ],
+      "crm_total": 400.0,
+      "crm_paid": 400.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126113&kind=repair",
       "branch_name": "Сегедская",
       "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
     },
@@ -340,6 +587,348 @@
     },
     {
       "excluded_branch": false,
+      "ticket": "126099",
+      "client_name": "Анастасія Анастасія +380930423556",
+      "device": "картридж Canon",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380930423556",
+      "phone_norm": "0930423556",
+      "accepted_where": "14 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-14",
+      "issued_at": "2026-12-16",
+      "repair_days": 2,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Шаблон \"Гарантия\" отправлен на печать"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Ваше замовлення №126099 готово. Вартість ремонту 400 грн."
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "в пакетіке рожевому"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "п8"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Замовлення картридж Canon, №126099 прийнято. ☎ 0931708353"
+        }
+      ],
+      "crm_total": 400.0,
+      "crm_paid": 400.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126099&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "126097",
+      "client_name": "Кристина Кристина +380966266148",
+      "device": "картриджSamsung",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380966266148",
+      "phone_norm": "0966266148",
+      "accepted_where": "14 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-14",
+      "issued_at": "2026-12-16",
+      "repair_days": 2,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Ваше замовлення №126097 готово. Вартість ремонту 400 грн."
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "п8"
+        },
+        {
+          "date": "11 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        }
+      ],
+      "crm_total": 400.0,
+      "crm_paid": 400.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126097&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "126072",
+      "client_name": "Андрей Андрей +380660490133",
+      "device": "монитор HP ZR2440W",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380660490133",
+      "phone_norm": "0660490133",
+      "accepted_where": "12 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-12",
+      "issued_at": "2026-12-16",
+      "repair_days": 4,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил мастера на Знайдёнов Валентин"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Ваше замовлення №126072 готово. Вартість ремонту 1500 грн."
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "126072 монитор HP 24\" готов. Восстановление кнопки вкл./выкл."
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Установлена галочка \"Итого\" = \"Стоимость ремонта\""
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на В процессе ремонта"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "1600"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "126072 монитор HP 24\" -- выломана кнопка \"Power\" и \"Select\". Кнопки бескорпусные. Таких нет в продаже. Попробуем переделать на аналогичные по размеру. Цена работы 800. Готовность 2 - 5 дней."
+        },
+        {
+          "date": "12 Дек.",
+          "author": "Інна Балта",
+          "text": "у Валентина"
+        },
+        {
+          "date": "",
+          "author": "Інна Балта",
+          "text": "SMS : Замовлення монитор HP ZR2440W, №126072 прийнято. ☎ 0931708353"
+        },
+        {
+          "date": "12 Дек.",
+          "author": "Інна Балта",
+          "text": "Исходящий"
+        },
+        {
+          "date": "12 Дек.",
+          "author": "Інна Балта",
+          "text": "Исходящий"
+        }
+      ],
+      "crm_total": 1500.0,
+      "crm_paid": 1500.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126072&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "126064",
+      "client_name": "Евгения Евгения +380677320469",
+      "device": "ПК",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "karetnaya",
+      "phone": "380677320469",
+      "phone_norm": "0677320469",
+      "accepted_where": "12 Дек. Каретный Центральный",
+      "accepted_at": "2026-12-12",
+      "issued_at": "2026-12-16",
+      "repair_days": 4,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Исходящий"
+        },
+        {
+          "date": "16 Дек.",
+          "author": "Букулеско Маргарита",
+          "text": "126064  . готов, на окне приемка"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Інна Балта",
+          "text": "Входящий"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Без оператора",
+          "text": "Входящий"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Вовчук Владимир",
+          "text": "2х 840 грн"
+        },
+        {
+          "date": "15 Дек.",
+          "author": "Вовчук Владимир",
+          "text": "joom.com/uk/products/6af1a59df2b1cb015186be3b?currency=UAH&utm_productid=6af1a59df2b1cb015186be3b&utm_freeze_token=eyJraWQiOiJ2MSIsInR5cCI6IkpXVCIsImFsZyI6IkVTMjU2In0.eyJleHAiOjE3OTg0MjA1NDIsInIiOiJVQSIsImMiOiJVQUgiLCJ2Ijp0cnVlLCJwcyI6W3sicCI6IjZhZjFhNTlkZjJiMWNiMDE1MTg2YmUzYiIsInYiOiI2YWYxYTU5ZGYyYjFjYjU5NTE4NmJlM2QiLCJjIjoyNTguMCwibyI6MjYzLjB9XX0.Gb8jOD8xp1ZkFMqfahFiYqctBF21rVL_JqEjvm53zAx9p_sQiPTk3Q1zAV-8wE4m0yYZmp6wGYlBvrOGZMagSQ&variant_id=6af1a59df2b1cb595186be3d&gsAttrs=eyJyZWdpb24iOiJVQSJ9&utm_audienceid=advertising_web_gg_2d&utm_source=google&utm_medium=cpc&utm_campaign=21200275676&utm_term=assgid-6496879321%2Cagi-%2Cadi-%2Ctid-%2Cdev-m%2Creg-9260775%2Cmd-6af1a59df2b1cb595186be3d&gad_source=1&gad_campaignid=21203820178&gclid=Cj0KCQiAxP7YBhDGARIsAGY43cOl54nE8MHSRw8ZGA934m9wE0YVwDGG4KmJ7O75lkyWhRKPe307nHkaApUuEALw_wcB"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Інна Балта",
+          "text": "Исходящий"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на В процессе ремонта"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Входящий"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Ваше замовлення №126064 на узгодженнi. Не дозвонились. Наберiть 0931708353"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на Не дозвонились"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Перебейнос Игорь",
+          "text": "Исходящий"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "2000 +1500"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "126064 ТО, переделаю кабель менеджмент. 1500 грн, на диске где ОС 500 Гб не размечено  353 Гб. Можно расширить на весь объем.+ Убить ос с 120 Гб второго раздела. Она мешает запуску ос с 500тки.  + Обновлен Биос и настройка. + 1000 грн. 1- 2 дня"
+        },
+        {
+          "date": "13 Дек.",
+          "author": "Інна Балта",
+          "text": "Исходящий"
+        },
+        {
+          "date": "12 Дек.",
+          "author": "Демина Виктория",
+          "text": "за Вовой"
+        },
+        {
+          "date": "12 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил мастера на Вовчук Владимир"
+        },
+        {
+          "date": "",
+          "author": "Демина Виктория",
+          "text": "SMS : Замовлення ПК, №126064 прийнято. ☎ 0931703105"
+        }
+      ],
+      "crm_total": 3500.0,
+      "crm_paid": 3500.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126064&kind=repair",
+      "branch_name": "Каретный",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%9A%D0%B0%D1%80%D0%B5%D1%82%D0%BD%D1%8B%D0%B9+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
       "ticket": "126051",
       "client_name": "Наташа Наташа +380678787035",
       "device": "картридж",
@@ -395,6 +984,74 @@
       "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126051&kind=repair",
       "branch_name": "Левитана",
       "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%9B%D0%B5%D0%B2%D0%B8%D1%82%D0%B0%D0%BD%D0%B0+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
+    },
+    {
+      "excluded_branch": false,
+      "ticket": "126011",
+      "client_name": "Ярославна Ярославна +380678104525",
+      "device": "мат.плата asus PRIME...",
+      "status": "Выдан",
+      "location": "Каретный Клиент Клиент Централ...",
+      "branch_id": "segedskaya",
+      "phone": "380678104525",
+      "phone_norm": "0678104525",
+      "accepted_where": "10 Дек. Сегедская, основной",
+      "accepted_at": "2026-12-10",
+      "issued_at": "2026-12-16",
+      "repair_days": 6,
+      "live_feed": [
+        {
+          "date": "16 Дек.",
+          "author": "Інна Балта",
+          "text": "Изменил статус на Выдан"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Ваше замовлення №126011 готово. Вартість ремонту 750 грн."
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Ваше замовлення №126011 готово. Вартість ремонту 750 грн."
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил статус на Готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Заказ готов"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "126011 готов, выравнивание 6 ножек в сокете, 750 грн, 17"
+        },
+        {
+          "date": "14 Дек.",
+          "author": "Златіна Аля",
+          "text": "Изменил мастера на Тарасенко Игорь Викторович"
+        },
+        {
+          "date": "10 Дек.",
+          "author": "Златіна Аля",
+          "text": "п16"
+        },
+        {
+          "date": "",
+          "author": "Златіна Аля",
+          "text": "SMS : Замовлення мат.плата asus PRIME B660M-K D4, №126011 прийнято. ☎ 0931708353"
+        }
+      ],
+      "crm_total": 750.0,
+      "crm_paid": 750.0,
+      "crm_debt": 0.0,
+      "crm_url": "https://itserviceoutsourcing.gincore.net/orders#edit_order_form?id=126011&kind=repair",
+      "branch_name": "Сегедская",
+      "review_url": "https://www.google.com/maps/search/?api=1&query=%D0%98%D0%A2%D0%A1%D0%90+%D0%A1%D0%B5%D0%B3%D0%B5%D0%B4%D1%81%D0%BA%D0%B0%D1%8F+%D0%9E%D0%B4%D0%B5%D1%81%D1%81%D0%B0"
     },
     {
       "excluded_branch": false,
@@ -1622,7 +2279,7 @@
     {
       "excluded_branch": false,
       "ticket": "125797",
-      "client_name": "Анатолий Анатолий +380677684988",
+      "client_name": "ОСББ \"АРКАДІЯ\" ОСББ \"АРКА... +380677684988",
       "device": "микроволновка Samsun...",
       "status": "Выдан",
       "location": "Каретный Клиент Клиент Централ...",
@@ -5160,8 +5817,8 @@
   "calls_total": 142,
   "will_review_rate": 0.486,
   "counts": {
-    "pool": 44,
-    "batch": 44,
+    "pool": 52,
+    "batch": 52,
     "queue_size": 10,
     "branches": 3,
     "calls": 142
