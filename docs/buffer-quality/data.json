@@ -1,28 +1,28 @@
 {
-  "exported_at": "2026-12-17T07:13:09.244083+00:00",
+  "exported_at": "2026-12-18T06:50:45.160404+00:00",
   "title": "Качество обработки буфера",
   "latest": {
-    "day": "2026-12-17",
-    "buffer_count": 62,
-    "buffer_over_3d": 43,
-    "assigned_from_buffer": 8,
+    "day": "2026-12-18",
+    "buffer_count": 80,
+    "buffer_over_3d": 48,
+    "assigned_from_buffer": 1,
     "masters_high": 12,
     "masters_ok": 3,
     "masters_low": 0,
-    "assign_to_high": 6,
-    "assign_to_ok": 2,
+    "assign_to_high": 0,
+    "assign_to_ok": 1,
     "assign_to_low": 0,
     "assign_unknown": 0,
-    "avg_load_index": 105.63,
-    "dispatch_score": 35.0,
-    "updated_at": "2026-12-17 07:09:15",
-    "prev_day": "2026-12-16",
+    "avg_load_index": 107.19,
+    "dispatch_score": 65.0,
+    "updated_at": "2026-12-18 06:48:23",
+    "prev_day": "2026-12-17",
     "gap_days": 1
   },
   "live": {
-    "buffer_count": 62,
-    "buffer_over_3d": 43,
-    "avg_load_index": 105.63,
+    "buffer_count": 80,
+    "buffer_over_3d": 48,
+    "avg_load_index": 107.19,
     "masters_high": 12,
     "masters_ok": 3,
     "masters_low": 0
@@ -31,10 +31,10 @@
     {
       "master_key": "галанчук вадим",
       "display_name": "Галанчук Вадим",
-      "open_count": 55,
-      "age_sum_days": 3964.0,
+      "open_count": 52,
+      "age_sum_days": 3995.0,
       "rework_orders": 5,
-      "no_diag_count": 16,
+      "no_diag_count": 13,
       "load_index": 150.0,
       "zone": "high",
       "assigned_from_buffer": 0,
@@ -43,10 +43,10 @@
     {
       "master_key": "сатаулов владислав",
       "display_name": "Сатаулов Владислав",
-      "open_count": 48,
-      "age_sum_days": 1830.0,
+      "open_count": 45,
+      "age_sum_days": 1679.0,
       "rework_orders": 3,
-      "no_diag_count": 15,
+      "no_diag_count": 14,
       "load_index": 140.0,
       "zone": "high",
       "assigned_from_buffer": 0,
@@ -55,11 +55,23 @@
     {
       "master_key": "саша андрусяк",
       "display_name": "Саша Андрусяк",
-      "open_count": 25,
-      "age_sum_days": 1024.0,
+      "open_count": 27,
+      "age_sum_days": 1131.0,
       "rework_orders": 3,
-      "no_diag_count": 8,
+      "no_diag_count": 9,
       "load_index": 140.0,
+      "zone": "high",
+      "assigned_from_buffer": 0,
+      "assign_quality": null
+    },
+    {
+      "master_key": "дубовой юрий владимирович",
+      "display_name": "Дубовой Юрий Владимирович",
+      "open_count": 19,
+      "age_sum_days": 1985.0,
+      "rework_orders": 2,
+      "no_diag_count": 7,
+      "load_index": 133.33,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null
@@ -67,8 +79,8 @@
     {
       "master_key": "плачковский александр",
       "display_name": "Плачковский Александр",
-      "open_count": 27,
-      "age_sum_days": 1732.0,
+      "open_count": 26,
+      "age_sum_days": 1730.0,
       "rework_orders": 2,
       "no_diag_count": 15,
       "load_index": 133.33,
@@ -77,22 +89,10 @@
       "assign_quality": null
     },
     {
-      "master_key": "дубовой юрий владимирович",
-      "display_name": "Дубовой Юрий Владимирович",
-      "open_count": 18,
-      "age_sum_days": 1862.0,
-      "rework_orders": 1,
-      "no_diag_count": 7,
-      "load_index": 126.67,
-      "zone": "high",
-      "assigned_from_buffer": 0,
-      "assign_quality": null
-    },
-    {
       "master_key": "ефимов игорь дмитрович",
       "display_name": "Ефимов Игорь Дмитрович",
       "open_count": 15,
-      "age_sum_days": 513.0,
+      "age_sum_days": 528.0,
       "rework_orders": 1,
       "no_diag_count": 8,
       "load_index": 126.67,
@@ -103,35 +103,47 @@
     {
       "master_key": "тарасенко игорь викторович",
       "display_name": "Тарасенко Игорь Викторович",
-      "open_count": 28,
-      "age_sum_days": 1943.0,
+      "open_count": 24,
+      "age_sum_days": 1945.0,
       "rework_orders": 1,
-      "no_diag_count": 8,
-      "load_index": 126.67,
-      "zone": "high",
-      "assigned_from_buffer": 6,
-      "assign_quality": "bad"
-    },
-    {
-      "master_key": "садоян дмитрий",
-      "display_name": "Садоян Дмитрий",
-      "open_count": 23,
-      "age_sum_days": 1660.0,
-      "rework_orders": 1,
-      "no_diag_count": 5,
-      "load_index": 122.92,
+      "no_diag_count": 4,
+      "load_index": 119.17,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null
     },
     {
+      "master_key": "вовчук владимир",
+      "display_name": "Вовчук Владимир",
+      "open_count": 11,
+      "age_sum_days": 120.0,
+      "rework_orders": 0,
+      "no_diag_count": 7,
+      "load_index": 115.0,
+      "zone": "high",
+      "assigned_from_buffer": 1,
+      "assign_quality": "ok"
+    },
+    {
       "master_key": "руднев евгений",
       "display_name": "Руднев Евгений",
-      "open_count": 13,
-      "age_sum_days": 1012.0,
+      "open_count": 12,
+      "age_sum_days": 1005.0,
       "rework_orders": 2,
-      "no_diag_count": 1,
-      "load_index": 114.58,
+      "no_diag_count": 0,
+      "load_index": 110.83,
+      "zone": "high",
+      "assigned_from_buffer": 0,
+      "assign_quality": null
+    },
+    {
+      "master_key": "садоян дмитрий",
+      "display_name": "Садоян Дмитрий",
+      "open_count": 15,
+      "age_sum_days": 1345.0,
+      "rework_orders": 1,
+      "no_diag_count": 0,
+      "load_index": 104.17,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null
@@ -140,7 +152,7 @@
       "master_key": "максим селиванов",
       "display_name": "Максим Селиванов",
       "open_count": 5,
-      "age_sum_days": 115.0,
+      "age_sum_days": 120.0,
       "rework_orders": 0,
       "no_diag_count": 4,
       "load_index": 77.5,
@@ -152,7 +164,7 @@
       "master_key": "полищук александр",
       "display_name": "Полищук Александр",
       "open_count": 5,
-      "age_sum_days": 137.0,
+      "age_sum_days": 142.0,
       "rework_orders": 0,
       "no_diag_count": 4,
       "load_index": 77.5,
@@ -164,11 +176,11 @@
       "master_key": "знайдёнов валентин",
       "display_name": "Знайдёнов Валентин",
       "open_count": 5,
-      "age_sum_days": 150.0,
+      "age_sum_days": 155.0,
       "rework_orders": 0,
-      "no_diag_count": 3,
-      "load_index": 73.75,
-      "zone": "high",
+      "no_diag_count": 2,
+      "load_index": 70.0,
+      "zone": "ok",
       "assigned_from_buffer": 0,
       "assign_quality": null
     },
@@ -176,7 +188,7 @@
       "master_key": "перебейнос игорь",
       "display_name": "Перебейнос Игорь",
       "open_count": 4,
-      "age_sum_days": 868.0,
+      "age_sum_days": 872.0,
       "rework_orders": 1,
       "no_diag_count": 1,
       "load_index": 67.92,
@@ -185,22 +197,10 @@
       "assign_quality": null
     },
     {
-      "master_key": "вовчук владимир",
-      "display_name": "Вовчук Владимир",
-      "open_count": 7,
-      "age_sum_days": 29.0,
-      "rework_orders": 0,
-      "no_diag_count": 3,
-      "load_index": 64.38,
-      "zone": "ok",
-      "assigned_from_buffer": 2,
-      "assign_quality": "ok"
-    },
-    {
       "master_key": "денис",
       "display_name": "Денис",
       "open_count": 1,
-      "age_sum_days": 273.0,
+      "age_sum_days": 274.0,
       "rework_orders": 0,
       "no_diag_count": 0,
       "load_index": 42.5,
@@ -211,214 +211,214 @@
   ],
   "masters_snapshot": [
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "галанчук вадим",
       "display_name": "Галанчук Вадим",
-      "open_count": 55,
-      "age_sum_days": 3964.0,
+      "open_count": 52,
+      "age_sum_days": 3995.0,
       "rework_orders": 5,
-      "no_diag_count": 16,
+      "no_diag_count": 13,
       "load_index": 150.0,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "сатаулов владислав",
       "display_name": "Сатаулов Владислав",
-      "open_count": 48,
-      "age_sum_days": 1830.0,
+      "open_count": 45,
+      "age_sum_days": 1679.0,
       "rework_orders": 3,
-      "no_diag_count": 15,
+      "no_diag_count": 14,
       "load_index": 140.0,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "саша андрусяк",
       "display_name": "Саша Андрусяк",
-      "open_count": 25,
-      "age_sum_days": 1024.0,
+      "open_count": 27,
+      "age_sum_days": 1131.0,
       "rework_orders": 3,
-      "no_diag_count": 8,
+      "no_diag_count": 9,
       "load_index": 140.0,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
+      "master_key": "дубовой юрий владимирович",
+      "display_name": "Дубовой Юрий Владимирович",
+      "open_count": 19,
+      "age_sum_days": 1985.0,
+      "rework_orders": 2,
+      "no_diag_count": 7,
+      "load_index": 133.33,
+      "zone": "high",
+      "assigned_from_buffer": 0,
+      "assign_quality": null,
+      "updated_at": "2026-12-18 06:48:23"
+    },
+    {
+      "day": "2026-12-18",
       "master_key": "плачковский александр",
       "display_name": "Плачковский Александр",
-      "open_count": 27,
-      "age_sum_days": 1732.0,
+      "open_count": 26,
+      "age_sum_days": 1730.0,
       "rework_orders": 2,
       "no_diag_count": 15,
       "load_index": 133.33,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
-      "master_key": "дубовой юрий владимирович",
-      "display_name": "Дубовой Юрий Владимирович",
-      "open_count": 18,
-      "age_sum_days": 1862.0,
-      "rework_orders": 1,
-      "no_diag_count": 7,
-      "load_index": 126.67,
-      "zone": "high",
-      "assigned_from_buffer": 0,
-      "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
-    },
-    {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "ефимов игорь дмитрович",
       "display_name": "Ефимов Игорь Дмитрович",
       "open_count": 15,
-      "age_sum_days": 513.0,
+      "age_sum_days": 528.0,
       "rework_orders": 1,
       "no_diag_count": 8,
       "load_index": 126.67,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "тарасенко игорь викторович",
       "display_name": "Тарасенко Игорь Викторович",
-      "open_count": 28,
-      "age_sum_days": 1943.0,
+      "open_count": 24,
+      "age_sum_days": 1945.0,
       "rework_orders": 1,
-      "no_diag_count": 8,
-      "load_index": 126.67,
-      "zone": "high",
-      "assigned_from_buffer": 6,
-      "assign_quality": "bad",
-      "updated_at": "2026-12-17 07:09:15"
-    },
-    {
-      "day": "2026-12-17",
-      "master_key": "садоян дмитрий",
-      "display_name": "Садоян Дмитрий",
-      "open_count": 23,
-      "age_sum_days": 1660.0,
-      "rework_orders": 1,
-      "no_diag_count": 5,
-      "load_index": 122.92,
+      "no_diag_count": 4,
+      "load_index": 119.17,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
+      "master_key": "вовчук владимир",
+      "display_name": "Вовчук Владимир",
+      "open_count": 11,
+      "age_sum_days": 120.0,
+      "rework_orders": 0,
+      "no_diag_count": 7,
+      "load_index": 115.0,
+      "zone": "high",
+      "assigned_from_buffer": 1,
+      "assign_quality": "ok",
+      "updated_at": "2026-12-18 06:48:23"
+    },
+    {
+      "day": "2026-12-18",
       "master_key": "руднев евгений",
       "display_name": "Руднев Евгений",
-      "open_count": 13,
-      "age_sum_days": 1012.0,
+      "open_count": 12,
+      "age_sum_days": 1005.0,
       "rework_orders": 2,
-      "no_diag_count": 1,
-      "load_index": 114.58,
+      "no_diag_count": 0,
+      "load_index": 110.83,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
+      "master_key": "садоян дмитрий",
+      "display_name": "Садоян Дмитрий",
+      "open_count": 15,
+      "age_sum_days": 1345.0,
+      "rework_orders": 1,
+      "no_diag_count": 0,
+      "load_index": 104.17,
+      "zone": "high",
+      "assigned_from_buffer": 0,
+      "assign_quality": null,
+      "updated_at": "2026-12-18 06:48:23"
+    },
+    {
+      "day": "2026-12-18",
       "master_key": "максим селиванов",
       "display_name": "Максим Селиванов",
       "open_count": 5,
-      "age_sum_days": 115.0,
+      "age_sum_days": 120.0,
       "rework_orders": 0,
       "no_diag_count": 4,
       "load_index": 77.5,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "полищук александр",
       "display_name": "Полищук Александр",
       "open_count": 5,
-      "age_sum_days": 137.0,
+      "age_sum_days": 142.0,
       "rework_orders": 0,
       "no_diag_count": 4,
       "load_index": 77.5,
       "zone": "high",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "знайдёнов валентин",
       "display_name": "Знайдёнов Валентин",
       "open_count": 5,
-      "age_sum_days": 150.0,
+      "age_sum_days": 155.0,
       "rework_orders": 0,
-      "no_diag_count": 3,
-      "load_index": 73.75,
-      "zone": "high",
+      "no_diag_count": 2,
+      "load_index": 70.0,
+      "zone": "ok",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "перебейнос игорь",
       "display_name": "Перебейнос Игорь",
       "open_count": 4,
-      "age_sum_days": 868.0,
+      "age_sum_days": 872.0,
       "rework_orders": 1,
       "no_diag_count": 1,
       "load_index": 67.92,
       "zone": "ok",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     },
     {
-      "day": "2026-12-17",
-      "master_key": "вовчук владимир",
-      "display_name": "Вовчук Владимир",
-      "open_count": 7,
-      "age_sum_days": 29.0,
-      "rework_orders": 0,
-      "no_diag_count": 3,
-      "load_index": 64.38,
-      "zone": "ok",
-      "assigned_from_buffer": 2,
-      "assign_quality": "ok",
-      "updated_at": "2026-12-17 07:09:15"
-    },
-    {
-      "day": "2026-12-17",
+      "day": "2026-12-18",
       "master_key": "денис",
       "display_name": "Денис",
       "open_count": 1,
-      "age_sum_days": 273.0,
+      "age_sum_days": 274.0,
       "rework_orders": 0,
       "no_diag_count": 0,
       "load_index": 42.5,
       "zone": "ok",
       "assigned_from_buffer": 0,
       "assign_quality": null,
-      "updated_at": "2026-12-17 07:09:15"
+      "updated_at": "2026-12-18 06:48:23"
     }
   ],
   "daily": [
@@ -1158,6 +1158,24 @@
       "dispatch_score": 35.0,
       "updated_at": "2026-12-17 07:09:15",
       "prev_day": "2026-12-16",
+      "gap_days": 1
+    },
+    {
+      "day": "2026-12-18",
+      "buffer_count": 80,
+      "buffer_over_3d": 48,
+      "assigned_from_buffer": 1,
+      "masters_high": 12,
+      "masters_ok": 3,
+      "masters_low": 0,
+      "assign_to_high": 0,
+      "assign_to_ok": 1,
+      "assign_to_low": 0,
+      "assign_unknown": 0,
+      "avg_load_index": 107.19,
+      "dispatch_score": 65.0,
+      "updated_at": "2026-12-18 06:48:23",
+      "prev_day": "2026-12-17",
       "gap_days": 1
     }
   ],
@@ -2666,6 +2684,20 @@
           "quality": "ok"
         }
       ]
+    },
+    {
+      "day": "2026-12-18",
+      "prev_day": "2026-12-17",
+      "gap_days": 1,
+      "total": 1,
+      "masters": [
+        {
+          "master_key": "вовчук владимир",
+          "display_name": "Вовчук Владимир",
+          "assigned": 1,
+          "quality": "ok"
+        }
+      ]
     }
   ],
   "series": {
@@ -2710,7 +2742,8 @@
       "2026-12-14",
       "2026-12-15",
       "2026-12-16",
-      "2026-12-17"
+      "2026-12-17",
+      "2026-12-18"
     ],
     "buffer_count": [
       41,
@@ -2753,7 +2786,8 @@
       50,
       52,
       60,
-      62
+      62,
+      80
     ],
     "buffer_over_3d": [
       10,
@@ -2796,7 +2830,8 @@
       35,
       34,
       35,
-      43
+      43,
+      48
     ],
     "assigned_from_buffer": [
       null,
@@ -2839,7 +2874,8 @@
       1,
       11,
       2,
-      8
+      8,
+      1
     ],
     "assign_to_high": [
       0,
@@ -2882,7 +2918,8 @@
       1,
       10,
       1,
-      6
+      6,
+      0
     ],
     "assign_to_ok": [
       0,
@@ -2925,7 +2962,8 @@
       0,
       1,
       1,
-      2
+      2,
+      1
     ],
     "assign_to_low": [
       0,
@@ -2961,6 +2999,7 @@
       0,
       1,
       2,
+      0,
       0,
       0,
       0,
@@ -3011,7 +3050,8 @@
       25.0,
       43.64,
       45.0,
-      35.0
+      35.0,
+      65.0
     ],
     "avg_load_index": [
       91.55,
@@ -3054,7 +3094,8 @@
       102.49,
       104.18,
       105.45,
-      105.63
+      105.63,
+      107.19
     ]
   },
   "sync": {
@@ -3062,12 +3103,12 @@
     "status": "idle",
     "total": 1,
     "done": 1,
-    "message": "Снимок 2026-12-17: буфер 62, мастеров 15, из буфера → мастерам 8, оценка 35.0, pages 15 маст.",
-    "started_at": "2026-12-17T07:08:59.235521+00:00",
-    "finished_at": "2026-12-17T07:09:15.149912+00:00"
+    "message": "Снимок 2026-12-18: буфер 80, мастеров 15, из буфера → мастерам 1, оценка 65.0, pages 15 маст.",
+    "started_at": "2026-12-18T06:48:12.496358+00:00",
+    "finished_at": "2026-12-18T06:48:23.340502+00:00"
   },
   "counts": {
     "masters": 15,
-    "days": 41
+    "days": 42
   }
 }
