@@ -158,85 +158,111 @@ function renderMonth() {
   const cur = out.current || { total: 0 };
   const month = out.current_month || monthKey();
   const tiers = STATE.tiersCurrent;
-  const now = payFor(cur.total || 0, tiers);
+  const total = Number(cur.total) || 0;
+  const now = payFor(total, tiers);
   const fc = cur.forecast ? payFor(cur.forecast, tiers) : null;
+  const left = Math.max(0, (cur.workdays_total || 0) - (cur.workdays_done || 0));
+  const goalBox = $("#tc-goal");
+  if (!STATE.crm) {
+    goalBox.innerHTML = '<p class="tc-muted">Данных ещё нет — появятся после пересборки Jarvis.</p>';
+  } else {
+    const steps = (tiers || []).filter((t) => t.from > 0);
+    const max = Math.max(steps.length ? steps.at(-1).from * 1.08 : total, cur.forecast || 0, total) || 1;
+    const marks = steps
+      .map((t, i) => `<span class="tc-bar-mark ${i % 2 ? "is-up" : ""}" style="left:${(t.from / max) * 100}%"><i></i><em>${num(t.from / 1000)}k · ${t.pct}%</em></span>`)
+      .join("");
+    let head;
+    if (now.next) {
+      const perDay = left ? Math.ceil(now.toNext / left) : null;
+      head = `Сделано <b>${money(total)}</b>. До ${now.next.pct}% не хватает <b>${money(now.toNext)}</b>${
+        perDay ? ` — это <b>${money(perDay)}</b> в рабочий день (осталось ${left} дн.; сейчас темп ${money(cur.per_day)} в день)` : ""
+      }.`;
+      head += fc && fc.pct >= now.next.pct
+        ? ' <span class="tc-good">При нынешнем темпе ступень будет взята.</span>'
+        : ' <span class="tc-warn">При нынешнем темпе не дотягиваем.</span>';
+    } else {
+      head = `Сделано <b>${money(total)}</b> — верхняя ступень ${now.pct}% уже взята.`;
+    }
+    goalBox.innerHTML = `<h3>${esc(monthLabel(month))}: цель месяца</h3>
+      <p class="tc-goal-text">${head}</p>
+      <div class="tc-bar">
+        <div class="tc-bar-fc" style="width:${Math.min(100, ((cur.forecast || 0) / max) * 100)}%"></div>
+        <div class="tc-bar-fill" style="width:${Math.min(100, (total / max) * 100)}%"></div>
+        ${marks}
+      </div>
+      <p class="tc-muted tc-bar-legend"><span class="tc-dot tc-dot-fill"></span>сделано <span class="tc-dot tc-dot-fc"></span>прогноз на конец месяца: ${cur.forecast ? money(cur.forecast) : "—"}</p>`;
+  }
   $("#tc-kpis").innerHTML = `
-    <div class="tc-kpi tc-kpi-main">
-      <span class="tc-kpi-label">Выработка, ${esc(monthLabel(month))}</span>
-      <b>${money(cur.total)}</b>
-      <span class="tc-kpi-sub">${cur.workdays_done ? `${cur.workdays_done} из ${cur.workdays_total} раб. дней · ${money(cur.per_day)} в день` : "нет данных"}</span>
+    <div class="tc-kpi">
+      <span class="tc-kpi-label">Оплата консультанту сейчас</span>
+      <b>${money(now.pay)}</b>
+      <span class="tc-kpi-sub">${now.pct}% от ${money(total)}</span>
     </div>
     <div class="tc-kpi">
-      <span class="tc-kpi-label">Прогноз на конец месяца</span>
-      <b>${cur.forecast ? money(cur.forecast) : "—"}</b>
-      <span class="tc-kpi-sub">${fc ? `ступень ${fc.pct}% → ${money(fc.pay)}` : ""}</span>
+      <span class="tc-kpi-label">Оплата по прогнозу</span>
+      <b>${fc ? money(fc.pay) : "—"}</b>
+      <span class="tc-kpi-sub">${fc ? `${fc.pct}% от ${money(cur.forecast)}` : ""}</span>
     </div>
     <div class="tc-kpi">
-      <span class="tc-kpi-label">Сейчас: ступень</span>
-      <b>${now.pct}%</b>
-      <span class="tc-kpi-sub">оплата сейчас ${money(now.pay)}</span>
-    </div>
-    <div class="tc-kpi ${now.next ? "" : "is-good"}">
-      <span class="tc-kpi-label">До следующей ступени</span>
-      <b>${now.next ? money(now.toNext) : "максимум"}</b>
-      <span class="tc-kpi-sub">${now.next ? `от ${money(now.next.from)} — ${now.next.pct}%` : "верхняя ступень достигнута"}</span>
+      <span class="tc-kpi-label">Если взять следующую ступень</span>
+      <b>${now.next ? money((now.next.from * now.next.pct) / 100) : "—"}</b>
+      <span class="tc-kpi-sub">${now.next ? `минимум: ${now.next.pct}% от ${money(now.next.from)}` : "верхняя ступень"}</span>
     </div>`;
-  renderMonthChart(month, cur, tiers, out.days?.[month] || {});
+  renderMonthChart(out.months || {}, month, cur);
   renderSpeed();
   renderWeek();
 }
 
-function renderMonthChart(month, cur, tiers, points) {
+function renderMonthChart(months, curMonth, cur) {
   const canvas = $("#tc-chart");
   if (!window.Chart || !canvas) return;
   charts.month?.destroy();
-  const [y, m] = month.split("-").map(Number);
-  const last = new Date(y, m, 0).getDate();
-  const labels = Array.from({ length: last }, (_, i) => String(i + 1));
-  const fact = labels.map(() => null);
-  Object.entries(points).forEach(([d, v]) => {
-    const i = Number(d.slice(8, 10)) - 1;
-    if (i >= 0 && i < last) fact[i] = v;
-  });
-  // последняя точка — текущая сумма на вчера, если точек ещё нет
-  const today = new Date();
-  const asOfIdx = monthKey(today) === month ? Math.max(0, today.getDate() - 2) : last - 1;
-  if (!fact.some((v) => v !== null) && cur.total) fact[asOfIdx] = cur.total;
-  const lastIdx = fact.reduce((a, v, i) => (v !== null ? i : a), -1);
-  const forecastLine = labels.map(() => null);
-  if (cur.forecast && lastIdx >= 0 && lastIdx < last - 1) {
-    forecastLine[lastIdx] = fact[lastIdx];
-    forecastLine[last - 1] = cur.forecast;
-  }
-  const tierSets = (tiers || [])
-    .filter((t) => t.from > 0)
-    .map((t, i) => ({
-      label: `${t.pct}% от ${num(t.from)}`,
-      data: labels.map(() => t.from),
-      borderColor: ["#c45c26", "#0f6e56", "#6b4fa0", "#8a6d1d"][i % 4],
-      borderWidth: 1,
-      borderDash: [2, 3],
-      pointRadius: 0,
-      fill: false,
-    }));
+  const keys = Object.keys(months).sort().slice(-12);
+  if (!keys.length) return;
+  const pays = new Map(STATE.payMonths.map((m) => [m.month, m]));
+  const tiers = STATE.tiersCurrent.filter((t) => t.from > 0);
+  const colorFor = (m) => {
+    const p = pays.get(m);
+    const idx = p ? p.tier : 1;
+    return ["#9aa6b2", "#c45c26", "#0f6e56", "#6b4fa0"][Math.min(idx - 1, 3)];
+  };
+  const fact = keys.map((m) => months[m].total);
+  const extra = keys.map((m) => (m === curMonth && cur.forecast ? Math.max(0, cur.forecast - (cur.total || 0)) : 0));
   charts.month = new Chart(canvas, {
-    type: "line",
+    type: "bar",
     data: {
-      labels,
+      labels: keys.map((m) => monthLabel(m).replace(/ (\d{4})$/, " $1").slice(0, 3) + " " + m.slice(2, 4)),
       datasets: [
-        { label: "Факт", data: fact, borderColor: "#1c2430", backgroundColor: "rgba(15,110,86,0.12)", fill: true, spanGaps: true, tension: 0.2, pointRadius: 2 },
-        { label: "Прогноз", data: forecastLine, borderColor: "#5d6b7c", borderDash: [6, 4], spanGaps: true, pointRadius: 0, fill: false },
-        ...tierSets,
+        { label: "Сделано (цвет — взятая ступень)", data: fact, backgroundColor: keys.map(colorFor), stack: "a" },
+        { label: "Прогноз до конца месяца", data: extra, backgroundColor: "rgba(15,110,86,0.18)", stack: "a" },
+        ...tiers.map((t, i) => ({
+          type: "line",
+          label: `${t.pct}% от ${num(t.from)}`,
+          data: keys.map(() => t.from),
+          borderColor: ["#c45c26", "#0f6e56", "#6b4fa0"][i % 3],
+          borderDash: [4, 4],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          stack: `tier${i}`,
+        })),
       ],
     },
     options: {
       maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
-        tooltip: { callbacks: { label: (c) => (c.raw === null ? "" : `${c.dataset.label}: ${num(c.raw)} грн`) } },
+        tooltip: {
+          callbacks: {
+            label: (c) => (c.raw ? `${c.dataset.label}: ${num(c.raw)} грн` : null),
+            footer: (items) => {
+              const m = keys[items[0].dataIndex];
+              const p = pays.get(m);
+              return p ? `Ступень ${p.pct}% → оплата ${num(p.pay)} грн` : "";
+            },
+          },
+        },
       },
-      scales: { y: { beginAtZero: true, ticks: { callback: (v) => `${Math.round(v / 1000)}k` } } },
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { callback: (v) => `${Math.round(v / 1000)}k` } } },
     },
   });
 }
@@ -244,40 +270,44 @@ function renderMonthChart(month, cur, tiers, points) {
 function renderSpeed() {
   const sp = STATE.crm?.speed;
   const box = $("#tc-speed");
-  if (!sp) {
-    box.innerHTML = '<p class="tc-muted">Нет данных о скорости.</p>';
+  const chartBox = $("#tc-speed-chart-box");
+  if (!sp || !sp.last4_count) {
+    box.innerHTML = '<p class="tc-muted tc-span">Пока нет готовых заказов, по которым можно посчитать скорость. Скорость считается по заказам, ставшим готовыми; данные копятся каждое утро.</p>';
+    chartBox.hidden = true;
+    charts.speed?.destroy();
     return;
   }
   const t = sp.targets || { diag: 3, repair: 2, cycle: 5 };
-  const card = (key, title) => {
+  const card = (key, title, hint) => {
     const v = sp.last4?.[key];
     const share = sp.last4_ok?.[key];
     return `<div class="tc-speed-card ${speedClass(v, t[key])}">
       <span class="tc-kpi-label">${title}</span>
       <b>${v === null || v === undefined ? "—" : `${String(v).replace(".", ",")} дн.`}</b>
-      <span class="tc-kpi-sub">цель ≤ ${t[key]} · в цель ${share === null || share === undefined ? "—" : `${Math.round(share * 100)}%`}</span>
+      <span class="tc-kpi-sub">${hint} · цель до ${t[key]} дн.${share === null || share === undefined ? "" : ` · уложились ${Math.round(share * 100)}%`}</span>
     </div>`;
   };
-  box.innerHTML = `${card("diag", "Диагностика")}${card("repair", "Ремонт без ЗЧ")}${card("cycle", "Полный цикл")}
-    <p class="tc-muted tc-span">${sp.last4_count || 0} заказов за 4 недели${sp.reworks_excluded ? ` · доработок исключено: ${sp.reworks_excluded}` : ""}</p>`;
-  const canvas = $("#tc-speed-chart");
-  if (!window.Chart || !canvas) return;
-  charts.speed?.destroy();
+  box.innerHTML = `${card("diag", "Диагностика", "от приёмки до согласования")}${card("repair", "Ремонт", "от согласования до «Готов», без ожидания запчастей")}${card("cycle", "Весь путь", "от приёмки до «Готов»")}
+    <p class="tc-muted tc-span">По ${sp.last4_count} готовым заказам за 4 недели${sp.reworks_excluded ? `; доработки (${sp.reworks_excluded}) не считаются` : ""}.</p>`;
   const weeks = (sp.weeks || []).filter((w) => w.count);
+  chartBox.hidden = weeks.length < 3;
+  charts.speed?.destroy();
+  const canvas = $("#tc-speed-chart");
+  if (chartBox.hidden || !window.Chart || !canvas) return;
   charts.speed = new Chart(canvas, {
     type: "line",
     data: {
-      labels: weeks.map((w) => fmtDate(w.week)),
+      labels: weeks.map((w) => `нед. ${fmtDate(w.week)}`),
       datasets: [
         { label: "Диагностика", data: weeks.map((w) => w.diag), borderColor: "#0f6e56", tension: 0.25 },
-        { label: "Ремонт без ЗЧ", data: weeks.map((w) => w.repair), borderColor: "#c45c26", tension: 0.25 },
-        { label: "Цикл", data: weeks.map((w) => w.cycle), borderColor: "#1c2430", tension: 0.25 },
+        { label: "Ремонт", data: weeks.map((w) => w.repair), borderColor: "#c45c26", tension: 0.25 },
+        { label: "Весь путь", data: weeks.map((w) => w.cycle), borderColor: "#1c2430", tension: 0.25 },
       ],
     },
     options: {
       maintainAspectRatio: false,
       plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
-      scales: { y: { beginAtZero: true, title: { display: true, text: "дней (медиана)" } } },
+      scales: { y: { beginAtZero: true, title: { display: true, text: "дней" } } },
     },
   });
 }

@@ -14,7 +14,15 @@ import logging
 from datetime import date, datetime, timezone
 from typing import Any, Awaitable, Callable
 
-from modules.tech.compute import add_day_point, build_snapshot, merge_ready_store, output_by_month, ready_record
+from modules.tech.compute import (
+    add_day_point,
+    backfill_candidates,
+    backfill_record,
+    build_snapshot,
+    merge_ready_store,
+    output_by_month,
+    ready_record,
+)
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +56,8 @@ class TechService:
             "message": st.get("message"),
             "started_at": st.get("started_at"),
             "finished_at": st.get("finished_at"),
+            "done": int(st.get("done") or 0),
+            "total": int(st.get("total") or 0),
         }
 
     async def _set_sync(self, **fields: Any) -> None:
@@ -71,6 +81,69 @@ class TechService:
             )
             self._task = asyncio.create_task(self._run_sync())
             return {"ok": True, "started": True, "sync": await self.get_sync_state()}
+
+    async def backfill(self, days: int = 70) -> dict[str, Any]:
+        """Разово: скорость по уже закрытым заказам из карточек Gincore (только чтение), затем снимок."""
+        async with self._lock:
+            if self._task and not self._task.done():
+                return {"ok": True, "started": False, "sync": await self.get_sync_state()}
+            await self._set_sync(
+                status="running",
+                message="Дозагрузка скорости…",
+                started_at=datetime.now(timezone.utc).isoformat(),
+                finished_at=None,
+                done=0,
+                total=0,
+            )
+            self._task = asyncio.create_task(self._run_backfill(days))
+            return {"ok": True, "started": True, "sync": await self.get_sync_state()}
+
+    async def _run_backfill(self, days: int) -> None:
+        from modules.gincore.quality import compute_quality_metrics, parse_order_feed_events, parse_order_page_meta
+
+        try:
+            if self._client_factory is None:
+                raise RuntimeError("Gincore не настроен")
+            today = date.today()
+            store = await self.db.get_setting(READY_KEY, None) or {}
+            todo = backfill_candidates(await self._history_rows(), store, today, days=days)
+            await self._set_sync(total=len(todo), done=0, message=f"Карточки Gincore: 0 из {len(todo)}")
+            client = await self._client_factory()
+            added, failed = 0, 0
+            for i, r in enumerate(todo, 1):
+                oid = str(r.get("order_id"))
+                try:
+                    html = await client.fetch_order_html(oid)
+                    meta = parse_order_page_meta(html)
+                    acc_iso = meta.get("accepted_at") or r.get("accepted_at")
+                    acc = date.fromisoformat(str(acc_iso)[:10]) if acc_iso else None
+                    feed = parse_order_feed_events(html, accepted=acc)
+                    metrics = compute_quality_metrics(
+                        accepted_at=str(acc_iso)[:10] if acc_iso else None,
+                        repair_cost=meta.get("repair_cost"),
+                        feed=feed,
+                        status=meta.get("status_name") or r.get("status"),
+                    )
+                    rec = backfill_record(oid, acc_iso, metrics, feed)
+                    if rec:
+                        store[oid] = rec
+                        added += 1
+                except Exception as exc:  # noqa: BLE001
+                    failed += 1
+                    log.warning("tech backfill %s: %s", oid, exc)
+                if i % 20 == 0 or i == len(todo):
+                    await self.db.set_setting(READY_KEY, store)
+                    await self._set_sync(done=i, message=f"Карточки Gincore: {i} из {len(todo)}, в скорость {added}")
+                await asyncio.sleep(0.35)
+            await self.db.set_setting(READY_KEY, store)
+            await self._set_sync(message=f"Дозагружено {added} заказов (ошибок {failed}), отправляю снимок…")
+            await self._run_sync()
+            st = await self.db.get_setting(SYNC_KEY, None) or {}
+            if st.get("status") == "done":
+                await self._set_sync(message=f"Готово: дозагружено {added} заказов, ошибок {failed}")
+        except Exception as exc:  # noqa: BLE001
+            log.exception("tech backfill failed")
+            await self._set_sync(status="error", message=str(exc), finished_at=datetime.now(timezone.utc).isoformat())
 
     async def _vyr_rows(self) -> list[dict[str, Any]]:
         cur = await self.db.conn.execute("SELECT sheet_title, total_repair FROM vyrobotka_rows")

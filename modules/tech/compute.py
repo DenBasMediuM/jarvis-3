@@ -156,6 +156,60 @@ def ready_record(o: dict[str, Any], feed: list[dict[str, Any]], seen: date) -> d
     }
 
 
+READY_FEED_STATUSES = {"Готов", "Готов частично", "У курьера ГОТОВ"}
+
+
+def first_ready_date(feed: Iterable[dict[str, Any]], after: date | None) -> date | None:
+    """Первая дата перехода в «Готов» по ленте (после согласования)."""
+    days = sorted(
+        d
+        for e in (feed or [])
+        if str(e.get("status_name") or "") in READY_FEED_STATUSES and (d := _d(e.get("date_iso"))) and (not after or d >= after)
+    )
+    return days[0] if days else None
+
+
+def backfill_record(order_id: str, accepted_at: Any, metrics: dict[str, Any], feed: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Запись скорости по закрытому заказу (разовая дозагрузка из карточки Gincore)."""
+    accepted = _d(accepted_at)
+    agreement = _d(metrics.get("agreement_at"))
+    if not accepted or not agreement:
+        return None
+    ready = first_ready_date(feed, agreement) or _d(metrics.get("ready_at"))
+    estimated = False
+    if not ready:
+        ready = _d(metrics.get("closed_at"))
+        estimated = True
+    if not ready or ready < agreement:
+        return None
+    return {
+        "order_id": str(order_id),
+        "accepted": accepted.isoformat(),
+        "agreement": agreement.isoformat(),
+        "ready": ready.isoformat(),
+        "rework": int(metrics.get("rework_count") or 0) > 0,
+        "parts_days": parts_wait_days(feed, agreement, ready),
+        "last_seen": ready.isoformat(),
+        "estimated": estimated,
+        "backfill": True,
+    }
+
+
+def backfill_candidates(history: Iterable[dict[str, Any]], store: dict[str, Any], today: date, days: int = 70, limit: int = 600) -> list[dict[str, Any]]:
+    """Закрытые заказы, принятые за последние `days` дней, которых ещё нет в накопителе."""
+    since = (today - timedelta(days=days)).isoformat()
+    done = {"Выдан", "Готов", "Готов частично", "У курьера ГОТОВ"}
+    out = [
+        r
+        for r in history
+        if str(r.get("status") or "") in done
+        and str(r.get("accepted_at") or "") >= since
+        and not (store.get(str(r.get("order_id"))) or {}).get("ready")
+    ]
+    out.sort(key=lambda r: str(r.get("accepted_at")), reverse=True)
+    return out[:limit]
+
+
 def merge_ready_store(
     store: dict[str, dict[str, Any]], current: dict[str, dict[str, Any]], today: date, keep_days: int = 200
 ) -> dict[str, dict[str, Any]]:

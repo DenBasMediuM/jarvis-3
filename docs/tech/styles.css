@@ -17,8 +17,10 @@
   gap: 10px;
 }
 @media (min-width: 900px) {
-  .tc-kpis { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
+  .tc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.tc-kpis .tc-kpi:first-child { grid-column: 1 / -1; }
+@media (min-width: 900px) { .tc-kpis .tc-kpi:first-child { grid-column: auto; } }
 .tc-kpi, .tc-speed-card {
   display: flex;
   flex-direction: column;
@@ -30,8 +32,6 @@
   box-shadow: var(--shadow);
 }
 .tc-kpi b, .tc-speed-card b { font-size: 1.35rem; font-family: var(--display); }
-.tc-kpi-main { grid-column: 1 / -1; }
-@media (min-width: 900px) { .tc-kpi-main { grid-column: auto; } }
 .tc-kpi-main b { font-size: 1.7rem; }
 .tc-kpi-label { font-size: 0.8rem; color: var(--muted); }
 .tc-kpi-sub { font-size: 0.8rem; color: var(--muted); }
@@ -174,3 +174,20 @@ main.stack { padding-bottom: 72px; }
 
 /* hidden должен побеждать display у flex/grid-блоков */
 .tc-panel[hidden], .tc-form[hidden], .card[hidden], .tc-kinds[hidden], .tc-banner[hidden], .tc-err[hidden] { display: none !important; }
+
+.tc-good { color: #0f6e56; }
+.tc-goal h3 { margin-top: 0; }
+.tc-goal-text { font-size: 1.05rem; line-height: 1.5; margin: 4px 0 14px; }
+.tc-bar { position: relative; height: 22px; border-radius: 999px; background: rgba(28, 36, 48, 0.07); margin: 30px 0 30px; }
+.tc-bar-fill, .tc-bar-fc { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.tc-bar-fc { background: rgba(15, 110, 86, 0.22); }
+.tc-bar-fill { background: var(--accent); }
+.tc-bar-mark { position: absolute; top: -4px; bottom: -4px; }
+.tc-bar-mark i { display: block; width: 2px; height: 30px; background: #1c2430; }
+.tc-bar-mark em { position: absolute; top: 32px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.tc-bar-legend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
+.tc-dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
+.tc-dot-fill { background: var(--accent); }
+.tc-dot-fc { background: rgba(15, 110, 86, 0.22); margin-left: 10px; }
+#tc-speed-chart-box[hidden] { display: none; }
+.tc-bar-mark.is-up em { top: -24px; }

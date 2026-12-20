@@ -767,6 +767,17 @@ async def tech_sync_start() -> dict[str, Any]:
         raise HTTPException(400, str(exc)) from exc
 
 
+@app.post("/api/tech/backfill")
+async def tech_backfill_start() -> dict[str, Any]:
+    """Разово: скорость по уже закрытым заказам из карточек Gincore (только чтение)."""
+    if not tech_service:
+        raise HTTPException(503, "Сервис «Техотдел» не готов")
+    try:
+        return await tech_service.backfill()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+
+
 @app.get("/api/diag/stats")
 async def diag_stats() -> dict[str, Any]:
     if not diag_service:
@@ -1760,7 +1771,11 @@ async def updates_status() -> dict[str, Any]:
             "message": tech_sync_state.get("message"),
             "started_at": tech_sync_state.get("started_at"),
             "finished_at": tech_sync_state.get("finished_at"),
-            "actions": [{"id": "tech-sync", "label": "Обновить снимок", "kind": "primary"}],
+            "progress": {"done": int(tech_sync_state.get("done") or 0), "total": int(tech_sync_state.get("total") or 0)},
+            "actions": [
+                {"id": "tech-sync", "label": "Обновить снимок", "kind": "primary"},
+                {"id": "tech-backfill", "label": "Дозагрузить скорость из Gincore (разово)", "kind": "muted"},
+            ],
         },
         {
             "id": "processes-clients",
