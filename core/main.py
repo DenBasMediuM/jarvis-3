@@ -34,6 +34,7 @@ from modules.gincore.branch_kpi import BranchKpiService
 from modules.buffer_quality import BufferQualityService
 from modules.clients import ClientsService
 from modules.diag import DiagService
+from modules.tech import TechService
 from modules.logistics import LogisticsService
 from modules.outsource import OutsourceService
 from modules.masters_kpi.service import MastersKpiService
@@ -61,6 +62,7 @@ outsource_service: OutsourceService | None = None
 clients_service: ClientsService | None = None
 diag_service: DiagService | None = None
 logistics_service: LogisticsService | None = None
+tech_service: TechService | None = None
 masters_kpi_service: MastersKpiService | None = None
 reviews_service: ReviewsService | None = None
 
@@ -171,6 +173,7 @@ async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
     global logistics_service
+    global tech_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
     modules = load_modules()
@@ -238,6 +241,12 @@ async def lifespan(_: FastAPI):
         feedback_client_factory=_feedback_client,
     )
     logistics_service = LogisticsService(db, gincore_client_factory=_outsource_gincore)
+    tech_service = TechService(
+        db,
+        quality_service=quality_service,
+        gincore_client_factory=_outsource_gincore,
+        feedback_client_factory=_feedback_client,
+    )
     # Подтянуть решения витрины из Cloudflare KV (если настроено)
     if vyrobotka_service is not None:
         try:
@@ -732,6 +741,30 @@ async def buffer_quality_export_pages() -> dict[str, Any]:
         return await buffer_quality_service.export_pages_snapshot()
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(500, str(exc)) from exc
+
+
+@app.get("/api/tech/stats")
+async def tech_stats() -> dict[str, Any]:
+    if not tech_service:
+        raise HTTPException(503, "Сервис «Техотдел» не готов")
+    return await tech_service.get_stats()
+
+
+@app.get("/api/tech/sync")
+async def tech_sync_status() -> dict[str, Any]:
+    if not tech_service:
+        raise HTTPException(503, "Сервис «Техотдел» не готов")
+    return {"ok": True, "sync": await tech_service.get_sync_state()}
+
+
+@app.post("/api/tech/sync")
+async def tech_sync_start() -> dict[str, Any]:
+    if not tech_service:
+        raise HTTPException(503, "Сервис «Техотдел» не готов")
+    try:
+        return await tech_service.sync()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
 
 
 @app.get("/api/diag/stats")
@@ -1594,6 +1627,7 @@ async def updates_status() -> dict[str, Any]:
     )
     diag_sync_state = await diag_service.get_sync_state() if diag_service else {"status": "idle"}
     logistics_sync_state = await logistics_service.get_sync_state() if logistics_service else {"status": "idle"}
+    tech_sync_state = await tech_service.get_sync_state() if tech_service else {"status": "idle"}
     modules = [
         {
             "id": "quality",
@@ -1712,6 +1746,21 @@ async def updates_status() -> dict[str, Any]:
             "finished_at": diag_sync_state.get("finished_at"),
             "progress": {"done": int(diag_sync_state.get("done") or 0), "total": int(diag_sync_state.get("total") or 0)},
             "actions": [{"id": "diag-sync", "label": "Обновить кандидатов", "kind": "primary"}],
+        },
+        {
+            "id": "processes-tech",
+            "block": "Процессы",
+            "title": "Техотдел",
+            "description": (
+                "Снимок для технического консультанта: выработка месяца и прогноз (из листов выработки), "
+                "скорость диагностики и ремонта, зависшие ремонты и свежие отказы (из Качества и истории). "
+                "Запускать после «Качества», «Выработки» и «Постоянных клиентов»."
+            ),
+            "status": tech_sync_state.get("status") or "idle",
+            "message": tech_sync_state.get("message"),
+            "started_at": tech_sync_state.get("started_at"),
+            "finished_at": tech_sync_state.get("finished_at"),
+            "actions": [{"id": "tech-sync", "label": "Обновить снимок", "kind": "primary"}],
         },
         {
             "id": "processes-clients",

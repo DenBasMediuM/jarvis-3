@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Техотдел · Jarvis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
+  <link rel="stylesheet" href="./styles.css?v=20261220-tech1" />
+  <script src="../shared/auth.js?v=20261220-tech1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+  <script src="./app.js?v=20261220-tech1" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const auth = window.JarvisVitrineAuth;
+      if (!auth?.requireAuth("processes.tech")) return;
+      auth.applyShellNav("processes.tech");
+    });
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <nav class="shell-nav" aria-label="Витрина">
+      <a class="shell-brand" href="../">
+        <span class="shell-mark">J</span>
+        <span class="shell-brand-text">
+          <span class="shell-brand-name">Jarvis</span>
+          <span class="shell-brand-sub">витрина</span>
+        </span>
+      </a>
+      <div class="shell-mods"></div>
+    </nav>
+
+    <header class="mod-top">
+      <div>
+        <h1>Техотдел</h1>
+        <p class="mod-sub">Выработка, скорость ремонта и вклад технического консультанта</p>
+      </div>
+      <div class="mod-meta" id="tc-meta">Загрузка…</div>
+    </header>
+
+    <div class="tc-banner" id="tc-banner" hidden></div>
+
+    <nav class="mod-tabs" role="tablist">
+      <button type="button" class="mod-tab" data-tctab="month">Месяц</button>
+      <button type="button" class="mod-tab" data-tctab="hints">Подсказки</button>
+      <button type="button" class="mod-tab" data-tctab="journal">Журнал</button>
+      <button type="button" class="mod-tab" data-tctab="history">История</button>
+      <button type="button" class="mod-tab" data-tctab="settings">Настройки</button>
+    </nav>
+
+    <main class="stack">
+      <section class="tc-panel stack" id="tc-panel-month" hidden>
+        <div class="tc-kpis" id="tc-kpis"></div>
+        <article class="card">
+          <h3>Выработка месяца</h3>
+          <p class="card-sub" id="tc-chart-sub">Накопительно по дням пересборки, пунктир — прогноз по темпу рабочих дней (пн–сб), линии — ступени.</p>
+          <div class="tc-chart"><canvas id="tc-chart"></canvas></div>
+        </article>
+        <article class="card">
+          <h3>Скорость (последние 4 недели)</h3>
+          <p class="card-sub">Медиана в днях по заказам, ставшим готовыми. Ремонт — от согласования до готовности без ожидания запчастей. Доработки не учитываются.</p>
+          <div class="tc-speed" id="tc-speed"></div>
+          <div class="tc-chart tc-chart-sm"><canvas id="tc-speed-chart"></canvas></div>
+        </article>
+        <article class="card">
+          <h3>Эта неделя</h3>
+          <div id="tc-week"></div>
+        </article>
+      </section>
+
+      <section class="tc-panel stack" id="tc-panel-hints" hidden>
+        <article class="card">
+          <h3>Зависшие ремонты — топ-10</h3>
+          <p class="card-sub">В работе больше 10 дней с приёмки (ожидание клиента и запчастей не считаются). «Беру» — отметка для всех, «Решено» — запись в журнал.</p>
+          <div id="tc-hung"></div>
+        </article>
+        <article class="card">
+          <h3>Свежие отказы и «без ремонта»</h3>
+          <p class="card-sub">За 3 недели. Можно ли починить? «Превратил в ремонт» — запись в журнал.</p>
+          <div id="tc-refusals"></div>
+        </article>
+        <article class="card">
+          <h3>Кандидаты-мастера ждут оценки</h3>
+          <div id="tc-cands"></div>
+        </article>
+      </section>
+
+      <section class="tc-panel stack" id="tc-panel-journal" hidden>
+        <div class="tc-toolbar">
+          <select class="tc-input" id="tc-j-month"></select>
+          <select class="tc-input" id="tc-j-kind"><option value="">Все типы</option></select>
+          <input type="search" class="tc-input" id="tc-j-search" placeholder="Поиск: №, устройство, текст…" />
+        </div>
+        <div id="tc-journal"></div>
+      </section>
+
+      <section class="tc-panel stack" id="tc-panel-history" hidden>
+        <article class="card">
+          <h3>По месяцам</h3>
+          <p class="card-sub">Оплата считается по ступеням, действовавшим в том месяце.</p>
+          <div class="tc-scroll" id="tc-history"></div>
+        </article>
+      </section>
+
+      <section class="tc-panel stack" id="tc-panel-settings" hidden>
+        <article class="card">
+          <h3>Ступени оплаты</h3>
+          <p class="card-sub">Процент начисляется на всю выработку месяца по максимальной достигнутой ступени. Новая версия действует с выбранного месяца; прошлые месяцы считаются по своим версиям.</p>
+          <div id="tc-tiers"></div>
+          <form class="tc-form" id="tc-tiers-form" data-lead hidden>
+            <h4>Новая версия</h4>
+            <label>Действует с месяца <input type="month" class="tc-input" name="effective_from" required /></label>
+            <div id="tc-tier-rows"></div>
+            <button type="button" class="tc-btn tc-btn-muted" id="tc-tier-add">+ ступень</button>
+            <label>Комментарий <input type="text" class="tc-input" name="note" maxlength="300" /></label>
+            <div class="tc-form-actions"><button type="submit" class="tc-btn">Сохранить версию</button></div>
+          </form>
+        </article>
+        <article class="card tc-soon">
+          <h3>Расценки и распределение заказов</h3>
+          <p class="card-sub">Скоро. Место под процессы Али — здесь появятся расценки и распределение заказов по мастерам.</p>
+        </article>
+        <article class="card" data-lead hidden>
+          <h3>Журнал действий</h3>
+          <div class="tc-scroll" id="tc-log"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <button type="button" class="tc-fab" id="tc-fab">+ Отметить</button>
+
+  <dialog class="tc-sheet" id="tc-sheet">
+    <form method="dialog" class="tc-form" id="tc-form">
+      <div class="tc-sheet-head">
+        <h3 id="tc-form-title">Новая запись</h3>
+        <button type="button" class="tc-x" id="tc-close" aria-label="Закрыть">×</button>
+      </div>
+      <div class="tc-kinds" id="tc-kinds"></div>
+      <div id="tc-fields"></div>
+      <p class="tc-err" id="tc-err" hidden></p>
+      <div class="tc-form-actions">
+        <button type="submit" class="tc-btn" id="tc-save">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
