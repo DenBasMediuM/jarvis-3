@@ -105,8 +105,8 @@
 
 .tc-fab {
   position: fixed;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  right: 20px;
+  bottom: calc(84px + env(safe-area-inset-bottom)); /* над «Справкой» и «Предложить улучшение» */
   z-index: 20;
   border: 0;
   border-radius: 999px;
@@ -170,7 +170,7 @@
 .tc-table td, .tc-table th { text-align: right; }
 .tc-table td:first-child, .tc-table th:first-child { text-align: left; }
 .tc-soon { opacity: 0.75; border-style: dashed; }
-main.stack { padding-bottom: 72px; }
+main.stack { padding-bottom: 140px; }
 
 /* hidden должен побеждать display у flex/grid-блоков */
 .tc-panel[hidden], .tc-form[hidden], .card[hidden], .tc-kinds[hidden], .tc-banner[hidden], .tc-err[hidden] { display: none !important; }
