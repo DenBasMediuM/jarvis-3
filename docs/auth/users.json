@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-20T09:44:05.036461+00:00",
+  "exported_at": "2026-12-20T10:19:13.074369+00:00",
   "pbkdf2_iterations": 200000,
   "users": [
     {
@@ -23,7 +23,9 @@
         "processes.clients_lead",
         "processes.diag",
         "processes.diag_lead",
-        "processes.logistics"
+        "processes.logistics",
+        "processes.tech",
+        "processes.tech_lead"
       ],
       "fb_salt": "78caf3a032bf1a5c1119dd14d8a0f1ef",
       "fb_verifier": "3ae7a8513f708330a256a1e4c9720319abe3e5403b024696adb7b99c5b8a3250"
