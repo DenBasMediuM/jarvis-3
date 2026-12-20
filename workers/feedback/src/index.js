@@ -19,6 +19,7 @@ import {
 } from "./lib.js";
 import { handleClients } from "./clients.js";
 import { handleDiag } from "./diag.js";
+import { handleTech } from "./tech.js";
 import { handleOutsource } from "./outsource.js";
 
 class HttpError extends Error {
@@ -442,6 +443,10 @@ async function handle(request, env) {
   // ---------- Платная диагностика ----------
   const diag = await handleDiag({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
   if (diag !== undefined) return diag;
+
+  // ---------- Техотдел ----------
+  const tech = await handleTech({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
+  if (tech !== undefined) return tech;
 
   // ---------- админ (Jarvis) ----------
   if (path.startsWith("/admin/")) {
