@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-20T06:52:27.095192+00:00",
+  "exported_at": "2026-12-20T09:44:05.036461+00:00",
   "pbkdf2_iterations": 200000,
   "users": [
     {
@@ -40,6 +40,18 @@
       ],
       "fb_salt": "5acf720bdc658a915175b3550ffb5e2b",
       "fb_verifier": "8a4dbf6279aa5fb42bfd390de8f8b5eaf1d86631e9dd02f91e5715d585c97748"
+    },
+    {
+      "login": "galvad",
+      "salt": "40d0418ce25163fe720904e49b379fb6",
+      "hash": "a649134e2d2613a83a86bf33639b97b5babcf35c3073459d40493dd3bc204afa",
+      "iters": 200000,
+      "algo": "sha256",
+      "access": [
+        "processes.tech"
+      ],
+      "fb_salt": "c3aa384a4d24ccdb327baf4c855cedbb",
+      "fb_verifier": "17faacda734603758f71f4b35a745de8a35965006006f51be14145cc036d1128"
     },
     {
       "login": "margob",
