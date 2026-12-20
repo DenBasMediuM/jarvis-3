@@ -178,8 +178,9 @@ class GoogleSheetsClient:
                 matched = None
                 for req in chunk:
                     # req вида 'Title'!A:O — сравниваем по имени листа
-                    req_title = req.split("!", 1)[0].strip("'")
-                    resp_title = rng.split("!", 1)[0].strip("'")
+                    # имя листа может начинаться с «!» (пометка) — режем по ПОСЛЕДНЕМУ «!»
+                    req_title = req.rsplit("!", 1)[0].strip("'").replace("''", "'")
+                    resp_title = rng.rsplit("!", 1)[0].strip("'").replace("''", "'")
                     if req_title == resp_title:
                         matched = req
                         break

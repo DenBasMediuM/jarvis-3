@@ -15,13 +15,17 @@ from datetime import date, datetime, timezone
 from typing import Any, Awaitable, Callable
 
 from modules.tech.compute import (
+    REFUSAL_STATUSES,
     add_day_point,
     backfill_candidates,
     backfill_record,
     build_snapshot,
+    clean_text,
     merge_ready_store,
     output_by_month,
     ready_record,
+    refusal_candidates,
+    refusal_details,
 )
 
 log = logging.getLogger(__name__)
@@ -29,6 +33,7 @@ log = logging.getLogger(__name__)
 SYNC_KEY = "tech_sync"
 DAYS_KEY = "tech_days"
 READY_KEY = "tech_ready"
+REFUSAL_CACHE_KEY = "tech_refusal_cache"
 SUMMARY_KEY = "tech_summary"
 HISTORY_KEYS = ("clients_history_v2", "outsource_history")
 
@@ -82,7 +87,7 @@ class TechService:
             self._task = asyncio.create_task(self._run_sync())
             return {"ok": True, "started": True, "sync": await self.get_sync_state()}
 
-    async def backfill(self, days: int = 70) -> dict[str, Any]:
+    async def backfill(self, days: int = 63) -> dict[str, Any]:
         """Разово: скорость по уже закрытым заказам из карточек Gincore (только чтение), затем снимок."""
         async with self._lock:
             if self._task and not self._task.done():
@@ -106,25 +111,16 @@ class TechService:
                 raise RuntimeError("Gincore не настроен")
             today = date.today()
             store = await self.db.get_setting(READY_KEY, None) or {}
-            todo = backfill_candidates(await self._history_rows(), store, today, days=days)
+            # записи первой дозагрузки считали диагностику от приёмки — пересчитываем по-новому
+            store = {k: v for k, v in store.items() if not (v.get("backfill") and "diag_start" not in v)}
+            todo = backfill_candidates(await self._vyr_rows(), await self._history_rows(), store, today, days=days)
             await self._set_sync(total=len(todo), done=0, message=f"Карточки Gincore: 0 из {len(todo)}")
             client = await self._client_factory()
             added, failed = 0, 0
-            for i, r in enumerate(todo, 1):
-                oid = str(r.get("order_id"))
+            for i, oid in enumerate(todo, 1):
                 try:
-                    html = await client.fetch_order_html(oid)
-                    meta = parse_order_page_meta(html)
-                    acc_iso = meta.get("accepted_at") or r.get("accepted_at")
-                    acc = date.fromisoformat(str(acc_iso)[:10]) if acc_iso else None
-                    feed = parse_order_feed_events(html, accepted=acc)
-                    metrics = compute_quality_metrics(
-                        accepted_at=str(acc_iso)[:10] if acc_iso else None,
-                        repair_cost=meta.get("repair_cost"),
-                        feed=feed,
-                        status=meta.get("status_name") or r.get("status"),
-                    )
-                    rec = backfill_record(oid, acc_iso, metrics, feed)
+                    meta, feed, metrics = await self._card(client, oid)
+                    rec = backfill_record(oid, meta.get("accepted_at"), metrics, feed)
                     if rec:
                         store[oid] = rec
                         added += 1
@@ -146,9 +142,57 @@ class TechService:
             await self._set_sync(status="error", message=str(exc), finished_at=datetime.now(timezone.utc).isoformat())
 
     async def _vyr_rows(self) -> list[dict[str, Any]]:
-        cur = await self.db.conn.execute("SELECT sheet_title, total_repair FROM vyrobotka_rows")
+        cur = await self.db.conn.execute("SELECT sheet_title, master, ticket, report_amount FROM vyrobotka_rows")
         rows = await cur.fetchall()
-        return [{"sheet_title": r[0], "total_repair": r[1]} for r in rows]
+        return [{"sheet_title": r[0], "master": r[1], "ticket": r[2], "report_amount": r[3]} for r in rows]
+
+    async def _sheet_titles(self) -> list[str]:
+        try:
+            cur = await self.db.conn.execute("SELECT sheet_title FROM vyrobotka_sheet_stats")
+            return [r[0] for r in await cur.fetchall()]
+        except Exception:  # noqa: BLE001
+            return []
+
+    async def _card(self, client: Any, oid: str) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+        """Карточка заказа Gincore (только чтение): meta, лента, метрики как в «Качестве»."""
+        from modules.gincore.quality import compute_quality_metrics, parse_order_feed_events, parse_order_page_meta
+
+        html = await client.fetch_order_html(oid)
+        meta = parse_order_page_meta(html)
+        acc_iso = str(meta.get("accepted_at") or "")[:10] or None
+        acc = date.fromisoformat(acc_iso) if acc_iso else None
+        feed = parse_order_feed_events(html, accepted=acc)
+        metrics = compute_quality_metrics(
+            accepted_at=acc_iso, repair_cost=meta.get("repair_cost"), feed=feed, status=meta.get("status_name")
+        )
+        return meta, feed, metrics
+
+    async def _refusals(self, client: Any, history: list[dict[str, Any]], today: date, order_url, warnings: list[str]) -> list[dict[str, Any]]:
+        """Свежие отказы, которые ещё у нас: статус и причину берём из карточки (кэш на день)."""
+        cache = await self.db.get_setting(REFUSAL_CACHE_KEY, None) or {}
+        day = today.isoformat()
+        out = []
+        for r in refusal_candidates(history, today)[:40]:
+            oid = str(r.get("order_id"))
+            item = cache.get(oid)
+            if (not item or item.get("checked") != day) and client is not None:
+                try:
+                    meta, feed, _ = await self._card(client, oid)
+                    det = refusal_details(feed, meta.get("status_name") or r.get("status"), meta.get("repair_cost") or r.get("cost"))
+                    item = {**det, "device": clean_text(r.get("device")), "accepted_at": str(r.get("accepted_at"))[:10], "checked": day}
+                    cache[oid] = item
+                    await asyncio.sleep(0.3)
+                except Exception as exc:  # noqa: BLE001
+                    warnings.append(f"карточка {oid}: {exc}")
+            item = item or {"status": r.get("status"), "device": clean_text(r.get("device")), "accepted_at": str(r.get("accepted_at"))[:10]}
+            if str(item.get("status") or "") not in REFUSAL_STATUSES:
+                continue  # уже выдан / в доноре / на возврате — не у нас
+            out.append({**{k: v for k, v in item.items() if k != "checked"}, "ticket": oid, "url": order_url(oid)})
+            if len(out) >= 20:
+                break
+        keep = {str(r.get("order_id")) for r in refusal_candidates(history, today)}
+        await self.db.set_setting(REFUSAL_CACHE_KEY, {k: v for k, v in cache.items() if k in keep})
+        return out
 
     async def _history_rows(self) -> list[dict[str, Any]]:
         for key in HISTORY_KEYS:
@@ -170,7 +214,8 @@ class TechService:
             vyr = await self._vyr_rows()
             if not vyr:
                 warnings.append("нет строк выработки — сначала синхронизация «Выработки»")
-            months = output_by_month(vyr)
+            titles = await self._sheet_titles()
+            months = output_by_month(vyr, titles, today)
             cur = today.strftime("%Y-%m")
             points = await self.db.get_setting(DAYS_KEY, None) or {}
             if cur in months:
@@ -208,6 +253,7 @@ class TechService:
                 warnings.append("нет истории ремонтов — отказы и справочник квитанций неполные")
 
             base_url = ""
+            client = None
             if self._client_factory is not None:
                 try:
                     client = await self._client_factory()
@@ -218,8 +264,14 @@ class TechService:
             def order_url(oid: str) -> str | None:
                 return f"{base_url}/orders/{oid}" if base_url else None
 
+            await self._set_sync(message="Отказы: карточки Gincore…")
+            refusals = await self._refusals(client, history, today, order_url, warnings)
+
             snap = build_snapshot(
                 vyr_rows=vyr,
+                sheet_titles=titles,
+                feeds=feeds,
+                refusals=refusals,
                 day_points=points,
                 working=working,
                 history=history,

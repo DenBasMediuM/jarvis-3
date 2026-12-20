@@ -1,0 +1,10 @@
+.at-card { margin: 8px 0; }
+.at-card summary { cursor: pointer; list-style: revert; }
+.at-form { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0; }
+@media (min-width: 900px) { .at-form { grid-template-columns: 160px 1fr 2fr auto; align-items: start; } }
+.at-err { color: #b42318; font-size: 0.85rem; }
+.at-list { display: flex; flex-direction: column; gap: 8px; }
+.at-q { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(28, 36, 48, 0.12); background: #fff; }
+.at-q.is-done { border-color: rgba(15, 110, 86, 0.35); }
+.at-a { color: #0f6e56; margin-top: 4px; }
+.at-muted { color: #5d6b7c; font-size: 0.85rem; font-weight: 400; }

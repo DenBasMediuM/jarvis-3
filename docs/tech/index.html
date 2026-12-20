@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261220-tech3" />
-  <script src="../shared/auth.js?v=20261220-tech3"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261220-tech4" />
+  <script src="../shared/auth.js?v=20261220-tech4"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script src="./app.js?v=20261220-tech3" defer></script>
+  <script src="./app.js?v=20261220-tech4" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -57,7 +57,7 @@
         <div class="tc-kpis" id="tc-kpis"></div>
         <article class="card">
           <h3>Выработка по месяцам</h3>
-          <p class="card-sub">Сумма ремонтов всех мастеров за месяц. Пунктир — пороги ступеней. Цвет столбика — какая ступень взята: серый — 0,5%, оранжевый — 1%, зелёный — 1,5%. Текущий месяц: светлая часть — прогноз до конца месяца.</p>
+          <p class="card-sub">Сумма столбца «В отчете» всех мастеров за месяц. Блёклый столбик с ⚠ — данные неполные, ступень не считается; нажмите на столбик — покажу листы и мастеров. Пунктир — пороги ступеней. Цвет столбика — какая ступень взята: серый — 0,5%, оранжевый — 1%, зелёный — 1,5%. Текущий месяц: светлая часть — прогноз до конца месяца.</p>
           <div class="tc-chart"><canvas id="tc-chart"></canvas></div>
         </article>
         <article class="card" id="tc-speed-card">
@@ -67,21 +67,26 @@
           <div class="tc-chart tc-chart-sm" id="tc-speed-chart-box"><canvas id="tc-speed-chart"></canvas></div>
         </article>
         <article class="card">
-          <h3>Отметки за эту неделю</h3>
-          <p class="card-sub">Что консультант отметил кнопкой «+ Отметить» с понедельника.</p>
+          <h3>Вклад и задачи</h3>
+          <p class="card-sub">Из отметок кнопкой «+ Отметить». Идея недели — одна в неделю.</p>
           <div id="tc-week"></div>
         </article>
       </section>
 
       <section class="tc-panel stack" id="tc-panel-hints" hidden>
+        <article class="card" id="tc-questions-card" hidden>
+          <h3>Вопросы от менеджеров</h3>
+          <p class="card-sub">Из «Платной диагностики». Ответ увидит менеджер, а в журнал запишется консультация.</p>
+          <div id="tc-questions"></div>
+        </article>
         <article class="card">
-          <h3>Зависшие ремонты — топ-10</h3>
-          <p class="card-sub">В работе больше 10 дней с приёмки (ожидание клиента и запчастей не считаются). «Беру» — отметка для всех, «Решено» — запись в журнал.</p>
+          <h3>Зависшие ремонты — можно спасти</h3>
+          <p class="card-sub">В работе 10–60 дней с приёмки (ожидание клиента и запчастей не считаются), сначала самые дорогие. «Беру» — отметка для всех, «Решено» — запись в журнал и сумма заказа во вклад.</p>
           <div id="tc-hung"></div>
         </article>
         <article class="card">
-          <h3>Свежие отказы и «без ремонта»</h3>
-          <p class="card-sub">За 3 недели. Можно ли починить? «Превратил в ремонт» — запись в журнал.</p>
+          <h3>Свежие отказы — ещё у нас</h3>
+          <p class="card-sub">«Клиент отказался» и «Не подлежит ремонту» за 3 недели, которые ещё не выданы. Причина — последний комментарий в карточке. «Превратил в ремонт» — запись в журнал и сумма во вклад.</p>
           <div id="tc-refusals"></div>
         </article>
         <article class="card">
