@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261220-tech1" />
-  <script src="../shared/auth.js?v=20261220-tech1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261220-tech2" />
+  <script src="../shared/auth.js?v=20261220-tech2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script src="./app.js?v=20261220-tech1" defer></script>
+  <script src="./app.js?v=20261220-tech2" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -53,20 +53,22 @@
 
     <main class="stack">
       <section class="tc-panel stack" id="tc-panel-month" hidden>
+        <article class="card tc-goal" id="tc-goal"></article>
         <div class="tc-kpis" id="tc-kpis"></div>
         <article class="card">
-          <h3>Выработка месяца</h3>
-          <p class="card-sub" id="tc-chart-sub">Накопительно по дням пересборки, пунктир — прогноз по темпу рабочих дней (пн–сб), линии — ступени.</p>
+          <h3>Выработка по месяцам</h3>
+          <p class="card-sub">Сумма ремонтов всех мастеров за месяц. Пунктир — пороги ступеней. Цвет столбика — какая ступень взята: серый — 0,5%, оранжевый — 1%, зелёный — 1,5%. Текущий месяц: светлая часть — прогноз до конца месяца.</p>
           <div class="tc-chart"><canvas id="tc-chart"></canvas></div>
         </article>
-        <article class="card">
-          <h3>Скорость (последние 4 недели)</h3>
-          <p class="card-sub">Медиана в днях по заказам, ставшим готовыми. Ремонт — от согласования до готовности без ожидания запчастей. Доработки не учитываются.</p>
+        <article class="card" id="tc-speed-card">
+          <h3>Скорость ремонта</h3>
+          <p class="card-sub" id="tc-speed-sub">Сколько дней в среднем (медиана) за последние 4 недели. Зелёный — в цели, жёлтый — чуть хуже, красный — сильно хуже.</p>
           <div class="tc-speed" id="tc-speed"></div>
-          <div class="tc-chart tc-chart-sm"><canvas id="tc-speed-chart"></canvas></div>
+          <div class="tc-chart tc-chart-sm" id="tc-speed-chart-box"><canvas id="tc-speed-chart"></canvas></div>
         </article>
         <article class="card">
-          <h3>Эта неделя</h3>
+          <h3>Отметки за эту неделю</h3>
+          <p class="card-sub">Что консультант отметил кнопкой «+ Отметить» с понедельника.</p>
           <div id="tc-week"></div>
         </article>
       </section>

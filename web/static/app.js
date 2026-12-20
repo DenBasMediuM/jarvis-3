@@ -6800,6 +6800,8 @@ async function runUpdatesAction(actionId) {
       res = await fetch("/api/diag/sync", { method: "POST" });
     } else if (actionId === "tech-sync") {
       res = await fetch("/api/tech/sync", { method: "POST" });
+    } else if (actionId === "tech-backfill") {
+      res = await fetch("/api/tech/backfill", { method: "POST" });
     } else if (actionId === "logistics-sync") {
       res = await fetch("/api/logistics/sync", { method: "POST" });
     } else if (actionId === "logistics-export") {
@@ -6839,6 +6841,7 @@ async function runUpdatesAction(actionId) {
       actionId === "clients-sync" ||
       actionId === "logistics-sync" ||
       actionId === "tech-sync" ||
+      actionId === "tech-backfill" ||
       actionId === "diag-sync";
     if (needsPoll) startUpdatesPoll();
     await loadUpdatesStatus({ quiet: true });

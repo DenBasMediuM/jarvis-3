@@ -89,3 +89,19 @@ def test_snapshot_and_points():
     assert snap["output"]["current"]["total"] == 300000
     assert snap["output"]["current"]["forecast"] > 300000
     assert snap["speed"]["last4"]["cycle"] is None
+
+
+def test_backfill_record():
+    from modules.tech.compute import backfill_candidates, backfill_record
+    feed = [
+        {"status_name": "В процессе ремонта", "date_iso": "2026-12-03"},
+        {"status_name": "Готов", "date_iso": "2026-12-05"},
+        {"status_name": "Выдан", "date_iso": "2026-12-09"},
+    ]
+    rec = backfill_record("7", "2026-12-01", {"agreement_at": "2026-12-02", "closed_at": "2026-12-09"}, feed)
+    assert rec["ready"] == "2026-12-05" and not rec["estimated"]
+    rec2 = backfill_record("8", "2026-12-01", {"agreement_at": "2026-12-02", "closed_at": "2026-12-09"}, [])
+    assert rec2["ready"] == "2026-12-09" and rec2["estimated"]
+    assert backfill_record("9", "2026-12-01", {}, feed) is None
+    hist = [{"order_id": 7, "status": "Выдан", "accepted_at": "2026-12-01"}, {"order_id": 8, "status": "Выдан", "accepted_at": "2026-12-01"}, {"order_id": 9, "status": "Клиент отказался", "accepted_at": "2026-12-01"}]
+    assert [r["order_id"] for r in backfill_candidates(hist, {"7": rec}, date(2026, 12, 20))] == [8]
