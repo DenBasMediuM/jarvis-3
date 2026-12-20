@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-12-20T06:52:27.066862+00:00",
+  "exported_at": "2026-12-20T09:42:20.252742+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -5605,31 +5605,31 @@
   ],
   "google_latest": [
     {
-      "id": 64,
-      "day": "2026-12-19",
+      "id": 67,
+      "day": "2026-12-20",
       "branch_id": "karetnaya",
       "rating": 3.9,
-      "review_count": 846,
+      "review_count": 847,
       "noted_by": "vikid1",
-      "noted_at": "2026-12-19T09:26:57.654Z"
+      "noted_at": "2026-12-20T07:32:49.255Z"
     },
     {
-      "id": 66,
-      "day": "2026-12-19",
+      "id": 69,
+      "day": "2026-12-20",
       "branch_id": "levitana",
       "rating": 3.0,
       "review_count": 10,
       "noted_by": "vikid1",
-      "noted_at": "2026-12-19T09:26:57.654Z"
+      "noted_at": "2026-12-20T07:32:49.255Z"
     },
     {
-      "id": 65,
-      "day": "2026-12-19",
+      "id": 68,
+      "day": "2026-12-20",
       "branch_id": "segedskaya",
       "rating": 4.3,
-      "review_count": 250,
+      "review_count": 251,
       "noted_by": "vikid1",
-      "noted_at": "2026-12-19T09:26:57.654Z"
+      "noted_at": "2026-12-20T07:32:49.255Z"
     }
   ],
   "google_series": {
@@ -5650,7 +5650,8 @@
       "2026-12-15",
       "2026-12-17",
       "2026-12-18",
-      "2026-12-19"
+      "2026-12-19",
+      "2026-12-20"
     ],
     "by_branch": {
       "karetnaya": [
@@ -5755,6 +5756,12 @@
           "rating": 3.9,
           "review_count": 846,
           "noted_at": "2026-12-19T09:26:57.654Z"
+        },
+        {
+          "day": "2026-12-20",
+          "rating": 3.9,
+          "review_count": 847,
+          "noted_at": "2026-12-20T07:32:49.255Z"
         }
       ],
       "levitana": [
@@ -5859,6 +5866,12 @@
           "rating": 3.0,
           "review_count": 10,
           "noted_at": "2026-12-19T09:26:57.654Z"
+        },
+        {
+          "day": "2026-12-20",
+          "rating": 3.0,
+          "review_count": 10,
+          "noted_at": "2026-12-20T07:32:49.255Z"
         }
       ],
       "segedskaya": [
@@ -5963,6 +5976,12 @@
           "rating": 4.3,
           "review_count": 250,
           "noted_at": "2026-12-19T09:26:57.654Z"
+        },
+        {
+          "day": "2026-12-20",
+          "rating": 4.3,
+          "review_count": 251,
+          "noted_at": "2026-12-20T07:32:49.255Z"
         }
       ]
     }
@@ -5983,7 +6002,8 @@
       "2026-12-13",
       "2026-12-15",
       "2026-12-18",
-      "2026-12-19"
+      "2026-12-19",
+      "2026-12-20"
     ],
     "total": [
       {
@@ -6045,6 +6065,10 @@
       {
         "day": "2026-12-19",
         "count": 12
+      },
+      {
+        "day": "2026-12-20",
+        "count": 3
       }
     ],
     "by_manager": {
@@ -6108,6 +6132,10 @@
         {
           "day": "2026-12-19",
           "count": 0
+        },
+        {
+          "day": "2026-12-20",
+          "count": 0
         }
       ],
       "vikid1": [
@@ -6170,6 +6198,10 @@
         {
           "day": "2026-12-19",
           "count": 12
+        },
+        {
+          "day": "2026-12-20",
+          "count": 3
         }
       ],
       "zlatal": [
@@ -6232,25 +6264,29 @@
         {
           "day": "2026-12-19",
           "count": 0
+        },
+        {
+          "day": "2026-12-20",
+          "count": 0
         }
       ]
     }
   },
   "outcome_counts": {
-    "will_review": 82,
-    "no_answer": 40,
+    "will_review": 83,
+    "no_answer": 41,
     "wont_review": 35,
-    "unhappy": 9
+    "unhappy": 10
   },
   "managers": [
     {
       "manager": "vikid1",
-      "total": 120,
-      "will_review": 74,
-      "no_answer": 35,
+      "total": 123,
+      "will_review": 75,
+      "no_answer": 36,
       "wont_review": 3,
-      "unhappy": 8,
-      "will_review_rate": 0.617
+      "unhappy": 9,
+      "will_review_rate": 0.61
     },
     {
       "manager": "zlatal",
@@ -6271,13 +6307,13 @@
       "will_review_rate": 0.2
     }
   ],
-  "calls_total": 166,
-  "will_review_rate": 0.494,
+  "calls_total": 169,
+  "will_review_rate": 0.491,
   "counts": {
     "pool": 56,
     "batch": 56,
     "queue_size": 10,
     "branches": 3,
-    "calls": 166
+    "calls": 169
   }
 }
