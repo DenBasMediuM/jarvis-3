@@ -25,7 +25,13 @@ let LOGIN = "";
 let activeTab = null;
 let charts = {};
 let editing = null; // запись, которую правим
-let formKind = "hung";
+let formKind = (() => {
+  try {
+    return localStorage.getItem("jarvis.pages.tech.kind") || "hung";
+  } catch {
+    return "hung";
+  }
+})();
 
 // ---------- утилиты ----------
 function esc(s) {
@@ -101,6 +107,7 @@ function applyState(data) {
     tiersCurrent: data.tiers_current || [],
     payMonths: data.pay_months || [],
     candidates: data.candidates || [],
+    questions: data.questions || [],
   };
   if (data.rights) RIGHTS = data.rights;
   if (data.login) LOGIN = data.login;
@@ -153,6 +160,10 @@ function countByKind(list) {
 const savings = (list) => list.filter((e) => e.kind === "parts").reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
 // ---------- вкладка «Месяц» ----------
+const CONTRIB_KINDS = ["hung", "refusal", "parts"];
+const amountOf = (e) => (CONTRIB_KINDS.includes(e.kind) ? Number(e.amount) || 0 : 0);
+const contribution = (list) => list.reduce((s, e) => s + amountOf(e), 0);
+
 function renderMonth() {
   const out = STATE.crm?.output || {};
   const cur = out.current || { total: 0 };
@@ -161,7 +172,7 @@ function renderMonth() {
   const total = Number(cur.total) || 0;
   const now = payFor(total, tiers);
   const fc = cur.forecast ? payFor(cur.forecast, tiers) : null;
-  const left = Math.max(0, (cur.workdays_total || 0) - (cur.workdays_done || 0));
+  const left = cur.workdays_left ?? 0;
   const goalBox = $("#tc-goal");
   if (!STATE.crm) {
     goalBox.innerHTML = '<p class="tc-muted">Данных ещё нет — появятся после пересборки Jarvis.</p>';
@@ -171,19 +182,20 @@ function renderMonth() {
     const marks = steps
       .map((t, i) => `<span class="tc-bar-mark ${i % 2 ? "is-up" : ""}" style="left:${(t.from / max) * 100}%"><i></i><em>${num(t.from / 1000)}k · ${t.pct}%</em></span>`)
       .join("");
+    const asOf = cur.as_of ? ` <span class="tc-muted">(листы выработки по ${fmtDate(cur.as_of)})</span>` : "";
     let head;
     if (now.next) {
       const perDay = left ? Math.ceil(now.toNext / left) : null;
-      head = `Сделано <b>${money(total)}</b>. До ${now.next.pct}% не хватает <b>${money(now.toNext)}</b>${
+      head = `Сделано <b>${money(total)}</b>${asOf}. До ${now.next.pct}% не хватает <b>${money(now.toNext)}</b>${
         perDay ? ` — это <b>${money(perDay)}</b> в рабочий день (осталось ${left} дн.; сейчас темп ${money(cur.per_day)} в день)` : ""
       }.`;
       head += fc && fc.pct >= now.next.pct
         ? ' <span class="tc-good">При нынешнем темпе ступень будет взята.</span>'
         : ' <span class="tc-warn">При нынешнем темпе не дотягиваем.</span>';
     } else {
-      head = `Сделано <b>${money(total)}</b> — верхняя ступень ${now.pct}% уже взята.`;
+      head = `Сделано <b>${money(total)}</b>${asOf} — верхняя ступень ${now.pct}% уже взята.`;
     }
-    goalBox.innerHTML = `<h3>${esc(monthLabel(month))}: цель месяца</h3>
+    goalBox.innerHTML = `<h3>${esc(monthLabel(month))}: выработка (столбец «В отчете»)</h3>
       <p class="tc-goal-text">${head}</p>
       <div class="tc-bar">
         <div class="tc-bar-fc" style="width:${Math.min(100, ((cur.forecast || 0) / max) * 100)}%"></div>
@@ -210,7 +222,7 @@ function renderMonth() {
     </div>`;
   renderMonthChart(out.months || {}, month, cur);
   renderSpeed();
-  renderWeek();
+  renderContribution();
 }
 
 function renderMonthChart(months, curMonth, cur) {
@@ -221,9 +233,11 @@ function renderMonthChart(months, curMonth, cur) {
   if (!keys.length) return;
   const pays = new Map(STATE.payMonths.map((m) => [m.month, m]));
   const tiers = STATE.tiersCurrent.filter((t) => t.from > 0);
+  const incomplete = (m) => months[m].complete === false && !months[m].in_progress;
   const colorFor = (m) => {
+    if (incomplete(m)) return "rgba(154,166,178,0.35)";
     const p = pays.get(m);
-    const idx = p ? p.tier : 1;
+    const idx = p?.tier || 1;
     return ["#9aa6b2", "#c45c26", "#0f6e56", "#6b4fa0"][Math.min(idx - 1, 3)];
   };
   const fact = keys.map((m) => months[m].total);
@@ -231,9 +245,9 @@ function renderMonthChart(months, curMonth, cur) {
   charts.month = new Chart(canvas, {
     type: "bar",
     data: {
-      labels: keys.map((m) => monthLabel(m).replace(/ (\d{4})$/, " $1").slice(0, 3) + " " + m.slice(2, 4)),
+      labels: keys.map((m) => `${MONTHS[Number(m.slice(5, 7)) - 1].slice(0, 3)} ${m.slice(2, 4)}${incomplete(m) ? " ⚠" : ""}`),
       datasets: [
-        { label: "Сделано (цвет — взятая ступень)", data: fact, backgroundColor: keys.map(colorFor), stack: "a" },
+        { label: "Сделано (цвет — взятая ступень)", data: fact, backgroundColor: keys.map(colorFor), borderColor: keys.map((m) => (incomplete(m) ? "#9aa6b2" : "transparent")), borderWidth: 1, borderDash: [4, 3], stack: "a" },
         { label: "Прогноз до конца месяца", data: extra, backgroundColor: "rgba(15,110,86,0.18)", stack: "a" },
         ...tiers.map((t, i) => ({
           type: "line",
@@ -249,6 +263,11 @@ function renderMonthChart(months, curMonth, cur) {
     },
     options: {
       maintainAspectRatio: false,
+      onClick: (_, els) => {
+        if (!els.length) return;
+        setTab("history");
+        openMonthDetails(keys[els[0].index]);
+      },
       plugins: {
         legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
         tooltip: {
@@ -256,8 +275,9 @@ function renderMonthChart(months, curMonth, cur) {
             label: (c) => (c.raw ? `${c.dataset.label}: ${num(c.raw)} грн` : null),
             footer: (items) => {
               const m = keys[items[0].dataIndex];
+              if (incomplete(m)) return `Данные неполные: ${(months[m].reasons || []).join("; ")}. Ступень не считается.`;
               const p = pays.get(m);
-              return p ? `Ступень ${p.pct}% → оплата ${num(p.pay)} грн` : "";
+              return p?.pay !== null && p?.pay !== undefined ? `Ступень ${p.pct}% → оплата ${num(p.pay)} грн` : "";
             },
           },
         },
@@ -272,23 +292,29 @@ function renderSpeed() {
   const box = $("#tc-speed");
   const chartBox = $("#tc-speed-chart-box");
   if (!sp || !sp.last4_count) {
-    box.innerHTML = '<p class="tc-muted tc-span">Пока нет готовых заказов, по которым можно посчитать скорость. Скорость считается по заказам, ставшим готовыми; данные копятся каждое утро.</p>';
+    box.innerHTML = '<p class="tc-muted tc-span">Пока нет готовых заказов, по которым можно посчитать скорость.</p>';
     chartBox.hidden = true;
     charts.speed?.destroy();
     return;
   }
   const t = sp.targets || { diag: 3, repair: 2, cycle: 5 };
+  const g = sp.goals || {};
   const card = (key, title, hint) => {
     const v = sp.last4?.[key];
-    const share = sp.last4_ok?.[key];
-    return `<div class="tc-speed-card ${speedClass(v, t[key])}">
+    const goal = g[key];
+    const cls = goal ? (v <= goal ? "is-good" : v <= goal * 1.25 ? "is-warn" : "is-bad") : speedClass(v, t[key]);
+    const share = sp.last4_goal_ok?.[key];
+    return `<div class="tc-speed-card ${cls}">
       <span class="tc-kpi-label">${title}</span>
       <b>${v === null || v === undefined ? "—" : `${String(v).replace(".", ",")} дн.`}</b>
-      <span class="tc-kpi-sub">${hint} · цель до ${t[key]} дн.${share === null || share === undefined ? "" : ` · уложились ${Math.round(share * 100)}%`}</span>
+      <span class="tc-kpi-sub">${hint}</span>
+      <span class="tc-kpi-sub">${goal ? `цель месяца ≤ ${String(goal).replace(".", ",")} дн.${share === null || share === undefined ? "" : ` · уложились ${Math.round(share * 100)}%`}` : "цель месяца появится, когда наберётся прошлый месяц"}</span>
+      <span class="tc-kpi-sub tc-final">конечная цель ≤ ${t[key]} дн. · заказов: ${sp.last4_counts?.[key] ?? "—"}</span>
     </div>`;
   };
-  box.innerHTML = `${card("diag", "Диагностика", "от приёмки до согласования")}${card("repair", "Ремонт", "от согласования до «Готов», без ожидания запчастей")}${card("cycle", "Весь путь", "от приёмки до «Готов»")}
-    <p class="tc-muted tc-span">По ${sp.last4_count} готовым заказам за 4 недели${sp.reworks_excluded ? `; доработки (${sp.reworks_excluded}) не считаются` : ""}.</p>`;
+  const base = sp.goal_base_month ? `Цель месяца — медиана за ${monthLabel(sp.goal_base_month)} минус 20%.` : "";
+  box.innerHTML = `${card("diag", "Диагностика", "от назначения мастера до согласования — как в «Качестве»")}${card("repair", "Ремонт", "от согласования до «Готов», без ожидания запчастей")}${card("cycle", "Весь путь", "от приёмки до «Готов» (в «Качестве» — до выдачи)")}
+    <p class="tc-muted tc-span">Медиана по ${sp.last4_count} заказам, ставшим готовыми за 28 дней${sp.no_agreement ? `; у ${sp.no_agreement} нет даты согласования — они только во «всём пути»` : ""}${sp.reworks_excluded ? `; доработки (${sp.reworks_excluded}) не считаются` : ""}. ${base}</p>`;
   const weeks = (sp.weeks || []).filter((w) => w.count);
   chartBox.hidden = weeks.length < 3;
   charts.speed?.destroy();
@@ -306,50 +332,92 @@ function renderSpeed() {
     },
     options: {
       maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
-      scales: { y: { beginAtZero: true, title: { display: true, text: "дней" } } },
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }, tooltip: { callbacks: { afterBody: (it) => `заказов: ${weeks[it[0].dataIndex].count}` } } },
+      scales: { y: { beginAtZero: true, title: { display: true, text: "дней (медиана)" } } },
     },
   });
 }
 
-function renderWeek() {
+function renderContribution() {
   const ws = weekStart(todayKey());
-  const list = STATE.entries.filter((e) => String(e.entry_date) >= ws);
-  const by = countByKind(list);
-  const idea = list.find((e) => e.kind === "idea");
-  const chips = Object.entries(KINDS)
-    .map(([k, v]) => `<span class="tc-chip ${by[k] ? "is-on" : ""}">${v.icon} ${esc(v.short)} <b>${by[k] || 0}</b></span>`)
-    .join("");
-  $("#tc-week").innerHTML = `<div class="tc-chips">${chips}</div>
-    <p class="tc-muted">Экономия на запчастях за неделю: <b>${money(savings(list))}</b>.
-    ${idea ? `Идея недели: «${esc(idea.title)}» — ${esc(IDEA_STATUSES[idea.idea_status] || "новая")}.` : '<span class="tc-warn">Идея недели ещё не записана.</span>'}</p>`;
+  const ms = `${monthKey()}-01`;
+  const week = STATE.entries.filter((e) => String(e.entry_date) >= ws);
+  const month = STATE.entries.filter((e) => String(e.entry_date) >= ms);
+  const total = contribution(month);
+  const row = (k) => {
+    const w = week.filter((e) => e.kind === k);
+    const m = month.filter((e) => e.kind === k);
+    const money2 = CONTRIB_KINDS.includes(k);
+    if (k === "idea") {
+      const ok = w.length > 0;
+      return `<tr><td>${KINDS[k].icon} ${esc(KINDS[k].label)}</td><td class="${ok ? "tc-good" : "tc-bad"}"><b>${w.length ? 1 : 0}/1</b> за неделю</td><td>${m.length} за месяц</td></tr>`;
+    }
+    return `<tr><td>${KINDS[k].icon} ${esc(KINDS[k].label)}</td><td>${w.length}${money2 && w.length ? ` · ${money(contribution(w))}` : ""}</td><td>${m.length}${money2 && m.length ? ` · ${money(contribution(m))}` : ""}</td></tr>`;
+  };
+  // 8 недель
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const d = new Date(`${ws}T12:00:00`);
+    d.setDate(d.getDate() - i * 7);
+    weeks.push(dayKey(d));
+  }
+  const perWeek = weeks.map((w, i) => {
+    const end = weeks[i + 1] || "9999";
+    return contribution(STATE.entries.filter((e) => String(e.entry_date) >= w && String(e.entry_date) < end));
+  });
+  $("#tc-week").innerHTML = `
+    <div class="tc-contrib">
+      <div class="tc-kpi"><span class="tc-kpi-label">Вклад консультанта за ${esc(monthLabel(monthKey()))}</span><b>${money(total)}</b>
+      <span class="tc-kpi-sub">выведенные зависшие + отказы → ремонт (по сумме заказа) + экономия на запчастях</span></div>
+      <div class="tc-chart tc-chart-xs"><canvas id="tc-contrib-chart"></canvas></div>
+    </div>
+    <div class="tc-scroll"><table class="vtable tc-table tc-table-kinds"><thead><tr><th>Задача</th><th>Эта неделя</th><th>Месяц</th></tr></thead>
+    <tbody>${Object.keys(KINDS).map(row).join("")}</tbody></table></div>`;
+  charts.contrib?.destroy();
+  const canvas = $("#tc-contrib-chart");
+  if (!window.Chart || !canvas) return;
+  charts.contrib = new Chart(canvas, {
+    type: "bar",
+    data: { labels: weeks.map((w) => fmtDate(w)), datasets: [{ label: "Вклад за неделю, грн", data: perWeek, backgroundColor: "#0f6e56" }] },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${num(c.raw)} грн` } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: (v) => (v >= 1000 ? `${Math.round(v / 1000)}k` : v) } } },
+    },
+  });
 }
 
 // ---------- «Подсказки» ----------
+function hungRow(h, claims) {
+  const c = claims.get(String(h.ticket));
+  return `<div class="tc-row">
+    <div class="tc-row-main">
+      <span><a class="tc-ticket" ${h.url ? `href="${esc(h.url)}" target="_blank" rel="noopener"` : ""}>№${esc(h.ticket)}</a> · <b>${money(h.cost)}</b></span>
+      <span>${esc(h.device)}</span>
+      <span class="tc-muted">${esc(h.master || "мастер не назначен")} · ${esc(h.status)}${h.status_days !== null && h.status_days !== undefined ? ` ${h.status_days} дн.` : ""} · в работе <b class="tc-bad">${h.days} дн.</b></span>
+      ${c ? `<span class="tc-claim">взял ${esc(c.login)} ${fmtDate(c.at)}</span>` : ""}
+    </div>
+    <div class="tc-row-actions">
+      <button type="button" class="tc-btn tc-btn-muted" data-claim="${esc(h.ticket)}" data-on="${c ? 0 : 1}">${c ? "Снять" : "Беру"}</button>
+      <button type="button" class="tc-btn" data-solve="${esc(h.ticket)}" data-kind="hung" data-device="${esc(h.device)}" data-amount="${h.cost || ""}">Решено</button>
+    </div>
+  </div>`;
+}
 function renderHints() {
   const crm = STATE.crm || {};
   const claims = new Map(STATE.claims.map((c) => [String(c.ticket), c]));
-  const hung = crm.hung || [];
-  const more = (crm.hung_total || 0) > hung.length ? `<p class="tc-muted">Всего зависших: ${crm.hung_total}, показаны самые старые.</p>` : "";
-  $("#tc-hung").innerHTML = hung.length
-    ? `${more}<div class="tc-list">${hung
-        .map((h) => {
-          const c = claims.get(String(h.ticket));
-          return `<div class="tc-row">
-            <div class="tc-row-main">
-              <a class="tc-ticket" ${h.url ? `href="${esc(h.url)}" target="_blank" rel="noopener"` : ""}>№${esc(h.ticket)}</a>
-              <span>${esc(h.device)}</span>
-              <span class="tc-muted">${esc(h.status)} · ${esc(h.master || "—")} · <b class="tc-bad">${h.days} дн.</b></span>
-              ${c ? `<span class="tc-claim">взял ${esc(c.login)} ${fmtDate(c.at)}</span>` : ""}
-            </div>
-            <div class="tc-row-actions">
-              <button type="button" class="tc-btn tc-btn-muted" data-claim="${esc(h.ticket)}" data-on="${c ? 0 : 1}">${c ? "Снять" : "Беру"}</button>
-              <button type="button" class="tc-btn" data-solve="${esc(h.ticket)}" data-kind="hung" data-device="${esc(h.device)}">Решено</button>
-            </div>
-          </div>`;
-        })
-        .join("")}</div>`
-    : '<p class="tc-muted">Зависших ремонтов нет 👍</p>';
+  const split = crm.hung_split || { save: crm.hung || [], save_total: crm.hung_total || 0, old: [], old_total: 0 };
+  const save = split.save || [];
+  const head = split.save_total > save.length ? `<p class="tc-muted">Всего в этом окне: ${split.save_total} на ${money(split.save_sum)}, показаны 10 самых дорогих.</p>` : "";
+  const old = split.old || [];
+  const oldBlock = split.old_total
+    ? `<details class="tc-old"><summary><b>Старше 60 дней: ${split.old_total} шт. на ${money(split.old_sum)}</b>${split.old_over90 ? ` (из них старше 90 дней — ${split.old_over90})` : ""} — вопрос к управляющей: закрыть, списать или вернуть</summary>
+        <div class="tc-scroll"><table class="vtable"><thead><tr><th>№</th><th>Устройство</th><th>Мастер</th><th>Статус</th><th>Дней</th><th>Сумма</th></tr></thead><tbody>${old
+          .map((h) => `<tr><td>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.ticket)}</a>` : esc(h.ticket)}</td><td>${esc(h.device)}</td><td>${esc(h.master || "—")}</td><td>${esc(h.status)}</td><td>${h.days}</td><td>${money(h.cost)}</td></tr>`)
+          .join("")}</tbody></table></div></details>`
+    : "";
+  $("#tc-hung").innerHTML =
+    (save.length ? `${head}<div class="tc-list">${save.map((h) => hungRow(h, claims)).join("")}</div>` : '<p class="tc-muted">Зависших 10–60 дней нет 👍</p>') + oldBlock;
 
   const done = new Set(STATE.entries.filter((e) => e.kind === "refusal").map((e) => String(e.ticket)));
   const ref = (crm.refusals || []).filter((r) => !done.has(String(r.ticket)));
@@ -358,17 +426,18 @@ function renderHints() {
         .map(
           (r) => `<div class="tc-row">
             <div class="tc-row-main">
-              <a class="tc-ticket" ${r.url ? `href="${esc(r.url)}" target="_blank" rel="noopener"` : ""}>№${esc(r.ticket)}</a>
+              <span><a class="tc-ticket" ${r.url ? `href="${esc(r.url)}" target="_blank" rel="noopener"` : ""}>№${esc(r.ticket)}</a>${r.price ? ` · названа цена <b>${money(r.price)}</b>` : ""}</span>
               <span>${esc(r.device)}</span>
-              <span class="tc-muted">${esc(r.status)} · принят ${fmtDate(r.accepted_at)}</span>
+              <span class="tc-muted">${esc(r.status)} · принят ${fmtDate(r.accepted_at)}${r.refusal_at ? ` · отказ ${fmtDate(r.refusal_at)}` : ""}</span>
+              ${r.reason ? `<span class="tc-reason">«${esc(r.reason)}»</span>` : ""}
             </div>
             <div class="tc-row-actions">
-              <button type="button" class="tc-btn" data-solve="${esc(r.ticket)}" data-kind="refusal" data-device="${esc(r.device)}">Превратил в ремонт</button>
+              <button type="button" class="tc-btn" data-solve="${esc(r.ticket)}" data-kind="refusal" data-device="${esc(r.device)}" data-amount="${r.price || ""}">Превратил в ремонт</button>
             </div>
           </div>`,
         )
         .join("")}</div>`
-    : '<p class="tc-muted">Свежих отказов нет.</p>';
+    : '<p class="tc-muted">Свежих отказов, которые ещё у нас, нет.</p>';
 
   const cands = STATE.candidates.filter((c) => !c.rated);
   $("#tc-cands").innerHTML = cands.length
@@ -381,6 +450,37 @@ function renderHints() {
         )
         .join("")}</div>`
     : '<p class="tc-muted">Кандидатов без оценки нет.</p>';
+  renderQuestions();
+}
+
+function renderQuestions() {
+  const qs = STATE.questions || [];
+  const open = qs.filter((q) => !q.answered_at);
+  const done = qs.filter((q) => q.answered_at).slice(0, 10);
+  const tab = $('.mod-tab[data-tctab="hints"]');
+  if (tab) tab.innerHTML = `Подсказки${open.length ? ` <span class="tc-badge">${open.length}</span>` : ""}`;
+  $("#tc-questions-card").hidden = !qs.length;
+  $("#tc-questions").innerHTML =
+    (open.length
+      ? `<div class="tc-list">${open
+          .map(
+            (q) => `<form class="tc-row tc-q" data-qid="${q.id}">
+              <div class="tc-row-main">
+                <span><b>№${esc(q.ticket)}</b>${q.device ? ` · ${esc(q.device)}` : ""} <span class="tc-muted">· ${esc(q.asked_by)}, ${fmtDateTime(q.asked_at)}</span></span>
+                <span class="tc-question">${esc(q.question)}</span>
+                <select class="tc-input" name="topic"><option value="">Тема —</option>${Object.entries(CONSULT_TOPICS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
+                <textarea class="tc-input" name="answer" rows="2" placeholder="Ответ — уйдёт менеджеру и запишется в журнал как консультация" required></textarea>
+              </div>
+              <div class="tc-row-actions"><button type="submit" class="tc-btn">Ответить</button></div>
+            </form>`,
+          )
+          .join("")}</div>`
+      : '<p class="tc-muted">Новых вопросов нет.</p>') +
+    (done.length
+      ? `<details class="tc-old"><summary>Отвеченные (${done.length})</summary><div class="tc-list">${done
+          .map((q) => `<div class="tc-row"><div class="tc-row-main"><span><b>№${esc(q.ticket)}</b> · ${esc(q.asked_by)}</span><span>${esc(q.question)}</span><span class="tc-good">${esc(q.answer)}</span></div></div>`)
+          .join("")}</div></details>`
+      : "");
 }
 
 // ---------- «Журнал» ----------
@@ -445,18 +545,42 @@ function renderHistory() {
     return;
   }
   $("#tc-history").innerHTML = `<table class="vtable tc-table">
-    <thead><tr><th>Месяц</th><th>Выработка</th><th>Ступень</th><th>Оплата</th>${Object.values(KINDS)
+    <thead><tr><th>Месяц</th><th>Выработка</th><th>Ступень</th><th>Оплата</th><th>Вклад, грн</th>${Object.values(KINDS)
       .map((k) => `<th title="${esc(k.label)}">${k.icon}</th>`)
-      .join("")}<th>Экономия ЗЧ</th></tr></thead>
+      .join("")}</tr></thead>
     <tbody>${months
       .map((m) => {
         const list = entriesIn(m.month);
         const by = countByKind(list);
-        return `<tr><td>${esc(monthLabel(m.month))}</td><td>${money(m.total)}</td><td>${m.pct}%</td><td><b>${money(m.pay)}</b></td>${Object.keys(KINDS)
+        const bad = m.pay === null || m.pay === undefined;
+        return `<tr class="tc-click ${bad ? "is-incomplete" : ""}" data-month="${m.month}"><td>${esc(monthLabel(m.month))}${m.in_progress ? " · идёт" : ""}</td><td>${money(m.total)}${bad ? ' <span class="tc-warn" title="' + esc((m.reasons || []).join("; ")) + '">⚠ неполные</span>' : ""}</td><td>${bad ? "—" : `${m.pct}%`}</td><td><b>${bad ? "—" : money(m.pay)}</b></td><td>${contribution(list) ? money(contribution(list)) : ""}</td>${Object.keys(KINDS)
           .map((k) => `<td>${by[k] || ""}</td>`)
-          .join("")}<td>${savings(list) ? money(savings(list)) : ""}</td></tr>`;
+          .join("")}</tr>`;
       })
-      .join("")}</tbody></table>`;
+      .join("")}</tbody></table>
+    <p class="tc-muted">Нажмите на месяц — покажу, из каких листов и мастеров собрана сумма.</p>
+    <div id="tc-month-details"></div>`;
+}
+function openMonthDetails(month) {
+  const m = STATE.crm?.output?.months?.[month];
+  const box = $("#tc-month-details");
+  if (!box) return;
+  if (!m) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = `<article class="card tc-details">
+    <h3>${esc(monthLabel(month))}: ${money(m.total)} · ${m.count} строк</h3>
+    ${m.complete === false ? `<p class="tc-warn">⚠ Данные неполные: ${esc((m.reasons || []).join("; "))}. Ступень и оплата за месяц не считаются.</p>` : '<p class="tc-good">Данные полные.</p>'}
+    <div class="tc-grid2">
+      <div><h4>Листы</h4><table class="vtable"><thead><tr><th>Лист</th><th>Период</th><th>Строк</th><th>Без суммы</th><th>Сумма</th></tr></thead><tbody>${(m.sheets || [])
+        .map((s) => `<tr><td>${esc(s.title)}</td><td>${fmtDate(s.start)}–${fmtDate(s.end)}</td><td>${s.rows}</td><td>${s.null || ""}</td><td>${money(s.sum)}</td></tr>`)
+        .join("")}</tbody></table></div>
+      <div><h4>Мастера</h4><table class="vtable"><thead><tr><th>Мастер</th><th>Строк</th><th>Сумма</th></tr></thead><tbody>${(m.masters || [])
+        .map((x) => `<tr><td>${esc(x.name)}</td><td>${x.rows}</td><td>${money(x.sum)}</td></tr>`)
+        .join("")}</tbody></table></div>
+    </div></article>`;
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // ---------- «Настройки» ----------
@@ -510,6 +634,13 @@ function field(name, label, html) {
 }
 function renderFormFields(kind, e = {}) {
   formKind = kind;
+  if (!e.id) {
+    try {
+      localStorage.setItem("jarvis.pages.tech.kind", kind);
+    } catch {
+      /* нет хранилища */
+    }
+  }
   $$("#tc-kinds button").forEach((b) => b.classList.toggle("is-active", b.dataset.kind === kind));
   const ticketField = (req) =>
     field("ticket", `№ квитанции${req ? "" : " (если есть)"}`, `<input class="tc-input" name="ticket" inputmode="numeric" value="${esc(e.ticket || "")}" ${req ? "required" : ""} /><small class="tc-lookup" id="tc-lookup"></small>`);
@@ -518,7 +649,9 @@ function renderFormFields(kind, e = {}) {
   const date = field("entry_date", "Дата", `<input type="date" class="tc-input" name="entry_date" value="${esc(e.entry_date || todayKey())}" />`);
   const opts = (map, val) => Object.entries(map).map(([k, v]) => `<option value="${k}" ${k === val ? "selected" : ""}>${esc(v)}</option>`).join("");
   let html = "";
-  if (kind === "hung" || kind === "refusal" || kind === "rework") html = ticketField(true) + device + comment + date;
+  const orderSum = field("amount", "Сумма заказа, грн (идёт во вклад)", `<input class="tc-input" name="amount" inputmode="decimal" value="${esc(e.amount ?? "")}" />`);
+  if (kind === "hung" || kind === "refusal") html = ticketField(true) + orderSum + device + comment + date;
+  if (kind === "rework") html = ticketField(true) + device + comment + date;
   if (kind === "parts")
     html =
       ticketField(false) +
@@ -580,6 +713,8 @@ function lookupTicket(v) {
   box.textContent = `${device} · ${status}${cost ? ` · ${num(cost)} грн` : ""}`;
   const dev = $("#tc-fields [name=device]");
   if (dev && !dev.value) dev.value = device;
+  const amt = $("#tc-fields [name=amount]");
+  if (amt && !amt.value && cost && (formKind === "hung" || formKind === "refusal")) amt.value = cost;
 }
 function openForm(kind = "hung", e = {}) {
   editing = e.id ? e : null;
@@ -588,6 +723,8 @@ function openForm(kind = "hung", e = {}) {
   $("#tc-err").hidden = true;
   renderFormFields(kind, e);
   $("#tc-sheet").showModal();
+  const first = $("#tc-fields [name=ticket]") || $("#tc-fields [name=title]") || $("#tc-fields [name=amount]");
+  if (first && !first.value) setTimeout(() => first.focus(), 50);
 }
 function readForm() {
   const f = $("#tc-form");
@@ -660,7 +797,7 @@ function bind() {
     if (!t) return;
     try {
       if (t.dataset.claim) await mutate("POST", "/tech/claims", { ticket: t.dataset.claim, on: t.dataset.on === "1" });
-      else if (t.dataset.solve) openForm(t.dataset.kind, { ticket: t.dataset.solve, device: t.dataset.device });
+      else if (t.dataset.solve) openForm(t.dataset.kind, { ticket: t.dataset.solve, device: t.dataset.device, amount: t.dataset.amount || "" });
       else if (t.dataset.rate) openForm("candidate", { candidate_id: Number(t.dataset.rate) });
       else if (t.dataset.edit) {
         const e = STATE.entries.find((x) => String(x.id) === t.dataset.edit);
@@ -676,6 +813,23 @@ function bind() {
     }
   });
   ["#tc-j-month", "#tc-j-kind", "#tc-j-search"].forEach((s) => $(s).addEventListener("input", renderJournal));
+  $("#tc-questions").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target.closest("[data-qid]");
+    if (!f) return;
+    const btn = f.querySelector("button");
+    btn.disabled = true;
+    try {
+      await mutate("POST", `/tech/questions/${f.dataset.qid}/answer`, { answer: f.answer.value, topic: f.topic.value });
+    } catch (e) {
+      window.alert(e.message || String(e));
+      btn.disabled = false;
+    }
+  });
+  $("#tc-history").addEventListener("click", (ev) => {
+    const tr = ev.target.closest("tr[data-month]");
+    if (tr) openMonthDetails(tr.dataset.month);
+  });
   $("#tc-tier-add").addEventListener("click", () => addTierRow());
   $("#tc-tiers-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();

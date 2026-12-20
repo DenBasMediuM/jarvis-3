@@ -191,3 +191,23 @@ main.stack { padding-bottom: 140px; }
 .tc-dot-fc { background: rgba(15, 110, 86, 0.22); margin-left: 10px; }
 #tc-speed-chart-box[hidden] { display: none; }
 .tc-bar-mark.is-up em { top: -24px; }
+.tc-badge { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 999px; background: #b42318; color: #fff; font-size: 0.75rem; line-height: 18px; text-align: center; }
+.tc-old { margin-top: 10px; }
+.tc-old summary { cursor: pointer; padding: 8px 0; }
+.tc-reason { font-style: italic; color: #5a4632; }
+.tc-question { font-weight: 600; }
+.tc-q .tc-input { margin-top: 4px; }
+.tc-final { opacity: 0.8; }
+.tc-contrib { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+@media (min-width: 900px) { .tc-contrib { grid-template-columns: 1fr 2fr; } }
+.tc-chart-xs { height: 150px; }
+.tc-table-kinds td, .tc-table-kinds th { text-align: left; white-space: normal; }
+.tc-click { cursor: pointer; }
+.tc-click:hover td { background: rgba(15, 110, 86, 0.06); }
+.is-incomplete td { color: var(--muted); }
+.tc-grid2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 900px) { .tc-grid2 { grid-template-columns: 1fr 1fr; } }
+.tc-details h4 { margin: 6px 0; }
+.tc-sheet .tc-form-actions { position: sticky; bottom: 0; background: #fff; padding: 8px 0 calc(4px + env(safe-area-inset-bottom)); }
+.tc-sheet .tc-btn#tc-save { width: 100%; min-height: 48px; font-size: 1rem; }
+.tc-speed-card { gap: 3px; }

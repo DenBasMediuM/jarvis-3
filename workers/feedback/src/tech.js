@@ -8,6 +8,9 @@
  *   POST  /tech/entries/:id/delete    — удалить (своя запись или админ)
  *   POST  /tech/claims                — «беру» / снять отметку с зависшего ремонта
  *   PUT   /tech/tiers                 — новая версия ступеней с месяца (только админ)
+ *   GET   /tech/questions?ticket=     — вопросы консультанту (Платная диагностика и Техотдел)
+ *   POST  /tech/questions             — задать вопрос по квитанции (менеджер диагностики или Техотдел)
+ *   POST  /tech/questions/:id/answer  — ответ консультанта → запись «Консультация» в журнале
  * Jarvis (ADMIN_KEY):
  *   PUT   /admin/tech/snapshot        — выработка, скорость, подсказки, справочник квитанций
  */
@@ -22,6 +25,7 @@ import {
   tiersFor,
   validateEntry,
 } from "./tech_lib.js";
+import { diagRights } from "./diag_lib.js";
 
 const ENTRY_DAYS = 400;
 const LOG_DAYS = 120;
@@ -73,7 +77,7 @@ async function tierVersions(env) {
 async function readState(env, { login, lead }) {
   const since = new Date(Date.now() - ENTRY_DAYS * 86400_000).toISOString().slice(0, 10);
   const logSince = new Date(Date.now() - LOG_DAYS * 86400_000).toISOString();
-  const [entries, log, snap, claims, cands, rated] = await Promise.all([
+  const [entries, log, snap, claims, cands, rated, questions] = await Promise.all([
     // консультант видит только свои записи, админ — все
     lead
       ? env.DB.prepare("SELECT * FROM tech_entries WHERE deleted_at IS NULL AND entry_date >= ? ORDER BY entry_date DESC, id DESC LIMIT 3000").bind(since).all()
@@ -93,6 +97,10 @@ async function readState(env, { login, lead }) {
       .all()
       .catch(() => ({ results: [] })),
     env.DB.prepare("SELECT DISTINCT candidate_id FROM tech_entries WHERE kind = 'candidate' AND deleted_at IS NULL AND candidate_id IS NOT NULL").all(),
+    env.DB.prepare("SELECT * FROM tech_questions WHERE answered_at IS NULL OR answered_at >= ? ORDER BY id DESC LIMIT 200")
+      .bind(logSince)
+      .all()
+      .catch(() => ({ results: [] })),
   ]);
   let crm = null;
   if (snap?.value) {
@@ -106,7 +114,11 @@ async function readState(env, { login, lead }) {
   const months = Object.entries(crm?.output?.months || {})
     .map(([month, m]) => {
       const tiers = tiersFor(month, versions);
-      return { month, total: Number(m.total) || 0, tiers, ...payFor(m.total, tiers) };
+      const complete = m.complete !== false;
+      const base = { month, total: Number(m.total) || 0, tiers, complete, in_progress: !!m.in_progress, reasons: m.reasons || [] };
+      // неполный прошлый месяц: ступень и оплату не считаем
+      if (!complete && !m.in_progress) return { ...base, pct: null, pay: null, tier: null };
+      return { ...base, ...payFor(m.total, tiers) };
     })
     .sort((a, b) => a.month.localeCompare(b.month));
   const ratedIds = new Set((rated.results || []).map((r) => Number(r.candidate_id)));
@@ -120,6 +132,7 @@ async function readState(env, { login, lead }) {
     tiers_current: tiersFor(today, versions),
     pay_months: months,
     candidates: (cands.results || []).map((c) => ({ ...c, rated: ratedIds.has(Number(c.id)) })),
+    questions: questions.results || [],
     now: nowIso(),
   };
 }
@@ -144,6 +157,73 @@ export async function handleTech(ctx) {
   const users = await loadUsers(env);
   const record = (users?.users || []).find((u) => String(u.login || "").toLowerCase() === String(tokenUser.login || "").toLowerCase());
   const rights = techRights(record?.access);
+
+  // ---- вопросы консультанту: задают менеджеры диагностики и Техотдел, отвечает Техотдел ----
+  if (path === "/tech/questions" || path.startsWith("/tech/questions/")) {
+    const canAsk = rights.view || diagRights(record?.access).view;
+    if (!canAsk) throw new HttpError(403, "forbidden", "Нет доступа к вопросам консультанту");
+    const who = String(record?.login || tokenUser.login);
+    const list = async (ticket) => {
+      const r = ticket
+        ? await env.DB.prepare("SELECT * FROM tech_questions WHERE ticket = ? ORDER BY id DESC LIMIT 50").bind(ticket).all()
+        : await env.DB.prepare("SELECT * FROM tech_questions ORDER BY id DESC LIMIT 100").all();
+      return { ok: true, questions: r.results || [] };
+    };
+    if (method === "GET" && path === "/tech/questions") {
+      const ticket = new URL(request.url).searchParams.get("ticket");
+      return list(ticket ? ticket.replace(/\D/g, "") : null);
+    }
+    if (method === "POST" && path === "/tech/questions") {
+      const body = await readJson(request);
+      const ticket = String(body.ticket ?? "").replace(/\D/g, "").slice(0, 12);
+      const question = String(body.question ?? "").trim().slice(0, 1000);
+      if (!/^\d{4,}$/.test(ticket)) throw new HttpError(400, "bad_ticket", "Укажите № квитанции");
+      if (question.length < 3) throw new HttpError(400, "question_required", "Напишите вопрос");
+      const device = String(body.device ?? "").replace(/\s+/g, " ").trim().slice(0, 160) || null;
+      await env.DB.prepare("INSERT INTO tech_questions (ticket, device, question, asked_by, asked_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(ticket, device, question, who, nowIso())
+        .run();
+      await logAction(env, { login: who, action: "question", text: `№${ticket}: ${question.slice(0, 200)}` });
+      return list(ticket);
+    }
+    let qm;
+    if (method === "POST" && (qm = path.match(/^\/tech\/questions\/(\d+)\/answer$/))) {
+      if (!rights.work) throw new HttpError(403, "forbidden", "Отвечает технический консультант");
+      const id = Number(qm[1]);
+      const q = await env.DB.prepare("SELECT * FROM tech_questions WHERE id = ?").bind(id).first();
+      if (!q) throw new HttpError(404, "not_found", "Вопрос не найден");
+      if (q.answered_at) throw new HttpError(409, "answered", "На вопрос уже ответили");
+      const body = await readJson(request);
+      const answer = String(body.answer ?? "").trim().slice(0, 1000);
+      if (answer.length < 2) throw new HttpError(400, "answer_required", "Напишите ответ");
+      const e = wrapInput(HttpError, () =>
+        validateEntry(
+          normalizeEntry({
+            kind: "consult",
+            ticket: q.ticket,
+            device: q.device,
+            topic: body.topic || null,
+            comment: `Вопрос (${q.asked_by}): ${q.question}\nОтвет: ${answer}`,
+          }),
+        ),
+      );
+      e.entry_date = new Date().toISOString().slice(0, 10);
+      const at = nowIso();
+      const res = await env.DB.prepare(
+        `INSERT INTO tech_entries (${ENTRY_COLS.join(", ")}, created_by, created_at, updated_at)
+         VALUES (${ENTRY_COLS.map(() => "?").join(", ")}, ?, ?, ?)`,
+      )
+        .bind(...ENTRY_COLS.map((k) => e[k] ?? null), who, at, at)
+        .run();
+      const entryId = res.meta?.last_row_id;
+      await env.DB.prepare("UPDATE tech_questions SET answer = ?, topic = ?, answered_by = ?, answered_at = ?, entry_id = ? WHERE id = ?")
+        .bind(answer, e.topic || null, who, at, entryId, id)
+        .run();
+      await logAction(env, { login: who, action: "answer", entry_id: entryId, text: `№${q.ticket}` });
+      return { ok: true, rights, login: who, ...(await readState(env, { login: who, lead: rights.lead })) };
+    }
+    throw new HttpError(404, "not_found");
+  }
   if (!rights.view) throw new HttpError(403, "forbidden", "Нет доступа к разделу «Техотдел»");
   const login = String(record?.login || tokenUser.login);
   const ok = async (extra = {}) => ({ ok: true, rights, login, ...extra, ...(await readState(env, { login, lead: rights.lead })) });
