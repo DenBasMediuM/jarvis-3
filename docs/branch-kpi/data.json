@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-20T06:52:26.938380+00:00",
+  "exported_at": "2026-12-21T06:51:40.701357+00:00",
   "title": "КПД филиалов",
   "branches": [
     {
@@ -400,7 +400,7 @@
       "year": 2026,
       "month": 12,
       "branch_id": "levitan",
-      "acceptances": 19,
+      "acceptances": 20,
       "gross_profit": 13430.0,
       "net_profit": -4600.0,
       "expense": -18030.0,
@@ -489,7 +489,7 @@
           29,
           38,
           35,
-          19
+          20
         ]
       }
     ],
