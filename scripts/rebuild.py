@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import ssl
 import subprocess
 import sys
 import time
@@ -154,13 +155,25 @@ def http(method: str, url: str, body: Any = None, timeout: int = 600) -> tuple[i
     """Возвращает (http_status, json|text|None). Сетевые ошибки → (0, 'текст ошибки')."""
     full = url if url.startswith("http") else BASE_URL + url
     data = None
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", "User-Agent": "Jarvis rebuild.py/1.0"}
     if method == "POST":
         data = json.dumps(body if body is not None else {}).encode()
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(full, data=data, method=method, headers=headers)
+    ssl_context = None
+    if full.startswith("https://"):
+        try:
+            import certifi
+            ssl_context = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            for ca_file in ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt"):
+                if Path(ca_file).exists():
+                    ssl_context = ssl.create_default_context(cafile=ca_file)
+                    break
+            if ssl_context is None:
+                ssl_context = ssl.create_default_context()
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout, context=ssl_context) as r:
             raw = r.read().decode("utf-8", "replace")
             status = r.status
     except urllib.error.HTTPError as e:
