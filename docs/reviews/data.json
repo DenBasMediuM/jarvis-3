@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-12-21T06:51:40.828463+00:00",
+  "exported_at": "2026-12-22T08:32:03.753460+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -6068,7 +6068,7 @@
       },
       {
         "day": "2026-12-20",
-        "count": 3
+        "count": 32
       }
     ],
     "by_manager": {
@@ -6201,7 +6201,7 @@
         },
         {
           "day": "2026-12-20",
-          "count": 3
+          "count": 32
         }
       ],
       "zlatal": [
@@ -6273,20 +6273,20 @@
     }
   },
   "outcome_counts": {
-    "will_review": 83,
-    "no_answer": 41,
+    "will_review": 100,
+    "no_answer": 52,
     "wont_review": 35,
-    "unhappy": 10
+    "unhappy": 11
   },
   "managers": [
     {
       "manager": "vikid1",
-      "total": 123,
-      "will_review": 75,
-      "no_answer": 36,
+      "total": 152,
+      "will_review": 92,
+      "no_answer": 47,
       "wont_review": 3,
-      "unhappy": 9,
-      "will_review_rate": 0.61
+      "unhappy": 10,
+      "will_review_rate": 0.605
     },
     {
       "manager": "zlatal",
@@ -6307,13 +6307,13 @@
       "will_review_rate": 0.2
     }
   ],
-  "calls_total": 169,
-  "will_review_rate": 0.491,
+  "calls_total": 198,
+  "will_review_rate": 0.505,
   "counts": {
     "pool": 56,
     "batch": 56,
     "queue_size": 10,
     "branches": 3,
-    "calls": 169
+    "calls": 198
   }
 }
