@@ -36,6 +36,7 @@ from modules.clients import ClientsService
 from modules.diag import DiagService
 from modules.tech import TechService
 from modules.logistics import LogisticsService
+from modules.monitor.service import MonitorService
 from modules.outsource import OutsourceService
 from modules.masters_kpi.service import MastersKpiService
 from modules.vyrobotka.service import VyrobotkaService
@@ -62,6 +63,7 @@ outsource_service: OutsourceService | None = None
 clients_service: ClientsService | None = None
 diag_service: DiagService | None = None
 logistics_service: LogisticsService | None = None
+monitor_service: MonitorService | None = None
 tech_service: TechService | None = None
 masters_kpi_service: MastersKpiService | None = None
 reviews_service: ReviewsService | None = None
@@ -172,7 +174,7 @@ async def build_llm() -> LLMService:
 async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
-    global logistics_service
+    global logistics_service, monitor_service
     global tech_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
@@ -241,6 +243,11 @@ async def lifespan(_: FastAPI):
         feedback_client_factory=_feedback_client,
     )
     logistics_service = LogisticsService(db, gincore_client_factory=_outsource_gincore)
+    monitor_service = MonitorService(
+        db,
+        gincore_client_factory=_outsource_gincore,
+        feedback_client_factory=_feedback_client,
+    )
     tech_service = TechService(
         db,
         quality_service=quality_service,
@@ -798,6 +805,28 @@ async def diag_sync_start() -> dict[str, Any]:
         raise HTTPException(503, "Сервис платной диагностики не готов")
     try:
         return await diag_service.sync()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/monitor/sync")
+async def monitor_sync_status() -> dict[str, Any]:
+    if not monitor_service:
+        raise HTTPException(503, "Монитор СЦ не готов")
+    return {"ok": True, "sync": await monitor_service.get_sync_state()}
+
+
+class MonitorSyncBody(BaseModel):
+    include_old: bool | None = None
+
+
+@app.post("/api/monitor/sync")
+async def monitor_sync_start(body: MonitorSyncBody | None = None) -> dict[str, Any]:
+    """Монитор СЦ: ленты квитанций Gincore → события в облако (старые квитанции — раз в неделю или include_old)."""
+    if not monitor_service:
+        raise HTTPException(503, "Монитор СЦ не готов")
+    try:
+        return await monitor_service.sync(include_old=body.include_old if body else None)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(400, str(exc)) from exc
 
@@ -1650,6 +1679,7 @@ async def updates_status() -> dict[str, Any]:
     diag_sync_state = await diag_service.get_sync_state() if diag_service else {"status": "idle"}
     logistics_sync_state = await logistics_service.get_sync_state() if logistics_service else {"status": "idle"}
     tech_sync_state = await tech_service.get_sync_state() if tech_service else {"status": "idle"}
+    monitor_sync_state = await monitor_service.get_sync_state() if monitor_service else {"status": "idle"}
     modules = [
         {
             "id": "quality",
@@ -1753,6 +1783,25 @@ async def updates_status() -> dict[str, Any]:
                 {"id": "logistics-export", "label": "Экспорт в Pages", "kind": "muted"},
             ],
             "pages": _read_pages_export_meta("docs/logistics/data.json"),
+        },
+        {
+            "id": "monitor",
+            "block": "Монитор СЦ",
+            "title": "Монитор СЦ: события Gincore",
+            "description": (
+                "Ленты квитанций (в работе, «Готов», выданные и переведённые в готовые вчера, ~450, 7–8 мин) → "
+                "события менеджеров с точным временем в облако; раз в неделю — ещё старые отказы и курьер/склад. "
+                "Видно только администратору."
+            ),
+            "status": monitor_sync_state.get("status") or "idle",
+            "message": monitor_sync_state.get("message"),
+            "started_at": monitor_sync_state.get("started_at"),
+            "finished_at": monitor_sync_state.get("finished_at"),
+            "progress": {"done": int(monitor_sync_state.get("done") or 0), "total": int(monitor_sync_state.get("total") or 0)},
+            "actions": [
+                {"id": "monitor-sync", "label": "Собрать события", "kind": "primary"},
+                {"id": "monitor-sync-old", "label": "С учётом старых квитанций (~35 мин)", "kind": "muted"},
+            ],
         },
         {
             "id": "processes-diag",

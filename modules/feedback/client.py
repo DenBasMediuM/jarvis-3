@@ -185,6 +185,10 @@ class FeedbackClient:
         """Монитор СЦ: авторы лент Gincore (имя, событий, последний день) — для привязки к карточкам менеджеров."""
         return await self._request("PUT", "/admin/monitor/gincore-authors", json={"authors": authors})
 
+    async def put_monitor_events(self, events: list[dict[str, Any]]) -> dict[str, Any]:
+        """Монитор СЦ: события Gincore и звонки «Сбора отзывов» (повтор не создаёт дублей) → {saved}."""
+        return await self._request("PUT", "/admin/monitor/events", json={"events": events})
+
     async def get_monitor_links(self) -> list[dict[str, Any]]:
         """Монитор СЦ: карточки менеджеров с привязкой (имя в Gincore, автор Telegram)."""
         return (await self._request("GET", "/admin/monitor/links")).get("links") or []
