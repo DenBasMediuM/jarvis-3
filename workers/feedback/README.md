@@ -112,7 +112,7 @@ npx wrangler deploy
 | POST | `/schedule/shifts` | поставить в ячейку `{date, branch_id, manager_id, start_time?, end_time?}` |
 | PATCH | `/schedule/shifts/:id` | перенести (`date`, `branch_id`) или сменить время |
 | POST | `/schedule/shifts/:id/delete` | убрать из ячейки |
-| PUT | `/schedule/settings` | филиалы и часы по дням недели (`meta.schedule_settings`) |
+| PUT | `/schedule/settings` | филиалы, часы по дням недели и дежурный по умолчанию `fallback: {name, role}` (`meta.schedule_settings`) |
 
 | POST | `/schedule/weeks/:week/copy` | скопировать прошлую неделю `{mode: replace \| add}`; непустая неделя без `mode` → 409 `not_empty` |
 | POST | `/schedule/weeks/:week/approve` | «Утверждено» (кто, когда) |
