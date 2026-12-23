@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Расписание менеджеров · Jarvis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
+  <link rel="stylesheet" href="./styles.css?v=20261223-schedule1" />
+  <script src="../shared/auth.js?v=20261223-schedule1"></script>
+  <script src="./app.js?v=20261223-schedule1" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const auth = window.JarvisVitrineAuth;
+      if (!auth?.requireAuth("processes.schedule")) return;
+      auth.applyShellNav("processes.schedule");
+    });
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <nav class="shell-nav" aria-label="Витрина">
+      <a class="shell-brand" href="../">
+        <span class="shell-mark">J</span>
+        <span class="shell-brand-text">
+          <span class="shell-brand-name">Jarvis</span>
+          <span class="shell-brand-sub">витрина</span>
+        </span>
+      </a>
+      <div class="shell-mods"></div>
+    </nav>
+
+    <header class="mod-top">
+      <div>
+        <h1>Расписание менеджеров</h1>
+        <p class="mod-sub">Кто из менеджеров в какой день и в каком филиале работает</p>
+      </div>
+      <div class="mod-meta" id="sc-meta">Загрузка…</div>
+    </header>
+
+    <div class="sc-banner" id="sc-banner" hidden></div>
+
+    <nav class="mod-tabs" role="tablist">
+      <button type="button" class="mod-tab is-active" data-sctab="managers">Менеджеры</button>
+    </nav>
+
+    <main class="stack">
+      <section class="sc-panel stack" id="sc-panel-managers">
+        <article class="card">
+          <div class="sc-card-head">
+            <div>
+              <h3>Менеджеры</h3>
+              <p class="card-sub" id="sc-managers-sub">Карточки для расписания: фото, цвет, статус и логин витрины.</p>
+            </div>
+            <button type="button" class="sc-btn" id="sc-add" data-lead hidden>+ Менеджер</button>
+          </div>
+          <div id="sc-managers"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="sc-sheet" id="sc-sheet">
+    <form method="dialog" class="sc-form" id="sc-form">
+      <div class="sc-sheet-head">
+        <h3 id="sc-form-title">Новый менеджер</h3>
+        <button type="button" class="sc-x" data-close aria-label="Закрыть">×</button>
+      </div>
+      <div class="sc-photo-row">
+        <div id="sc-form-ava"></div>
+        <div class="sc-photo-actions">
+          <label class="sc-btn sc-btn-muted sc-file">
+            Загрузить фото
+            <input type="file" accept="image/*" id="sc-file" hidden />
+          </label>
+          <button type="button" class="sc-btn sc-btn-muted" id="sc-photo-del">Убрать фото</button>
+          <span class="sc-muted">Без фото — инициалы на цветном фоне</span>
+        </div>
+      </div>
+      <label>Имя <input type="text" class="sc-input" name="name" maxlength="60" required autocomplete="off" /></label>
+      <fieldset class="sc-field">
+        <legend>Статус</legend>
+        <div class="sc-seg" id="sc-status"></div>
+      </fieldset>
+      <fieldset class="sc-field">
+        <legend>Цвет</legend>
+        <div class="sc-swatches" id="sc-swatches"></div>
+      </fieldset>
+      <label>Логин витрины
+        <select class="sc-input" name="login" id="sc-login"></select>
+        <span class="sc-muted">По логину менеджер увидит своё расписание</span>
+      </label>
+      <p class="sc-err" id="sc-err" hidden></p>
+      <div class="sc-form-actions">
+        <button type="button" class="sc-btn sc-btn-danger" id="sc-delete" hidden>Удалить карточку</button>
+        <button type="submit" class="sc-btn" id="sc-save">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sc-sheet" id="sc-crop">
+    <div class="sc-form">
+      <div class="sc-sheet-head">
+        <h3>Фото</h3>
+        <button type="button" class="sc-x" data-close aria-label="Закрыть">×</button>
+      </div>
+      <p class="sc-muted">Передвиньте фото пальцем или мышкой, масштаб — ползунком (на телефоне можно двумя пальцами).</p>
+      <div class="sc-seg" id="sc-shape">
+        <button type="button" data-shape="circle">Круг</button>
+        <button type="button" data-shape="square">Квадрат</button>
+      </div>
+      <div class="sc-crop-box"><canvas id="sc-crop-canvas" width="600" height="600"></canvas></div>
+      <label>Масштаб <input type="range" id="sc-zoom" min="1" max="4" step="0.01" value="1" /></label>
+      <div class="sc-form-actions">
+        <button type="button" class="sc-btn sc-btn-muted" data-close>Отмена</button>
+        <button type="button" class="sc-btn" id="sc-crop-ok">Готово</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

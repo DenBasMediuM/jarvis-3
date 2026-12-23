@@ -89,6 +89,27 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0003_clients.
 npx wrangler deploy
 ```
 
+## Раздел «Расписание менеджеров» (`src/schedule.js`)
+
+Таблицы `sched_managers`, `sched_photos`, `sched_weeks`, `sched_shifts`, `sched_log`. Доступ —
+`processes.schedule_lead` (полный: Аля, admin) или `processes.schedule` (только смены своей карточки — по
+логину в карточке). Фото — data URL 256×256, сжимается в браузере, отдаётся отдельно (`/schedule/photos`).
+
+```bash
+cd workers/feedback
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0008_schedule.sql
+npx wrangler deploy
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| GET | `/schedule/state` | менеджеры (полный доступ — все, иначе своя карточка), права, история |
+| GET | `/schedule/photos?ids=` | фото карточек |
+| POST | `/schedule/managers` | новая карточка |
+| PATCH | `/schedule/managers/:id` | правка карточки |
+| PUT | `/schedule/managers/:id/photo` | фото `{data, shape}`; `data: null` — убрать |
+| POST | `/schedule/managers/:id/delete` | удалить карточку без смен |
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`
