@@ -802,6 +802,17 @@ async def diag_sync_start() -> dict[str, Any]:
         raise HTTPException(400, str(exc)) from exc
 
 
+@app.post("/api/monitor/gincore-authors/push")
+async def monitor_push_gincore_authors() -> dict[str, Any]:
+    """Монитор СЦ: авторы лент Gincore из кэша «Качества» → облако (выбор имени в карточке менеджера)."""
+    from modules.monitor.authors import push_gincore_authors
+
+    try:
+        return await push_gincore_authors(db, _feedback_client())
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+
+
 @app.get("/api/logistics/stats")
 async def logistics_stats() -> dict[str, Any]:
     if not logistics_service:

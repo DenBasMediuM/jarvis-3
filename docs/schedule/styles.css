@@ -434,3 +434,8 @@ body.sc-is-dragging * { cursor: grabbing !important; }
 }
 .sc-fallback .sc-ava { box-shadow: none; }
 .sc-today-person.is-default { opacity: 0.75; }
+
+/* монитор СЦ в карточке менеджера (только администратор) */
+.sc-monitor { border: 1px dashed rgba(28, 36, 48, 0.25); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
+.sc-monitor[hidden] { display: none; }
+.sc-monitor legend .sc-muted { font-weight: 400; }
