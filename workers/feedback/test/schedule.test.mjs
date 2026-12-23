@@ -19,6 +19,8 @@ import {
   normalizeShift,
   effectiveHours,
   describeShift,
+  fallbackEntries,
+  isWorkday,
 } from "../src/schedule_lib.js";
 import { handleSchedule } from "../src/schedule.js";
 
@@ -330,6 +332,12 @@ test("расписание за период и история", async () => {
   assert.equal(none.entries.length, 0);
   await call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/approve");
   const appr = await call(env, "admin", "GET", "/schedule/shifts?from=2026-12-21&to=2027-01-03");
+  // дежурный по умолчанию на Левитане: утверждённая неделя, пн–сб (часы Левитана не заданы)
+  assert.deepEqual(
+    appr.entries.filter((e) => e.default).map((e) => [e.date, e.branch_id, e.manager_name, e.role, e.manager_id]),
+    ["21", "22", "23", "24", "25", "26"].map((d) => [`2026-12-${d}`, "levitan", "Юра", "мастер", null]),
+  );
+  appr.entries = appr.entries.filter((e) => !e.default);
   assert.deepEqual(
     appr.entries.map((e) => [e.date, e.branch_name, e.manager_name, e.start, e.end, e.custom_time, e.week_status]),
     [
@@ -340,8 +348,10 @@ test("расписание за период и история", async () => {
   assert.equal(appr.entries[0].login, "vikid1");
   assert.equal(appr.entries[0].weekday, "Пн");
   const all = await call(env, "admin", "GET", "/schedule/shifts?from=2026-12-21&to=2027-01-03&include_draft=1");
-  assert.equal(all.entries.length, 3);
-  assert.equal(all.entries[2].week_status, "draft");
+  const real = all.entries.filter((e) => !e.default);
+  assert.equal(real.length, 3);
+  assert.equal(real[2].week_status, "draft");
+  assert.equal(all.entries.filter((e) => e.default).length, 12);
   // менеджер — только свои; без карточки — пусто
   const mine = await call(env, "vikid1", "GET", "/schedule/shifts?from=2026-12-21&to=2026-12-31&include_draft=1");
   assert.deepEqual(mine.entries.map((e) => e.manager_name), ["Вика", "Вика"]);
@@ -366,9 +376,32 @@ test("Jarvis (ADMIN_KEY): расписание за период без вход
   await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-22", branch_id: "levitan", manager_id: st.managers[3].id });
   await assert.rejects(call(env, "zlatal", "GET", "/admin/schedule/shifts?from=2026-12-21"), (e) => e.status === 401);
   const r = await call(env, "JARVIS", "GET", "/admin/schedule/shifts?from=2026-12-21&to=2026-12-27&include_draft=1");
-  assert.equal(r.entries.length, 1);
-  assert.equal(r.entries[0].manager_name, "Инна");
-  assert.equal(r.entries[0].login, "balta");
+  // Инна во вторник на Левитане — в этот день Юры нет, в остальные рабочие дни (пн, ср–сб) — Юра
+  const real = r.entries.filter((e) => !e.default);
+  assert.equal(real.length, 1);
+  assert.equal(real[0].manager_name, "Инна");
+  assert.equal(real[0].login, "balta");
+  assert.deepEqual(r.entries.filter((e) => e.default).map((e) => e.date), ["2026-12-21", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"]);
   assert.equal((await call(env, "JARVIS", "GET", "/admin/schedule/shifts?from=2026-12-21&to=2026-12-27")).entries.length, 0);
   assert.equal(await call(env, "JARVIS", "GET", "/admin/tech/snapshot"), undefined);
+});
+
+test("дежурный по умолчанию: настройки, рабочие дни по часам", async () => {
+  const st = normalizeSettings({
+    branches: [
+      { id: "levitan", name: "Левитан", hours: { 1: ["10:00", "19:00"], 3: ["10:00", "19:00"] }, fallback: { name: " Юра ", role: "мастер" } },
+      { id: "karetny", name: "Каретный", fallback: { name: "", role: "x" } },
+    ],
+  });
+  assert.deepEqual(st.branches[0].fallback, { name: "Юра", role: "мастер" });
+  assert.equal(st.branches[1].fallback, null);
+  const e = fallbackEntries([{ date: "2026-12-23", branch_id: "levitan" }], { settings: st, from: "2026-12-21", to: "2026-12-27" });
+  // часы только пн и ср; в среду стоит менеджер → Юра только в понедельник, с часами филиала
+  assert.deepEqual(e.map((x) => [x.date, x.start, x.end, x.default]), [["2026-12-21", "10:00", "19:00", true]]);
+  assert.equal(isWorkday({ hours: {} }, "2026-12-27"), false);
+  assert.equal(isWorkday({ hours: {} }, "2026-12-26"), true);
+  // менеджер (своё расписание) дежурных не получает
+  const env = { DB: fakeD1() };
+  const v = await call(env, "vikid1", "GET", "/schedule/shifts?from=2026-12-21&to=2026-12-27&include_draft=1");
+  assert.equal(v.entries.length, 0);
 });

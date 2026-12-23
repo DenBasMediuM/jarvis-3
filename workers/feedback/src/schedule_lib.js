@@ -123,12 +123,15 @@ export const REMOTE_ID = "remote";
 export const REMOTE_NAME = "Удалённо / задачи без филиала";
 export const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
-/** Филиалы по умолчанию. hours: 1 (пн) … 7 (вс) → [с, до] или null — выходной / не задано. */
+/**
+ * Филиалы по умолчанию. hours: 1 (пн) … 7 (вс) → [с, до] или null — выходной / не задано.
+ * fallback — кто на точке по умолчанию, если менеджер не поставлен (не менеджер, в справочник не входит).
+ */
 export const DEFAULT_SETTINGS = {
   branches: [
-    { id: "karetny", name: "Каретный", hours: {} },
-    { id: "segedska", name: "Сегедская", hours: {} },
-    { id: "levitan", name: "Левитан (Таирова)", hours: {} },
+    { id: "karetny", name: "Каретный", hours: {}, fallback: null },
+    { id: "segedska", name: "Сегедская", hours: {}, fallback: null },
+    { id: "levitan", name: "Левитан (Таирова)", hours: {}, fallback: { name: "Юра", role: "мастер" } },
   ],
 };
 
@@ -199,9 +202,18 @@ export function normalizeSettings(body) {
       const [s, e] = normalizeRange(h[0], h[1]);
       if (s) hours[d] = [s, e];
     }
-    return { id, name, hours };
+    const fbName = str(b?.fallback?.name, 60);
+    const fallback = fbName ? { name: fbName, role: str(b?.fallback?.role, 40) || null } : null;
+    return { id, name, hours, fallback };
   });
   return { branches };
+}
+
+/** Рабочий ли день у филиала: по часам из настроек; если часы не заданы вовсе — пн–сб. */
+export function isWorkday(branch, day) {
+  const hours = branch?.hours || {};
+  if (!Object.keys(hours).length) return isoWeekday(day) <= 6;
+  return !!hours[isoWeekday(day)];
 }
 
 /** Филиалы из meta + строка «Удалённо» в конце (для сетки). */
@@ -266,10 +278,48 @@ export function normalizeRangeDays(from, to) {
 }
 
 /**
+ * Дежурные по умолчанию (например, мастер на Левитане): рабочий день филиала, в который туда
+ * не поставлен ни один менеджер. Нужен период from..to; shifts — все смены периода.
+ */
+export function fallbackEntries(shifts, { settings, weeks = {}, from, to } = {}) {
+  if (!from || !to) return [];
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    for (const b of settings?.branches || []) {
+      if (!b.fallback?.name || !isWorkday(b, d)) continue;
+      if ((shifts || []).some((sh) => sh.date === d && sh.branch_id === b.id)) continue;
+      const h = b.hours?.[isoWeekday(d)];
+      const wk = mondayOf(d);
+      out.push({
+        date: d,
+        weekday: WEEKDAYS[isoWeekday(d) - 1],
+        branch_id: b.id,
+        branch_name: b.name,
+        remote: false,
+        manager_id: null,
+        manager_name: b.fallback.name,
+        login: null,
+        color: null,
+        start: h ? h[0] : null,
+        end: h ? h[1] : null,
+        custom_time: false,
+        week_start: wk,
+        week_status: weeks[wk] || "draft",
+        shift_id: null,
+        default: true,
+        role: b.fallback.role || null,
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * Смены → понятные записи «кто, когда, где, во сколько» (формат getSchedule).
+ * from/to — период запроса: тогда добавляются и дежурные по умолчанию (default: true).
  * weeks: { 'ГГГГ-ММ-ДД' (понедельник): 'draft' | 'approved' }.
  */
-export function scheduleEntries(shifts, { managers, settings, weeks = {} } = {}) {
+export function scheduleEntries(shifts, { managers, settings, weeks = {}, from = null, to = null } = {}) {
   const rows = rowsFor(settings);
   const byId = new Map((managers || []).map((m) => [Number(m.id), m]));
   return (shifts || [])
@@ -294,7 +344,10 @@ export function scheduleEntries(shifts, { managers, settings, weeks = {} } = {})
         week_start: wk,
         week_status: weeks[wk] || "draft",
         shift_id: sh.id,
+        default: false,
+        role: "менеджер",
       };
     })
+    .concat(fallbackEntries(shifts, { settings, weeks, from, to }))
     .sort((x, y) => x.date.localeCompare(y.date) || rows.findIndex((r) => r.id === x.branch_id) - rows.findIndex((r) => r.id === y.branch_id) || String(x.start || "").localeCompare(String(y.start || "")));
 }

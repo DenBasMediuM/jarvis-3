@@ -475,6 +475,21 @@ function hoursOf(rowId, date) {
 function rowHasHours(row) {
   return !!row && Object.keys(row.hours || {}).length > 0;
 }
+/** Рабочий день филиала: по часам из настроек; если часы не заданы — пн–сб (как в Worker). */
+function isWorkday(row, date) {
+  if (!row || row.remote) return false;
+  return rowHasHours(row) ? !!hoursOf(row.id, date) : isoWeekday(date) <= 6;
+}
+/** Дежурный по умолчанию (например, мастер), если в рабочий день на точку не поставлен менеджер. */
+function fallbackFor(row, date) {
+  return row?.fallback?.name && isWorkday(row, date) && !cellShifts(date, row.id).length ? row.fallback : null;
+}
+function fallbackChip(fb) {
+  return `<div class="sc-fallback" title="По умолчанию, если менеджер не поставлен">
+    <span class="sc-ava sc-ava-initials is-circle" style="width:26px;height:26px;font-size:10px;--ava-color:#9aa3ae">${esc(initials(fb.name))}</span>
+    <span class="sc-shift-text"><b>${esc(fb.name)}</b><span>${esc(fb.role || "по умолчанию")}</span></span>
+  </div>`;
+}
 function shiftTime(sh) {
   if (sh.start_time && sh.end_time) return { text: `${sh.start_time}–${sh.end_time}`, custom: true };
   const h = hoursOf(sh.branch_id, sh.date);
@@ -550,7 +565,7 @@ function computeChecks() {
     if (!configured) out.assumed.push(b.name);
     for (const d of dates) {
       const workday = configured ? !!hoursOf(b.id, d) : isoWeekday(d) <= 6;
-      if (!workday || cellShifts(d, b.id).length) continue;
+      if (!workday || cellShifts(d, b.id).length || b.fallback?.name) continue; // на точке дежурный по умолчанию
       out.items.push({ kind: "empty", text: `${b.name}: ${weekdayLabel(d)} ${ddmm(d)} — нет ни одного менеджера`, date: d, branch: b.id });
       mark(d, b.id, "Рабочий день, но нет ни одного менеджера");
     }
@@ -639,14 +654,16 @@ function renderWeek() {
     .join("")}`;
   const body = STATE.rows
     .map((row) => {
-      const hint = row.remote ? "" : rowHasHours(row) ? "" : '<span class="sc-muted">часы не заданы</span>';
+      const hint =
+        (row.remote || rowHasHours(row) ? "" : '<span class="sc-muted">часы не заданы</span>') +
+        (row.fallback?.name ? `<span class="sc-muted">по умолчанию: ${esc(row.fallback.name)}${row.fallback.role ? ` (${esc(row.fallback.role)})` : ""}</span>` : "");
       return `<div class="sc-rh${row.remote ? " is-remote" : ""}"><b>${esc(row.name)}</b>${hint}</div>${dates
         .map((d) => {
           const closed = !row.remote && rowHasHours(row) && !hoursOf(row.id, d);
           const warns = checks.cells.get(`${d}|${row.id}`);
           return `<div class="sc-cell${d === today ? " is-today" : ""}${closed ? " is-closed" : ""}${row.remote ? " is-remote" : ""}${warns ? " is-warn" : ""}" data-cell data-date="${d}" data-branch="${esc(row.id)}">
             ${warns ? `<span class="sc-cell-warn" title="${esc(warns.join("; "))}">⚠</span>` : ""}
-            ${cellShifts(d, row.id).map((x) => shiftChip(x, checks)).join("")}${closed ? '<span class="sc-closed">выходной</span>' : ""}
+            ${cellShifts(d, row.id).map((x) => shiftChip(x, checks)).join("")}${fallbackFor(row, d) ? fallbackChip(row.fallback) : ""}${closed ? '<span class="sc-closed">выходной</span>' : ""}
           </div>`;
         })
         .join("")}`;
@@ -1022,6 +1039,10 @@ function renderSettings() {
           })
           .join("")}</div>
         <button type="button" class="sc-btn sc-btn-muted" data-copy-mon>Как в понедельник на все рабочие дни</button>
+        <div class="sc-time-row">
+          <label>По умолчанию на точке <input type="text" class="sc-input" data-fb-name value="${esc(b.fallback?.name || "")}" maxlength="60" placeholder="Имя (если менеджер не поставлен)" /></label>
+          <label>Кто это <input type="text" class="sc-input" data-fb-role value="${esc(b.fallback?.role || "")}" maxlength="40" placeholder="например, мастер" /></label>
+        </div>
       </fieldset>`,
       )
       .join("") +
@@ -1062,7 +1083,12 @@ function bindSettings() {
       $$("[data-day]", fs).forEach((row) => {
         if ($("[data-on]", row).checked) hours[row.dataset.day] = [$("[data-s]", row).value, $("[data-e]", row).value];
       });
-      return { id: fs.dataset.bid, name: $("[data-bname]", fs).value, hours };
+      return {
+        id: fs.dataset.bid,
+        name: $("[data-bname]", fs).value,
+        hours,
+        fallback: { name: $("[data-fb-name]", fs).value, role: $("[data-fb-role]", fs).value },
+      };
     });
     const err = $("#sc-settings-err");
     err.hidden = true;
@@ -1097,8 +1123,9 @@ async function loadToday() {
     return;
   }
   const st = $("#sc-today-status");
-  const draft = entries.some((e) => e.week_status !== "approved");
-  st.hidden = !entries.length;
+  const real = entries.filter((e) => !e.default); // дежурный по умолчанию не влияет на статус недели
+  const draft = real.some((e) => e.week_status !== "approved");
+  st.hidden = !real.length;
   st.textContent = draft ? "Черновик — неделя ещё не утверждена" : "Утверждено";
   st.className = `sc-status ${draft ? "is-draft" : "is-approved"}`;
   if (!RIGHTS.lead) {
@@ -1121,11 +1148,12 @@ async function loadToday() {
     .join("");
 }
 function todayPerson(e, withPlace = false) {
-  const m = managerById(e.manager_id) || { id: e.manager_id, name: e.manager_name || "?", color: e.color || "#5d6b7c" };
+  const m = (e.manager_id && managerById(e.manager_id)) || { id: e.manager_id, name: e.manager_name || "?", color: e.color || "#9aa3ae" };
   const time = e.start ? `${e.start}–${e.end}` : "";
-  return `<div class="sc-today-person" style="--ava-color:${esc(m.color)}">
+  return `<div class="sc-today-person${e.default ? " is-default" : ""}" style="--ava-color:${esc(m.color)}">
     ${avatarHtml(m, 92)}
     <b>${esc(m.name)}</b>
+    ${e.default ? `<span class="sc-muted">${esc(e.role || "")}${e.role ? " · " : ""}по умолчанию</span>` : ""}
     ${withPlace ? `<span>${esc(e.branch_name)}</span>` : ""}
     ${time ? `<span class="${e.custom_time ? "is-custom" : "sc-muted"}">${esc(time)}</span>` : ""}
   </div>`;

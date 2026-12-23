@@ -136,7 +136,8 @@ export async function readEntries(env, { from, to, includeDraft = false, login =
     .bind(mondayOf(from), to)
     .all();
   const weeks = Object.fromEntries((w.results || []).map((x) => [x.week_start, x.status]));
-  let entries = scheduleEntries(r.results || [], { managers, settings: await readSettings(env), weeks });
+  // дежурные по умолчанию — только для полного доступа (менеджер получает только свои смены)
+  let entries = scheduleEntries(r.results || [], { managers, settings: await readSettings(env), weeks, ...(mine ? {} : { from, to }) });
   if (!includeDraft) entries = entries.filter((e) => e.week_status === "approved");
   return { from, to, include_draft: includeDraft, entries };
 }

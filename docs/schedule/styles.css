@@ -418,3 +418,19 @@ body.sc-is-dragging * { cursor: grabbing !important; }
   .sc-hwhat { grid-column: 1 / -1; }
 }
 #sc-h-more { margin-top: 10px; }
+
+/* дежурный по умолчанию (например, мастер на Левитане) */
+.sc-fallback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  border: 1px dashed rgba(28, 36, 48, 0.25);
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--muted);
+  font-size: 0.85rem;
+  user-select: none;
+}
+.sc-fallback .sc-ava { box-shadow: none; }
+.sc-today-person.is-default { opacity: 0.75; }
