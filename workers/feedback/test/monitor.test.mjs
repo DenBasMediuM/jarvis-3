@@ -128,6 +128,7 @@ test("день по менеджерам: Gincore, Telegram, витрина, п�
   assert.equal(vika.summary.first_at, "2026-12-22T08:05:00.000Z");
   assert.equal(d.managers.some((m) => m.id === 102), false, "подменная без смены скрыта");
   assert.equal(d.hidden_off_shift, 1);
+  assert.match(d.synced_at, /^\d{4}-\d{2}-\d{2}T/, "время последней сборки Gincore");
   assert.equal(d.managers.find((m) => m.id === 103).summary.total, 0);
   assert.deepEqual(d.unlinked.gincore, [{ name: "Хаустов Сергей", events: 1 }]);
   assert.deepEqual(d.unlinked.telegram, [{ user_id: 333, name: "Кто-то", events: 1 }]);

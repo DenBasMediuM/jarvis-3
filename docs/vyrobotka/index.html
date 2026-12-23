@@ -9,9 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
   <link rel="stylesheet" href="./styles.css?v=20261217-logistics1" />
-  <script src="../shared/auth.js?v=20261223-schedule4"></script>
+  <script src="../shared/auth.js?v=20261223-monitor1"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script src="./app.js?v=20261223-schedule1" defer></script>
+  <script src="./app.js?v=20261223-monitor1" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -39,6 +39,8 @@
         active = "processes.tech";
       } else if (want === "schedule" && auth.hasAccess(s.access, "processes.schedule")) {
         active = "processes.schedule";
+      } else if (want === "monitor" && auth.hasAccess(s.access, "processes.monitor")) {
+        active = "processes.monitor";
       } else if (auth.hasAccess(s.access, "processes.upsell")) active = "processes.upsell";
       else if (auth.hasAccess(s.access, "processes.debt")) active = "processes.debt";
       else if (auth.hasAccess(s.access, "processes.branch_kpi")) active = "processes.branch_kpi";
@@ -70,6 +72,10 @@
       }
       if (want === "schedule" && auth.hasAccess(s.access, "processes.schedule")) {
         location.href = "../schedule/";
+        return;
+      }
+      if (want === "monitor" && auth.hasAccess(s.access, "processes.monitor")) {
+        location.href = "../monitor/";
         return;
       }
       if (
@@ -120,6 +126,7 @@
       <button type="button" class="mod-tab" data-tab="diag">Платная диагностика</button>
       <button type="button" class="mod-tab" data-tab="tech">Техотдел</button>
       <button type="button" class="mod-tab" data-tab="schedule">Расписание менеджеров</button>
+      <button type="button" class="mod-tab" data-tab="monitor">Монитор СЦ</button>
     </nav>
 
     <main>
