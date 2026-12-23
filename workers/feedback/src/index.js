@@ -1,9 +1,9 @@
 /**
  * jarvis-feedback — модуль «Улучшения»: заявки пользователей витрины → ИИ → дорожная карта в Jarvis.
  * Также разделы «Аутсорс мастера» (src/outsource.js), «Постоянные клиенты» (src/clients.js),
- * «Расписание менеджеров» (src/schedule.js).
+ * «Расписание менеджеров» (src/schedule.js), бот Telegram монитора СЦ (src/telegram.js).
  * Bindings: DB (D1). Vars: USERS_URL, ALLOWED_ORIGINS, OPENAI_MODEL, MAX_ROUNDS.
- * Secrets: OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY.
+ * Secrets: OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY, TG_WEBHOOK_SECRET.
  */
 import {
   LIMITS,
@@ -22,6 +22,7 @@ import { handleClients } from "./clients.js";
 import { handleDiag } from "./diag.js";
 import { handleTech } from "./tech.js";
 import { handleSchedule } from "./schedule.js";
+import { handleTelegram } from "./telegram.js";
 import { handleOutsource } from "./outsource.js";
 
 class HttpError extends Error {
@@ -453,6 +454,10 @@ async function handle(request, env) {
   // ---------- Расписание менеджеров ----------
   const schedule = await handleSchedule({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
   if (schedule !== undefined) return schedule;
+
+  // ---------- Монитор СЦ: бот Telegram ----------
+  const tg = await handleTelegram({ request, env, path, method, requireAdmin, HttpError });
+  if (tg !== undefined) return tg;
 
   // ---------- админ (Jarvis) ----------
   if (path.startsWith("/admin/")) {

@@ -127,6 +127,29 @@ npx wrangler deploy
 
 К любому запросу можно добавить `?week=ГГГГ-ММ-ДД` — ответ вернёт эту неделю (смены, статус).
 
+## Монитор СЦ: бот Telegram (`src/telegram.js`)
+
+Бот в рабочих чатах (режим приватности выключен в @BotFather) присылает сообщения на вебхук. Храним только
+метаданные: чат, автор (Telegram id, имя, @username), время до секунды, тип (текст, фото, голосовое…), длину
+текста, ответ/пересылку, правки. **Текст сообщений не храним.** Личные сообщения боту и каналы игнорируются.
+Таблицы `tg_chats`, `tg_users`, `tg_messages`. Токен бота Worker'у не нужен — только секрет вебхука.
+
+```bash
+cd workers/feedback
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0009_telegram.sql
+openssl rand -hex 32 | npx wrangler secret put TG_WEBHOOK_SECRET   # тот же секрет — в setWebhook
+npx wrangler deploy
+# подключить бота (токен — из .env Jarvis, JARVIS_TELEGRAM_BOT_TOKEN_2):
+curl -s "https://api.telegram.org/bot$TOKEN/setWebhook" \
+  -d url=https://jarvis-feedback.isaev-denis-igorevih.workers.dev/tg/webhook \
+  -d secret_token=$SECRET -d 'allowed_updates=["message","edited_message","my_chat_member"]'
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| POST | `/tg/webhook` | обновления Telegram; заголовок `X-Telegram-Bot-Api-Secret-Token` = `TG_WEBHOOK_SECRET` |
+| GET | `/admin/tg/summary?days=7` | для Jarvis (`ADMIN_KEY`): чаты и авторы с числом сообщений за N дней (≤ 90) |
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`
