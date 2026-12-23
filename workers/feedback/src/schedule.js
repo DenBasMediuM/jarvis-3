@@ -13,6 +13,9 @@
  *   PATCH /schedule/shifts/:id              — перенести (date, branch_id) или сменить время (start_time, end_time)
  *   POST  /schedule/shifts/:id/delete       — убрать из ячейки
  *   PUT   /schedule/settings                — филиалы и часы работы по дням недели
+ *   POST  /schedule/weeks/:week/copy        — скопировать прошлую неделю {mode: replace | add}; без mode и с непустой неделей — 409
+ *   POST  /schedule/weeks/:week/approve     — «Утверждено»
+ *   POST  /schedule/weeks/:week/draft       — вернуть в «Черновик»
  * Каждое изменение пишется в sched_log (кто, когда, было → стало).
  */
 import {
@@ -27,6 +30,7 @@ import {
   normalizePhoto,
   scheduleRights,
   DEFAULT_SETTINGS,
+  addDays,
     WEEKDAYS,
   describeShift,
   isoDay,
@@ -389,6 +393,97 @@ export async function handleSchedule(ctx) {
       text: describeShift(before, c),
     });
     return ok();
+  }
+
+  // ---------- недели: копирование и статус ----------
+  if (method === "POST" && (m = path.match(/^\/schedule\/weeks\/(\d{4}-\d{2}-\d{2})\/(copy|approve|draft)$/))) {
+    needLead();
+    const weekStart = mondayOf(wrapInput(HttpError, () => isoDay(m[1])));
+    const action = m[2];
+    const w = await ensureWeek(env, weekStart);
+    const at = nowIso();
+
+    if (action === "approve" || action === "draft") {
+      const status = action === "approve" ? "approved" : "draft";
+      if (w.status === status) return ok();
+      await env.DB.prepare("UPDATE sched_weeks SET status = ?, approved_by = ?, approved_at = ?, updated_at = ? WHERE week_start = ?")
+        .bind(status, status === "approved" ? login : null, status === "approved" ? at : null, at, weekStart)
+        .run();
+      await logAction(env, {
+        login,
+        action: status === "approved" ? "week_approve" : "week_draft",
+        week_start: weekStart,
+        after_approval: w.status === "approved",
+        before: { status: w.status },
+        after: { status },
+        text: status === "approved" ? "Неделя утверждена" : "Неделя возвращена в черновик",
+      });
+      return ok();
+    }
+
+    // copy: смены прошлой недели → эта неделя (тот же день недели), карточки «Не работает» пропускаем
+    const body = await readJson(request).catch(() => ({}));
+    const mode = body?.mode === "replace" || body?.mode === "add" ? body.mode : null;
+    const prevStart = addDays(weekStart, -7);
+    const prevDates = weekDates(prevStart);
+    const thisDates = weekDates(weekStart);
+    const src =
+      (
+        await env.DB.prepare("SELECT * FROM sched_shifts WHERE deleted_at IS NULL AND date >= ? AND date <= ? ORDER BY date, branch_id, id")
+          .bind(prevDates[0], prevDates[6])
+          .all()
+      ).results || [];
+    if (!src.length) throw new HttpError(409, "prev_empty", "В прошлой неделе нет смен — копировать нечего");
+    const cur =
+      (
+        await env.DB.prepare("SELECT * FROM sched_shifts WHERE deleted_at IS NULL AND date >= ? AND date <= ?")
+          .bind(thisDates[0], thisDates[6])
+          .all()
+      ).results || [];
+    if (cur.length && !mode) {
+      throw new HttpError(409, "not_empty", `В этой неделе уже ${cur.length} смен — заменить их или добавить к ним?`);
+    }
+    const c = await shiftCtx();
+    const branchIds = new Set([...c.settings.branches.map((b) => b.id), "remote"]);
+    const active = new Map(c.managers.filter((x) => x.status !== "inactive").map((x) => [Number(x.id), x]));
+    let removed = 0;
+    if (cur.length && mode === "replace") {
+      await env.DB.prepare("UPDATE sched_shifts SET deleted_at = ?, updated_at = ? WHERE deleted_at IS NULL AND date >= ? AND date <= ?")
+        .bind(at, at, thisDates[0], thisDates[6])
+        .run();
+      removed = cur.length;
+    }
+    const keep = mode === "replace" ? [] : cur;
+    const has = new Set(keep.map((x) => `${x.date}|${x.branch_id}|${x.manager_id}`));
+    let added = 0;
+    let skipped = 0;
+    for (const sh of src) {
+      const date = thisDates[prevDates.indexOf(sh.date)];
+      const key = `${date}|${sh.branch_id}|${sh.manager_id}`;
+      if (!active.has(Number(sh.manager_id)) || !branchIds.has(sh.branch_id) || has.has(key)) {
+        skipped++;
+        continue;
+      }
+      has.add(key);
+      await env.DB.prepare(
+        `INSERT INTO sched_shifts (week_start, date, branch_id, manager_id, start_time, end_time, note, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(weekStart, date, sh.branch_id, sh.manager_id, sh.start_time, sh.end_time, sh.note, login, at, at)
+        .run();
+      added++;
+    }
+    const [py, pm, pd] = prevStart.split("-");
+    await logAction(env, {
+      login,
+      action: "week_copy",
+      week_start: weekStart,
+      after_approval: w.status === "approved",
+      before: removed ? { shifts: cur.map((x) => describeShift(x, c)) } : null,
+      after: { from: prevStart, mode: mode || "empty", added, removed, skipped },
+      text: `Скопирована неделя с ${pd}.${pm}.${py}: добавлено ${added}${removed ? `, заменено ${removed}` : ""}${skipped ? `, пропущено ${skipped}` : ""}`,
+    });
+    return ok({ copied: { added, removed, skipped } });
   }
 
   // ---------- настройки: филиалы и часы ----------

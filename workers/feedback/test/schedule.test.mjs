@@ -267,3 +267,47 @@ test("маршруты: смены — поставить, перенести, �
   );
   await assert.rejects(call(env, "zlatal", "GET", "/schedule/state?week=2026-13-01"), (e) => e.code === "bad_date");
 });
+
+test("маршруты: копирование прошлой недели и статус недели", async () => {
+  const env = { DB: fakeD1() };
+  const st = await call(env, "zlatal", "GET", "/schedule/state?week=2026-12-14");
+  const [alya, vika, margo] = st.managers;
+  await assert.rejects(call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/copy"), (e) => e.code === "prev_empty");
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-14", branch_id: "karetny", manager_id: alya.id });
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-15", branch_id: "remote", manager_id: alya.id, start_time: "10:00", end_time: "14:00" });
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-20", branch_id: "segedska", manager_id: vika.id });
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-16", branch_id: "levitan", manager_id: margo.id });
+  // Марго больше не работает — её смену не копируем
+  await call(env, "zlatal", "PATCH", `/schedule/managers/${margo.id}`, { status: "inactive" });
+
+  const c1 = await call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/copy?week=2026-12-21", {});
+  assert.deepEqual(c1.copied, { added: 3, removed: 0, skipped: 1 });
+  assert.deepEqual(
+    c1.shifts.map((x) => [x.date, x.branch_id, x.start_time]),
+    [["2026-12-21", "karetny", null], ["2026-12-22", "remote", "10:00"], ["2026-12-27", "segedska", null]],
+  );
+  // неделя не пустая: без mode — вопрос, add — без дублей, replace — заново
+  await assert.rejects(call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/copy", {}), (e) => e.code === "not_empty");
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-23", branch_id: "levitan", manager_id: vika.id });
+  const c2 = await call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/copy?week=2026-12-21", { mode: "add" });
+  assert.deepEqual(c2.copied, { added: 0, removed: 0, skipped: 4 });
+  assert.equal(c2.shifts.length, 4);
+  const c3 = await call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/copy?week=2026-12-21", { mode: "replace" });
+  assert.deepEqual(c3.copied, { added: 3, removed: 4, skipped: 1 });
+  assert.equal(c3.shifts.length, 3);
+
+  // утверждение: статус, кто, правки после — с пометкой в истории
+  await assert.rejects(call(env, "vikid1", "POST", "/schedule/weeks/2026-12-21/approve"), (e) => e.status === 403);
+  const ap = await call(env, "admin", "POST", "/schedule/weeks/2026-12-21/approve?week=2026-12-21");
+  assert.equal(ap.week.status, "approved");
+  assert.equal(ap.week.approved_by, "admin");
+  await call(env, "zlatal", "POST", `/schedule/shifts/${c3.shifts[0].id}/delete`);
+  const log = (await call(env, "zlatal", "GET", "/schedule/state")).log;
+  assert.equal(log[0].action, "shift_remove");
+  assert.equal(log[0].after_approval, 1);
+  assert.equal(log[1].action, "week_approve");
+  assert.match(log.find((l) => l.action === "week_copy").text, /^Скопирована неделя с 14\.12\.2026: добавлено 3, заменено 4, пропущено 1$/);
+  const dr = await call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/draft?week=2026-12-21");
+  assert.equal(dr.week.status, "draft");
+  assert.equal(dr.week.approved_by, null);
+});

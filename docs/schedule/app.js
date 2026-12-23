@@ -450,6 +450,7 @@ function bindCrop() {
 // ---------- недельная сетка ----------
 let selectedMid = null; // выбранная карточка (режим «нажать карточку → нажать ячейку»)
 let openShiftId = null;
+let LAST_CHECKS = null;
 let pending = 0; // запросов в полёте
 let tmpSeq = 0;
 
@@ -474,23 +475,132 @@ function cellShifts(date, rowId) {
   return STATE.shifts.filter((s) => s.date === date && s.branch_id === rowId);
 }
 
-function shiftChip(sh) {
+function shiftChip(sh, checks) {
   const m = managerById(sh.manager_id) || { id: sh.manager_id, name: "?", color: "#5d6b7c" };
   const t = shiftTime(sh);
-  return `<div class="sc-shift${String(sh.id).startsWith("tmp") ? " is-pending" : ""}" data-sid="${esc(sh.id)}" ${RIGHTS.lead ? 'data-drag="move"' : ""} style="--ava-color:${esc(m.color)}">
+  const conflict = checks?.shifts.has(String(sh.id));
+  return `<div class="sc-shift${String(sh.id).startsWith("tmp") ? " is-pending" : ""}${conflict ? " is-conflict" : ""}" data-sid="${esc(sh.id)}" ${RIGHTS.lead ? 'data-drag="move"' : ""} style="--ava-color:${esc(m.color)}">
     ${avatarHtml(m, 26)}
     <span class="sc-shift-text"><b>${esc(m.name)}</b>${t.text ? `<span class="${t.custom ? "is-custom" : ""}">${esc(t.text)}</span>` : ""}</span>
   </div>`;
 }
 
+// ---------- проверки (предупреждения, не запрет) ----------
+const HM = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
+/** Интервал смены в минутах; null — время неизвестно и это «удалённо» (не проверяем). */
+function shiftInterval(sh) {
+  if (sh.start_time && sh.end_time) return { a: HM(sh.start_time), b: HM(sh.end_time), known: true };
+  const row = rowById(sh.branch_id);
+  if (row?.remote) return null;
+  const h = hoursOf(sh.branch_id, sh.date);
+  return h ? { a: HM(h.start), b: HM(h.end), known: true } : { a: 0, b: 24 * 60, known: false };
+}
+function computeChecks() {
+  const out = { items: [], cells: new Map(), shifts: new Set(), managers: new Set(), assumed: [] };
+  if (!STATE?.week) return out;
+  const dates = STATE.week.dates;
+  const mark = (date, branch, text) => {
+    const k = `${date}|${branch}`;
+    if (!out.cells.has(k)) out.cells.set(k, []);
+    out.cells.get(k).push(text);
+  };
+  // 1. один человек в один день в двух местах с пересекающимся временем
+  for (const d of dates) {
+    const byMgr = new Map();
+    STATE.shifts.filter((x) => x.date === d).forEach((x) => {
+      if (!byMgr.has(x.manager_id)) byMgr.set(x.manager_id, []);
+      byMgr.get(x.manager_id).push(x);
+    });
+    for (const [mid, list] of byMgr) {
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const x = list[i];
+          const y = list[j];
+          const ix = shiftInterval(x);
+          const iy = shiftInterval(y);
+          if (!ix || !iy || !(ix.a < iy.b && iy.a < ix.b)) continue;
+          const name = managerById(mid)?.name || "?";
+          const tx = shiftTime(x).text || "весь день";
+          const ty = shiftTime(y).text || "весь день";
+          const text = `${name}: ${weekdayLabel(d)} ${ddmm(d)} — ${rowById(x.branch_id)?.name} (${tx}) и ${rowById(y.branch_id)?.name} (${ty})`;
+          out.items.push({ kind: "overlap", text, date: d, branch: x.branch_id });
+          mark(d, x.branch_id, `${name} в это время стоит и в другом месте`);
+          mark(d, y.branch_id, `${name} в это время стоит и в другом месте`);
+          out.shifts.add(String(x.id));
+          out.shifts.add(String(y.id));
+        }
+      }
+    }
+  }
+  // 2. рабочий день филиала без менеджера
+  for (const b of STATE.settings.branches) {
+    const configured = rowHasHours(b);
+    if (!configured) out.assumed.push(b.name);
+    for (const d of dates) {
+      const workday = configured ? !!hoursOf(b.id, d) : isoWeekday(d) <= 6;
+      if (!workday || cellShifts(d, b.id).length) continue;
+      out.items.push({ kind: "empty", text: `${b.name}: ${weekdayLabel(d)} ${ddmm(d)} — нет ни одного менеджера`, date: d, branch: b.id });
+      mark(d, b.id, "Рабочий день, но нет ни одного менеджера");
+    }
+  }
+  // 3. у менеджера в неделе нет ни одного выходного
+  const days = new Map();
+  STATE.shifts.forEach((x) => {
+    if (!days.has(x.manager_id)) days.set(x.manager_id, new Set());
+    days.get(x.manager_id).add(x.date);
+  });
+  for (const [mid, set] of days) {
+    if (set.size < 7) continue;
+    out.items.push({ kind: "nodayoff", text: `${managerById(mid)?.name || "?"}: нет ни одного выходного на неделе`, mid });
+    out.managers.add(Number(mid));
+  }
+  return out;
+}
+const CHECK_ICONS = { overlap: "⇄", empty: "∅", nodayoff: "7/7" };
+function renderChecks(checks) {
+  const box = $("#sc-warn");
+  if (!RIGHTS.lead) {
+    box.hidden = true;
+    return;
+  }
+  const n = checks.items.length;
+  box.hidden = false;
+  box.classList.toggle("is-ok", n === 0);
+  if (!n) {
+    box.innerHTML = '<span class="sc-warn-head">✓ Предупреждений нет</span>';
+    return;
+  }
+  const word = n % 10 === 1 && n % 100 !== 11 ? "предупреждение" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "предупреждения" : "предупреждений";
+  box.innerHTML = `<details ${n <= 6 ? "open" : ""}><summary class="sc-warn-head">⚠ ${n} ${word}</summary>
+    <ul>${checks.items
+      .map(
+        (it) =>
+          `<li><button type="button" class="sc-warn-item" ${it.date ? `data-goto="${it.date}|${esc(it.branch)}"` : `data-goto-m="${it.mid}"`}><span class="sc-warn-ico is-${it.kind}">${CHECK_ICONS[it.kind]}</span>${esc(it.text)}</button></li>`,
+      )
+      .join("")}</ul>
+    ${checks.assumed.length ? `<p class="sc-muted">Часы не заданы (${esc(checks.assumed.join(", "))}) — рабочими считаю пн–сб. Задайте часы во вкладке «Настройки».</p>` : ""}
+  </details>`;
+}
+
 function renderWeek() {
   if (!STATE.week) return;
+  const checks = RIGHTS.lead ? computeChecks() : { items: [], cells: new Map(), shifts: new Set(), managers: new Set(), assumed: [] };
+  LAST_CHECKS = checks;
   const dates = STATE.week.dates;
   const today = todayKey();
   $("#sc-week-label").textContent = weekLabel(dates[0]);
   const st = $("#sc-week-status");
   st.textContent = STATE.week.status === "approved" ? "Утверждено" : "Черновик";
   st.className = `sc-status ${STATE.week.status === "approved" ? "is-approved" : "is-draft"}`;
+  const approved = STATE.week.status === "approved";
+  $("#sc-approve").hidden = approved;
+  $("#sc-to-draft").hidden = !approved;
+  const ap = $("#sc-approved");
+  ap.hidden = !approved;
+  if (approved) {
+    ap.textContent = `Утверждено: ${STATE.week.approved_by || "—"}, ${fmtDateTime(STATE.week.approved_at)}.${RIGHTS.lead ? " Изменения можно вносить — каждое попадает в историю." : ""}`;
+  }
+  renderChecks(checks);
   $('[data-week="0"]').disabled = mondayKey(today) === dates[0];
 
   // панель карточек (полный доступ)
@@ -498,7 +608,7 @@ function renderWeek() {
     const count = {};
     STATE.shifts.forEach((s) => (count[s.manager_id] = (count[s.manager_id] || 0) + 1));
     const group = (st) => STATE.managers.filter((m) => m.status === st);
-    const chip = (m) => `<div class="sc-chip${Number(selectedMid) === Number(m.id) ? " is-selected" : ""}" data-mid="${m.id}" data-drag="new" style="--ava-color:${esc(m.color)}">
+    const chip = (m) => `<div class="sc-chip${Number(selectedMid) === Number(m.id) ? " is-selected" : ""}${checks.managers.has(Number(m.id)) ? " is-warn" : ""}" data-mid="${m.id}" data-drag="new" style="--ava-color:${esc(m.color)}">
         ${avatarHtml(m, 36)}<span class="sc-chip-name">${esc(m.name)}</span><span class="sc-chip-n" title="Смен на неделе">${count[m.id] || 0}</span>
       </div>`;
     const subs = group("substitute");
@@ -521,8 +631,10 @@ function renderWeek() {
       return `<div class="sc-rh${row.remote ? " is-remote" : ""}"><b>${esc(row.name)}</b>${hint}</div>${dates
         .map((d) => {
           const closed = !row.remote && rowHasHours(row) && !hoursOf(row.id, d);
-          return `<div class="sc-cell${d === today ? " is-today" : ""}${closed ? " is-closed" : ""}${row.remote ? " is-remote" : ""}" data-cell data-date="${d}" data-branch="${esc(row.id)}">
-            ${cellShifts(d, row.id).map(shiftChip).join("")}${closed ? '<span class="sc-closed">выходной</span>' : ""}
+          const warns = checks.cells.get(`${d}|${row.id}`);
+          return `<div class="sc-cell${d === today ? " is-today" : ""}${closed ? " is-closed" : ""}${row.remote ? " is-remote" : ""}${warns ? " is-warn" : ""}" data-cell data-date="${d}" data-branch="${esc(row.id)}">
+            ${warns ? `<span class="sc-cell-warn" title="${esc(warns.join("; "))}">⚠</span>` : ""}
+            ${cellShifts(d, row.id).map((x) => shiftChip(x, checks)).join("")}${closed ? '<span class="sc-closed">выходной</span>' : ""}
           </div>`;
         })
         .join("")}`;
@@ -676,7 +788,59 @@ function dragEnd(x, y, cancelled) {
   Object.assign(drag, { el: null, started: false, ghost: null, over: null, pid: null, timer: null });
 }
 
+async function copyWeek(mode) {
+  try {
+    const data = await api("POST", withWeek(`/schedule/weeks/${WEEK}/copy`), mode ? { mode } : {});
+    applyState(data);
+    renderAll();
+    const c = data.copied || {};
+    flash(`Скопировано смен: ${c.added || 0}${c.removed ? `, заменено: ${c.removed}` : ""}${c.skipped ? `, пропущено: ${c.skipped} (уже стоят или карточка «Не работает»)` : ""}`, true);
+  } catch (e) {
+    if (e.code === "not_empty") {
+      $("#sc-copy-text").textContent = `${e.message} «Заменить» — текущие смены уберутся и встанут смены прошлой недели. «Добавить» — к текущим добавятся недостающие.`;
+      $("#sc-copy-dlg").showModal();
+    } else showError(e);
+  }
+}
+
 function bindWeek() {
+  $("#sc-copy").addEventListener("click", () => copyWeek(null));
+  $("#sc-copy-dlg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-copy-mode]");
+    if (!b) return;
+    $("#sc-copy-dlg").close();
+    copyWeek(b.dataset.copyMode);
+  });
+  $("#sc-approve").addEventListener("click", async () => {
+    const n = LAST_CHECKS?.items.length || 0;
+    if (n && !window.confirm(`Есть предупреждения: ${n}. Всё равно утвердить неделю?`)) return;
+    try {
+      await mutate("POST", `/schedule/weeks/${WEEK}/approve`, {});
+      flash("Неделя утверждена", true);
+    } catch (e) {
+      showError(e);
+    }
+  });
+  $("#sc-to-draft").addEventListener("click", async () => {
+    if (!window.confirm("Вернуть неделю в черновик?")) return;
+    try {
+      await mutate("POST", `/schedule/weeks/${WEEK}/draft`, {});
+    } catch (e) {
+      showError(e);
+    }
+  });
+  $("#sc-warn").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-goto], [data-goto-m]");
+    if (!b) return;
+    const el = b.dataset.goto
+      ? $(`[data-cell][data-date="${b.dataset.goto.split("|")[0]}"][data-branch="${b.dataset.goto.split("|")[1]}"]`)
+      : $(`#sc-side-list [data-mid="${b.dataset.gotoM}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+    el.classList.remove("is-flash");
+    void el.offsetWidth;
+    el.classList.add("is-flash");
+  });
   $$("[data-week]").forEach((b) =>
     b.addEventListener("click", async () => {
       const d = Number(b.dataset.week);
