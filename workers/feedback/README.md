@@ -109,6 +109,12 @@ npx wrangler deploy
 | PATCH | `/schedule/managers/:id` | правка карточки |
 | PUT | `/schedule/managers/:id/photo` | фото `{data, shape}`; `data: null` — убрать |
 | POST | `/schedule/managers/:id/delete` | удалить карточку без смен |
+| POST | `/schedule/shifts` | поставить в ячейку `{date, branch_id, manager_id, start_time?, end_time?}` |
+| PATCH | `/schedule/shifts/:id` | перенести (`date`, `branch_id`) или сменить время |
+| POST | `/schedule/shifts/:id/delete` | убрать из ячейки |
+| PUT | `/schedule/settings` | филиалы и часы по дням недели (`meta.schedule_settings`) |
+
+К любому запросу можно добавить `?week=ГГГГ-ММ-ДД` — ответ вернёт эту неделю (смены, статус).
 
 ## Раздел «Платная диагностика» (`src/diag.js`)
 

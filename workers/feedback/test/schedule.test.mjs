@@ -10,6 +10,15 @@ import {
   normalizeManager,
   normalizePhoto,
   scheduleRights,
+  mondayOf,
+  weekDates,
+  isoWeekday,
+  normalizeTime,
+  normalizeRange,
+  normalizeSettings,
+  normalizeShift,
+  effectiveHours,
+  describeShift,
 } from "../src/schedule_lib.js";
 import { handleSchedule } from "../src/schedule.js";
 
@@ -163,4 +172,98 @@ test("маршруты: стартовый справочник, права, п�
   await assert.rejects(call(env, "admin", "POST", `/schedule/managers/${alya.id}/delete`), (e) => e.code === "has_shifts");
   const del = await call(env, "admin", "POST", `/schedule/managers/${add.id}/delete`);
   assert.equal(del.managers.some((m) => m.id === add.id), false);
+});
+
+test("недели и время", () => {
+  assert.equal(mondayOf("2026-12-23"), "2026-12-21");
+  assert.equal(mondayOf("2026-12-27"), "2026-12-21");
+  assert.equal(mondayOf("2026-12-28"), "2026-12-28");
+  assert.equal(mondayOf("2027-01-01"), "2026-12-28");
+  assert.deepEqual(weekDates("2026-12-28").slice(-2), ["2027-01-02", "2027-01-03"]);
+  assert.equal(isoWeekday("2026-12-27"), 7);
+  assert.equal(normalizeTime("9:00"), "09:00");
+  assert.equal(normalizeTime("1930"), "19:30");
+  assert.throws(() => normalizeTime("25:00"), /ЧЧ:ММ/);
+  assert.deepEqual(normalizeRange("", ""), [null, null]);
+  assert.throws(() => normalizeRange("10:00", ""), /«с» и «до»/);
+  assert.throws(() => normalizeRange("19:00", "10:00"), /позже/);
+});
+
+test("настройки филиалов и часы смены", () => {
+  const st = normalizeSettings({
+    branches: [
+      { id: "karetny", name: "Каретный", hours: { 1: ["10:00", "19:00"], 7: null } },
+      { id: "segedska", name: "Сегедская", hours: { 6: ["", ""] } },
+    ],
+  });
+  assert.deepEqual(st.branches[0].hours, { 1: ["10:00", "19:00"] });
+  assert.deepEqual(st.branches[1].hours, {});
+  assert.throws(() => normalizeSettings({ branches: [{ id: "remote", name: "x" }] }), ScheduleInputError);
+  assert.throws(() => normalizeSettings({ branches: [] }), /хотя бы один/);
+  assert.deepEqual(effectiveHours({ date: "2026-12-21", branch_id: "karetny" }, st), { start: "10:00", end: "19:00", custom: false });
+  assert.deepEqual(effectiveHours({ date: "2026-12-22", branch_id: "karetny" }, st), { start: null, end: null, custom: false });
+  assert.deepEqual(effectiveHours({ date: "2026-12-22", branch_id: "remote", start_time: "12:00", end_time: "15:00" }, st).custom, true);
+  const e = normalizeShift({ date: "2026-12-21", branch_id: "Karetny", manager_id: "3" }, { branchIds: ["karetny"] });
+  assert.deepEqual(e, { date: "2026-12-21", branch_id: "karetny", manager_id: 3, start_time: null, end_time: null, note: null });
+  assert.throws(() => normalizeShift({ date: "2026-12-21", branch_id: "x", manager_id: 1 }, { branchIds: ["karetny"] }), /филиала/);
+  assert.equal(normalizeShift({ date: "2026-12-21", branch_id: "remote", manager_id: 1 }, { branchIds: [] }).branch_id, "remote");
+  assert.deepEqual(Object.keys(normalizeShift({ branch_id: "remote" }, { partial: true })), ["branch_id"]);
+  assert.equal(
+    describeShift({ manager_id: 1, branch_id: "karetny", date: "2026-12-21", start_time: "10:00", end_time: "14:00" }, { managers: [{ id: 1, name: "Вика" }], settings: st }),
+    "Вика · Каретный · 21.12.2026 · 10:00–14:00",
+  );
+});
+
+test("маршруты: смены — поставить, перенести, время, убрать, история и права", async () => {
+  const env = { DB: fakeD1() };
+  const st = await call(env, "zlatal", "GET", "/schedule/state?week=2026-12-23");
+  assert.equal(st.week.week_start, "2026-12-21");
+  assert.equal(st.week.status, "draft");
+  assert.deepEqual(st.rows.map((r) => r.id), ["karetny", "segedska", "levitan", "remote"]);
+  const [alya, vika] = st.managers;
+
+  const a = await call(env, "zlatal", "POST", "/schedule/shifts?week=2026-12-21", { date: "2026-12-22", branch_id: "karetny", manager_id: vika.id });
+  assert.equal(a.shifts.length, 1);
+  await assert.rejects(
+    call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-22", branch_id: "karetny", manager_id: vika.id }),
+    (e) => e.code === "duplicate",
+  );
+  // второй человек в той же ячейке — можно
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-22", branch_id: "karetny", manager_id: alya.id });
+  const r = await call(env, "admin", "POST", "/schedule/shifts?week=2026-12-21", { date: "2026-12-23", branch_id: "remote", manager_id: alya.id, start_time: "10:00", end_time: "13:00" });
+  assert.equal(r.shifts.length, 3);
+
+  // перенос в другую ячейку и в следующую неделю
+  await call(env, "zlatal", "PATCH", `/schedule/shifts/${a.id}`, { date: "2026-12-24", branch_id: "levitan" });
+  await call(env, "zlatal", "PATCH", `/schedule/shifts/${a.id}`, { start_time: "12:00", end_time: "18:00" });
+  const moved = await call(env, "zlatal", "PATCH", `/schedule/shifts/${a.id}?week=2026-12-28`, { date: "2026-12-29" });
+  assert.equal(moved.shifts.length, 1);
+  assert.equal(moved.shifts[0].week_start, "2026-12-28");
+  assert.equal(moved.shifts[0].start_time, "12:00");
+
+  // менеджер видит только свои смены и не может менять
+  const v = await call(env, "vikid1", "GET", "/schedule/state?week=2026-12-28");
+  assert.equal(v.shifts.length, 1);
+  const v2 = await call(env, "vikid1", "GET", "/schedule/state?week=2026-12-21");
+  assert.equal(v2.shifts.length, 0);
+  await assert.rejects(call(env, "vikid1", "POST", `/schedule/shifts/${a.id}/delete`), (e) => e.status === 403);
+
+  const del = await call(env, "zlatal", "POST", `/schedule/shifts/${a.id}/delete?week=2026-12-28`);
+  assert.equal(del.shifts.length, 0);
+
+  const log = (await call(env, "zlatal", "GET", "/schedule/state")).log.map((l) => l.action);
+  assert.deepEqual(log.slice(0, 6), ["shift_remove", "shift_move", "shift_time", "shift_move", "shift_add", "shift_add"]);
+  const mv = (await call(env, "zlatal", "GET", "/schedule/state")).log.find((l) => l.action === "shift_move");
+  assert.equal(mv.text, "Вика · Левитан (Таирова) · 24.12.2026 · 12:00–18:00 → Вика · Левитан (Таирова) · 29.12.2026 · 12:00–18:00");
+
+  // настройки: часы; филиал со сменами убрать нельзя
+  const s2 = await call(env, "admin", "PUT", "/schedule/settings", {
+    branches: st.settings.branches.map((b) => (b.id === "karetny" ? { ...b, hours: { 1: ["10:00", "19:00"] } } : b)),
+  });
+  assert.deepEqual(s2.settings.branches[0].hours, { 1: ["10:00", "19:00"] });
+  await assert.rejects(
+    call(env, "admin", "PUT", "/schedule/settings", { branches: st.settings.branches.filter((b) => b.id !== "karetny") }),
+    (e) => e.code === "branch_used",
+  );
+  await assert.rejects(call(env, "zlatal", "GET", "/schedule/state?week=2026-13-01"), (e) => e.code === "bad_date");
 });

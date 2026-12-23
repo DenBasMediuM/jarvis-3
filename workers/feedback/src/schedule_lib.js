@@ -115,3 +115,138 @@ export function nextColor(managers) {
   const used = new Set((managers || []).filter((m) => !m.deleted_at).map((m) => String(m.color || "").toLowerCase()));
   return PALETTE.find((c) => !used.has(c)) || PALETTE[(managers || []).length % PALETTE.length];
 }
+
+// ---------- недели, смены, филиалы ----------
+
+/** Строка «Удалённо / задачи без филиала» — не филиал, часов работы у неё нет. */
+export const REMOTE_ID = "remote";
+export const REMOTE_NAME = "Удалённо / задачи без филиала";
+export const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+/** Филиалы по умолчанию. hours: 1 (пн) … 7 (вс) → [с, до] или null — выходной / не задано. */
+export const DEFAULT_SETTINGS = {
+  branches: [
+    { id: "karetny", name: "Каретный", hours: {} },
+    { id: "segedska", name: "Сегедская", hours: {} },
+    { id: "levitan", name: "Левитан (Таирова)", hours: {} },
+  ],
+};
+
+export function isoDay(v, { required = true } = {}) {
+  const s = String(v ?? "").slice(0, 10);
+  if (!s && !required) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) {
+    throw new ScheduleInputError("bad_date", "Дата — в формате ГГГГ-ММ-ДД");
+  }
+  return s;
+}
+
+export function addDays(day, n) {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** День недели ISO: 1 — понедельник … 7 — воскресенье. */
+export function isoWeekday(day) {
+  return ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+}
+
+/** Понедельник недели, в которую входит день. */
+export function mondayOf(day) {
+  return addDays(day, 1 - isoWeekday(day));
+}
+
+export function weekDates(weekStart) {
+  return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+}
+
+/** «9:00», «09.30», «930» → «09:00» / «09:30»; пусто → null. */
+export function normalizeTime(v) {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const m = s.match(/^(\d{1,2})[:.]?(\d{2})$/);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) throw new ScheduleInputError("bad_time", "Время — в формате ЧЧ:ММ");
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}
+
+/** Пара «с–до»: обе пустые (часы филиала) или обе заданы, и «до» позже «с». */
+export function normalizeRange(start, end) {
+  const a = normalizeTime(start);
+  const b = normalizeTime(end);
+  if (!a && !b) return [null, null];
+  if (!a || !b) throw new ScheduleInputError("time_pair", "Укажите время «с» и «до» или оставьте оба пустыми");
+  if (b <= a) throw new ScheduleInputError("time_order", "Время «до» должно быть позже «с»");
+  return [a, b];
+}
+
+export function normalizeSettings(body) {
+  const list = Array.isArray(body?.branches) ? body.branches : [];
+  if (!list.length) throw new ScheduleInputError("no_branches", "Нужен хотя бы один филиал");
+  const seen = new Set();
+  const branches = list.slice(0, 20).map((b) => {
+    const id = str(b?.id, 30).toLowerCase();
+    if (!/^[a-z0-9_-]{2,30}$/.test(id) || id === REMOTE_ID) throw new ScheduleInputError("bad_branch", "Неверный код филиала");
+    if (seen.has(id)) throw new ScheduleInputError("dup_branch", "Филиалы повторяются");
+    seen.add(id);
+    const name = str(b?.name, 60);
+    if (!name) throw new ScheduleInputError("branch_name", "Укажите название филиала");
+    const hours = {};
+    for (let d = 1; d <= 7; d++) {
+      const h = b?.hours?.[d] ?? b?.hours?.[String(d)];
+      if (!h) continue;
+      const [s, e] = normalizeRange(h[0], h[1]);
+      if (s) hours[d] = [s, e];
+    }
+    return { id, name, hours };
+  });
+  return { branches };
+}
+
+/** Филиалы из meta + строка «Удалённо» в конце (для сетки). */
+export function rowsFor(settings) {
+  return [...(settings?.branches || []), { id: REMOTE_ID, name: REMOTE_NAME, hours: {}, remote: true }];
+}
+
+/** Часы смены: свои или часы филиала в этот день (null — не заданы). */
+export function effectiveHours(shift, settings) {
+  if (shift.start_time && shift.end_time) return { start: shift.start_time, end: shift.end_time, custom: true };
+  const b = (settings?.branches || []).find((x) => x.id === shift.branch_id);
+  const h = b?.hours?.[isoWeekday(shift.date)];
+  return h ? { start: h[0], end: h[1], custom: false } : { start: null, end: null, custom: false };
+}
+
+/** Смена из тела запроса. partial — правка (date / branch_id / время). */
+export function normalizeShift(body, { branchIds, partial = false } = {}) {
+  const b = body && typeof body === "object" ? body : {};
+  const out = {};
+  const has = (k) => !partial || Object.prototype.hasOwnProperty.call(b, k);
+  if (has("date")) out.date = isoDay(b.date);
+  if (has("branch_id")) {
+    const id = str(b.branch_id, 30).toLowerCase();
+    if (id !== REMOTE_ID && !(branchIds || []).includes(id)) throw new ScheduleInputError("bad_branch", "Нет такого филиала");
+    out.branch_id = id;
+  }
+  if (!partial) {
+    const mid = Number(b.manager_id);
+    if (!Number.isInteger(mid) || mid <= 0) throw new ScheduleInputError("bad_manager", "Не выбран менеджер");
+    out.manager_id = mid;
+  }
+  if (has("start_time") || has("end_time")) {
+    const [s, e] = normalizeRange(b.start_time, b.end_time);
+    out.start_time = s;
+    out.end_time = e;
+  }
+  if (has("note")) out.note = String(b.note ?? "").trim().slice(0, 300) || null;
+  return out;
+}
+
+/** Короткое описание смены для истории: «Вика · Каретный · 22.12 · 10:00–19:00». */
+export function describeShift(shift, { managers, settings } = {}) {
+  const m = (managers || []).find((x) => Number(x.id) === Number(shift.manager_id));
+  const row = rowsFor(settings).find((x) => x.id === shift.branch_id);
+  const [y, mo, d] = String(shift.date).split("-");
+  const time = shift.start_time ? ` · ${shift.start_time}–${shift.end_time}` : "";
+  return `${m?.name || `#${shift.manager_id}`} · ${row?.name || shift.branch_id} · ${d}.${mo}.${y}${time}`;
+}
