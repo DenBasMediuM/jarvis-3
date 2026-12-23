@@ -16,6 +16,7 @@ let LOGIN = "";
 let PHOTOS = {}; // id → { at, data }
 let WEEK = null; // понедельник показанной недели, ГГГГ-ММ-ДД
 let activeTab = "week";
+let MONITOR = null; // привязки монитора СЦ (только доступ processes.monitor)
 
 // ---------- утилиты ----------
 function esc(s) {
@@ -289,6 +290,7 @@ function openForm(m = null) {
   $("#sc-delete").hidden = !m;
   $("#sc-err").hidden = true;
   renderFormControls();
+  openMonitorBlock(m);
   $("#sc-sheet").showModal();
   if (!m) setTimeout(() => $("#sc-form [name=name]").focus(), 50);
 }
@@ -307,7 +309,61 @@ async function saveForm() {
   } else if (editing && form.shape !== editing.photo_shape) {
     await api("PATCH", `/schedule/managers/${id}`, { photo_shape: form.shape });
   }
+  await saveMonitorBlock(id);
   await refresh(await api("GET", withWeek("/schedule/state")));
+}
+
+// ---------- монитор СЦ: привязка карточки к следам (только processes.monitor) ----------
+function canMonitor() {
+  const a = auth();
+  return !!a?.session?.() && (a.session().access || []).includes("processes.monitor");
+}
+function fillMonitorBlock(m) {
+  const link = m && MONITOR?.managers?.find((x) => x.id === m.id);
+  const others = (MONITOR?.managers || []).filter((x) => !m || x.id !== m.id);
+  const gcTaken = new Map(others.filter((x) => x.gincore_name).map((x) => [x.gincore_name, x.name]));
+  const tgTaken = new Map(others.filter((x) => x.tg_user_id != null).map((x) => [Number(x.tg_user_id), x.name]));
+  $("#sc-gc-authors").innerHTML = (MONITOR?.gincore_authors || [])
+    .filter((a) => !gcTaken.has(a.name))
+    .map((a) => `<option value="${esc(a.name)}">${a.events} событий${a.last_day ? `, последнее ${esc(a.last_day)}` : ""}</option>`)
+    .join("");
+  $("#sc-gc-name").value = link?.gincore_name || "";
+  $("#sc-tg-user").innerHTML =
+    `<option value="">— не привязан —</option>` +
+    (MONITOR?.tg_users || [])
+      .map((u) => {
+        const who = tgTaken.get(Number(u.user_id));
+        const label = `${u.name || "без имени"}${u.username ? ` (@${u.username})` : ""} · ${u.messages_30d} сообщ. за 30 дн.${who ? ` — уже: ${who}` : ""}`;
+        return `<option value="${u.user_id}"${who ? " disabled" : ""}>${esc(label)}</option>`;
+      })
+      .join("");
+  $("#sc-tg-user").value = link?.tg_user_id != null ? String(link.tg_user_id) : "";
+  const at = MONITOR?.gincore_authors_at;
+  $("#sc-monitor-hint").textContent =
+    `Имена Gincore — из лент квитанций${at ? ` (обновлено ${fmtDateTime(at)})` : " (ещё не выгружены из Jarvis)"}; авторы Telegram — кого видел бот в рабочих чатах.`;
+}
+function openMonitorBlock(m) {
+  const box = $("#sc-monitor");
+  box.hidden = !canMonitor();
+  if (box.hidden) return;
+  fillMonitorBlock(m);
+  api("GET", "/monitor/links")
+    .then((d) => {
+      MONITOR = d;
+      if ($("#sc-sheet").open && editing === m) fillMonitorBlock(m);
+    })
+    .catch((e) => {
+      $("#sc-monitor-hint").textContent = `Монитор: ${e.message || e}`;
+    });
+}
+async function saveMonitorBlock(id) {
+  if (!canMonitor() || !MONITOR || !id) return;
+  const cur = MONITOR.managers?.find((x) => x.id === id) || {};
+  const gincore_name = $("#sc-gc-name").value.trim() || null;
+  const tgv = $("#sc-tg-user").value;
+  const tg_user_id = tgv ? Number(tgv) : null;
+  if ((cur.gincore_name || null) === gincore_name && (cur.tg_user_id ?? null) === tg_user_id) return;
+  MONITOR = { ...MONITOR, ...(await api("PUT", `/monitor/links/${id}`, { gincore_name, tg_user_id })) };
 }
 
 // ---------- обрезка и сжатие фото ----------

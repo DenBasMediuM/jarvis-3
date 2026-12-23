@@ -181,6 +181,14 @@ class FeedbackClient:
     async def push_rules(self) -> dict[str, Any]:
         return await self.push_config(rules=intake_rules_path().read_text(encoding="utf-8"))
 
+    async def put_monitor_gincore_authors(self, authors: list[dict[str, Any]]) -> dict[str, Any]:
+        """Монитор СЦ: авторы лент Gincore (имя, событий, последний день) — для привязки к карточкам менеджеров."""
+        return await self._request("PUT", "/admin/monitor/gincore-authors", json={"authors": authors})
+
+    async def get_monitor_links(self) -> list[dict[str, Any]]:
+        """Монитор СЦ: карточки менеджеров с привязкой (имя в Gincore, автор Telegram)."""
+        return (await self._request("GET", "/admin/monitor/links")).get("links") or []
+
     async def get_config(self) -> dict[str, Any]:
         return await self._request("GET", "/admin/config")
 

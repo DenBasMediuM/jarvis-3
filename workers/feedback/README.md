@@ -153,6 +153,22 @@ curl -s "https://api.telegram.org/bot$TOKEN/setWebhook" \
 | POST | `/tg/webhook` | обновления Telegram; заголовок `X-Telegram-Bot-Api-Secret-Token` = `TG_WEBHOOK_SECRET` |
 | GET | `/admin/tg/summary?days=7` | для Jarvis (`ADMIN_KEY`): чаты и авторы с числом сообщений за N дней (≤ 90) |
 
+## Монитор СЦ: привязки менеджеров (`src/monitor.js`)
+
+Доступ — `processes.monitor` (по умолчанию только admin). Таблица `monitor_links` (карточка «Расписания» →
+имя автора в Gincore, Telegram id); отдельно от `sched_managers`, чтобы привязки не уходили в ответы «Расписания».
+
+```bash
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0011_monitor_links.sql
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| GET | `/monitor/links` | карточки с привязкой, авторы Telegram (без ботов, с числом сообщений за 30 дней), авторы Gincore |
+| PUT | `/monitor/links/:id` | `{gincore_name, tg_user_id}`; занято другой карточкой → 409 `link_taken`; оба пустые — привязка удаляется |
+| PUT | `/admin/monitor/gincore-authors` | Jarvis (`ADMIN_KEY`): `{authors: [{name, events, last_day}]}` → `meta.monitor_gincore_authors` |
+| GET | `/admin/monitor/links` | Jarvis (`ADMIN_KEY`): привязки для сборки событий |
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`

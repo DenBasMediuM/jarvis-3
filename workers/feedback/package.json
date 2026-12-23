@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/lib.test.mjs test/outsource.test.mjs test/clients.test.mjs test/diag.test.mjs test/tech.test.mjs test/schedule.test.mjs test/telegram.test.mjs",
+    "test": "node --test test/lib.test.mjs test/outsource.test.mjs test/clients.test.mjs test/diag.test.mjs test/tech.test.mjs test/schedule.test.mjs test/telegram.test.mjs test/monitor.test.mjs",
     "deploy": "wrangler deploy"
   }
 }
