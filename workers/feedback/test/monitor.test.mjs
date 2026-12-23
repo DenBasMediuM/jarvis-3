@@ -137,3 +137,37 @@ test("день по менеджерам: Gincore, Telegram, витрина, п�
   await assert.rejects(call(env, "admin", "GET", "/monitor/day?date=22.12"), (e) => e.status === 400);
   await assert.rejects(call(env, "zlatal", "GET", "/monitor/day?date=2026-12-22"), (e) => e.status === 403);
 });
+
+test("звонки Binotel: по филиалу линии менеджеру в смене, пропущенные — общим списком с перезвоном", async () => {
+  const env = { DB: fakeD1() };
+  const db = env.DB.raw;
+  db.exec("DELETE FROM sched_managers");
+  db.exec(`INSERT INTO sched_managers (id, name, color, status, login, sort, created_at, updated_at) VALUES (101,'Вика','#1f6fb2','active','vikid1',1,'x','x')`);
+  db.exec(`INSERT INTO sched_shifts (week_start, date, branch_id, manager_id, created_at, updated_at) VALUES ('2026-12-21','2026-12-22','karetny',101,'x','x')`);
+  const c = (k, at, line, kind, extra = {}) => ({ key: k, source: "binotel", day: "2026-12-22", at, actor: line, kind, detail: "ANSWER", duration_sec: 120, wait_sec: 8, phone: "0931112233", branch_id: { 902: "karetny", 907: "segedska" }[line] || null, ...extra });
+  const up = await call(env, "JARVIS", "PUT", "/admin/monitor/events", {
+    events: [
+      c("i1", "2026-12-22T08:30:00.000Z", "902", "call_in"),
+      c("o1", "2026-12-22T09:20:00.000Z", "902", "call_out", { phone: "0501234567", duration_sec: 45 }),
+      c("i2", "2026-12-22T10:00:00.000Z", "907", "call_in"),
+      c("i3", "2026-12-22T10:05:00.000Z", "903", "call_in"),
+      c("m1", "2026-12-22T09:00:00.000Z", "822", "call_missed", { detail: "CANCEL", duration_sec: 0, wait_sec: 37, phone: "0501234567", branch_id: null }),
+      c("m2", "2026-12-22T11:00:00.000Z", "822", "call_missed", { detail: "NOANSWER", duration_sec: 0, wait_sec: 60, phone: "0977777777", branch_id: null }),
+      c("bad", "2026-12-22T11:00:00.000Z", "822", "call_missed", { branch_id: "Каретный!" }),
+    ],
+  });
+  assert.deepEqual([up.saved, up.bad], [7, 0], "неверный филиал просто обнуляется");
+  const d = await call(env, "admin", "GET", "/monitor/day?date=2026-12-22");
+  const vika = d.managers.find((m) => m.id === 101);
+  assert.deepEqual(vika.events.map((e) => `${e.kind}:${e.line}`), ["call_in:902", "call_out:902"]);
+  assert.deepEqual([vika.events[0].duration_sec, vika.events[0].wait_sec, vika.events[0].phone], [120, 8, "0931112233"]);
+  assert.equal(vika.summary.by_kind.call_in, 1);
+  assert.equal(d.calls.incoming, 6, "входящие всех линий, включая пропущенные");
+  assert.deepEqual(d.calls.answered_by_line, { 902: 1, 907: 1, 903: 1 });
+  assert.deepEqual(d.calls.unassigned, { segedska: 1 }, "на Сегедской никого в смене");
+  const missed = d.calls.missed.filter((x) => x.wait_sec != null);
+  assert.equal(missed.length, 3);
+  const m1 = missed.find((x) => x.phone === "0501234567");
+  assert.deepEqual([m1.callback_at, m1.callback_line, m1.callback_kind], ["2026-12-22T09:20:00.000Z", "902", "call_out"]);
+  assert.equal(missed.find((x) => x.phone === "0977777777").callback_at, null);
+});

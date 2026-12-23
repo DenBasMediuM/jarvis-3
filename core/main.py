@@ -36,6 +36,7 @@ from modules.clients import ClientsService
 from modules.diag import DiagService
 from modules.tech import TechService
 from modules.logistics import LogisticsService
+from modules.monitor.binotel import BinotelClient
 from modules.monitor.service import MonitorService
 from modules.outsource import OutsourceService
 from modules.masters_kpi.service import MastersKpiService
@@ -247,6 +248,7 @@ async def lifespan(_: FastAPI):
         db,
         gincore_client_factory=_outsource_gincore,
         feedback_client_factory=_feedback_client,
+        binotel_client_factory=lambda: BinotelClient(settings.binotel_api_key, settings.binotel_api_secret),
     )
     tech_service = TechService(
         db,
@@ -1787,10 +1789,10 @@ async def updates_status() -> dict[str, Any]:
         {
             "id": "monitor",
             "block": "Монитор СЦ",
-            "title": "Монитор СЦ: события Gincore",
+            "title": "Монитор СЦ: события Gincore и звонки",
             "description": (
-                "Ленты квитанций (в работе, «Готов», выданные и переведённые в готовые вчера, ~450, 7–8 мин) → "
-                "события менеджеров с точным временем в облако; раз в неделю — ещё старые отказы и курьер/склад. "
+                "Ленты квитанций (в работе, «Готов», выданные и переведённые в готовые вчера, ~450, 7–8 мин) и звонки "
+                "Binotel → события менеджеров с точным временем в облако; раз в неделю — ещё старые отказы и курьер/склад. "
                 "Видно только администратору."
             ),
             "status": monitor_sync_state.get("status") or "idle",

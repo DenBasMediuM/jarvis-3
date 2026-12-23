@@ -66,18 +66,26 @@ async function tgUsers(env) {
   return (r.results || []).filter((u) => !u.is_bot);
 }
 
-export const EVENT_KINDS = new Set(["accepted", "issued", "status", "master", "comment", "comment_private", "sms", "review_call"]);
+export const EVENT_KINDS = new Set(["accepted", "issued", "status", "master", "comment", "comment_private", "sms", "review_call", "call_in", "call_out", "call_missed"]);
+const SOURCES = new Set(["gincore", "jarvis", "binotel"]);
+const BRANCH_RE = /^[a-z0-9_-]{1,30}$/;
+const intOrNull = (v) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Math.max(0, Math.floor(Number(v))));
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const str = (v, n) => (v == null ? null : String(v).slice(0, n) || null);
 
 export function normalizeEvent(e) {
   const key = str(e?.key, 60);
-  const source = e?.source === "gincore" || e?.source === "jarvis" ? e.source : null;
+  const source = SOURCES.has(e?.source) ? e.source : null;
   if (!key || !source || !DAY_RE.test(String(e?.day || "")) || !ISO_RE.test(String(e?.at || "")) || !EVENT_KINDS.has(e?.kind)) return null;
   const actor = cleanName(e?.actor);
   if (!actor) return null;
-  return { key, source, day: e.day, at: e.at, actor, kind: e.kind, order_id: str(e.order_id, 20), detail: str(e.detail, 120), text: str(e.text, 300) };
+  const out = { key, source, day: e.day, at: e.at, actor, kind: e.kind, order_id: str(e.order_id, 20), detail: str(e.detail, 120), text: str(e.text, 300) };
+  out.duration_sec = intOrNull(e?.duration_sec);
+  out.wait_sec = intOrNull(e?.wait_sec);
+  out.phone = str(e?.phone, 20);
+  out.branch_id = BRANCH_RE.test(String(e?.branch_id || "")) ? e.branch_id : null;
+  return out;
 }
 
 /** Смещение Киева от UTC (мин) в момент ts. */
@@ -99,6 +107,17 @@ export function kyivDayRange(day) {
   const from = startGuess - kyivOffsetMin(startGuess) * 60000;
   const to = endGuess - kyivOffsetMin(endGuess) * 60000;
   return { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+}
+
+const hmMin = (s) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(s || ""));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+/** Минуты от начала местного дня (Киев) для UTC ISO. */
+function localMin(iso) {
+  const ts = Date.parse(iso);
+  const d = new Date(ts + kyivOffsetMin(ts) * 60000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
 }
 
 const LOG_TABLES = [
@@ -134,13 +153,45 @@ async function readDay(env, day) {
 
   const unlinked = new Map();
   const ev = await env.DB.prepare("SELECT * FROM monitor_events WHERE day = ? ORDER BY at").bind(day).all();
+  const calls = { incoming: 0, answered_by_line: {}, missed: [], unassigned: {} };
+  const binotel = [];
   for (const r of ev.results || []) {
+    if (r.source === "binotel") {
+      binotel.push(r);
+      continue;
+    }
     const m = r.source === "gincore" ? byGincore.get(r.actor) : byLogin.get(String(r.actor).toLowerCase());
     if (!m) {
       if (r.source === "gincore") unlinked.set(r.actor, (unlinked.get(r.actor) || 0) + 1);
       continue;
     }
     m.events.push({ at: r.at, source: r.source, kind: r.kind, order_id: r.order_id, detail: r.detail, text: r.text });
+  }
+
+  // Звонки: отвеченный входящий / исходящий — менеджеру в смене на филиале линии; пропущенные — общим списком.
+  const byBranch = new Map();
+  for (const m of managers) {
+    for (const sh of shiftsOf.get(m.id) || []) {
+      if (!byBranch.has(sh.branch_id)) byBranch.set(sh.branch_id, []);
+      byBranch.get(sh.branch_id).push({ m, start: hmMin(sh.start), end: hmMin(sh.end) });
+    }
+  }
+  const later = (r) => binotel.find((x) => x.phone && x.phone === r.phone && x.at > r.at && (x.kind === "call_out" || x.kind === "call_in"));
+  for (const r of binotel) {
+    const call = { at: r.at, source: "binotel", kind: r.kind, detail: r.detail, line: r.actor, duration_sec: r.duration_sec, wait_sec: r.wait_sec, phone: r.phone, text: r.text };
+    if (r.kind !== "call_out") calls.incoming++;
+    if (r.kind === "call_in") calls.answered_by_line[r.actor] = (calls.answered_by_line[r.actor] || 0) + 1;
+    if (r.kind === "call_missed") {
+      const back = later(r);
+      calls.missed.push({ ...call, callback_at: back?.at || null, callback_line: back?.actor || null, callback_kind: back?.kind || null });
+      continue;
+    }
+    if (!r.branch_id) continue; // линия не отслеживается (903 Сахарова, 912)
+    const list = byBranch.get(r.branch_id) || [];
+    const t = localMin(r.at);
+    const hit = list.length === 1 ? list[0] : list.find((x) => x.start != null && x.end != null && t >= x.start && t < x.end) || null;
+    if (hit) hit.m.events.push(call);
+    else calls.unassigned[r.branch_id] = (calls.unassigned[r.branch_id] || 0) + 1;
   }
 
   const tg = await env.DB.prepare(
@@ -201,6 +252,7 @@ async function readDay(env, day) {
     synced_at: synced?.at || null,
     managers: out,
     hidden_off_shift: hidden,
+    calls,
     unlinked: {
       gincore: [...unlinked].map(([name, events]) => ({ name, events })).sort((a, b) => b.events - a.events),
       telegram: [...tgUnlinked].map(([user_id, events]) => ({ user_id, name: tgNames.get(Number(user_id)) || null, events })),
@@ -229,13 +281,13 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
     let bad = 0;
     const at = now();
     const insert = env.DB.prepare(
-      `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at, duration_sec, wait_sec, phone, branch_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const rows = [];
     for (const raw of list) {
       const e = normalizeEvent(raw);
-      if (e) rows.push(insert.bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at));
+      if (e) rows.push(insert.bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at, e.duration_sec, e.wait_sec, e.phone, e.branch_id));
       else bad++;
     }
     // Пачками через batch: по одному запросу 500 строк не укладываются в таймаут Jarvis.

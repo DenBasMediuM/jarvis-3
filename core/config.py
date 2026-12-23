@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -46,6 +47,11 @@ class Settings(BaseSettings):
     # Cloudflare Worker модуля «Улучшения» (заявки пользователей витрины + ИИ)
     feedback_url: str = ""
     feedback_admin_key: str = ""
+
+    # Binotel (звонки для «Монитора СЦ»): ключ и секрет REST API из письма поддержки Binotel.
+    # В .env — BINOTEL_API_KEY / BINOTEL_API_SECRET (или с префиксом JARVIS_).
+    binotel_api_key: str = Field("", validation_alias=AliasChoices("JARVIS_BINOTEL_API_KEY", "BINOTEL_API_KEY"))
+    binotel_api_secret: str = Field("", validation_alias=AliasChoices("JARVIS_BINOTEL_API_SECRET", "BINOTEL_API_SECRET"))
 
     def resolved_db_path(self) -> Path:
         return self.db_path or (self.data_dir / "jarvis.db")

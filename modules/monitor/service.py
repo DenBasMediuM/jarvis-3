@@ -1,4 +1,4 @@
-"""Монитор СЦ, шаг 4 — утренняя сборка событий Gincore и звонков «Сбора отзывов» в облако.
+"""Монитор СЦ, шаги 4 и 6 — утренняя сборка событий Gincore, звонков Binotel и «Сбора отзывов» в облако.
 
 Каждое утро: ленты квитанций в работе, «Готов», выданных и переведённых в готовые вчера (~450, 7–8 мин);
 раз в неделю — ещё старые отказы и курьер/склад/возврат. События с последних дней (окно) уходят
@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
 from modules.monitor.authors import push_gincore_authors
+from modules.monitor.binotel import call_events
 from modules.monitor.gincore_events import KYIV, in_window, parse_order_events
 
 log = logging.getLogger(__name__)
@@ -41,8 +42,10 @@ class MonitorService:
         *,
         gincore_client_factory: Callable[[], Awaitable[Any]],
         feedback_client_factory: Callable[[], Any],
+        binotel_client_factory: Callable[[], Any] | None = None,
     ) -> None:
         self.db = db
+        self._binotel_factory = binotel_client_factory
         self._client_factory = gincore_client_factory
         self._feedback_factory = feedback_client_factory
         self._task: asyncio.Task | None = None
@@ -146,6 +149,19 @@ class MonitorService:
             )
         return out
 
+    # ---------- звонки Binotel ----------
+    async def _binotel_events(self, since: date, today: date) -> tuple[list[dict[str, Any]], str]:
+        bt = self._binotel_factory() if self._binotel_factory else None
+        if not bt or not getattr(bt, "configured", False):
+            return [], "Binotel не настроен"
+        events: list[dict[str, Any]] = []
+        day = since
+        while day <= today:
+            events.extend(call_events(await bt.calls_for_day(day)))
+            day += timedelta(days=1)
+        kinds = {k: sum(1 for e in events if e["kind"] == k) for k in ("call_in", "call_out", "call_missed")}
+        return events, f"звонков {len(events)} (вх. {kinds['call_in']}, исх. {kinds['call_out']}, не отвечено {kinds['call_missed']})"
+
     async def _run_sync(self, *, include_old: bool | None) -> None:
         client = None
         try:
@@ -183,6 +199,13 @@ class MonitorService:
                 await asyncio.sleep(PAGE_PAUSE_S)
 
             events.extend(await self._review_events(since))
+            await self._set_sync(message="Звонки Binotel…")
+            try:
+                calls, calls_msg = await self._binotel_events(since, today)
+                events.extend(calls)
+            except Exception as exc:  # noqa: BLE001 — Gincore всё равно отправляем
+                log.warning("monitor: Binotel: %s", exc)
+                calls_msg = f"Binotel: ошибка — {exc}"
             sent = 0
             for k in range(0, len(events), UPLOAD_CHUNK):
                 res = await fb.put_monitor_events(events[k : k + UPLOAD_CHUNK])
@@ -200,7 +223,7 @@ class MonitorService:
                 message=(
                     f"Квитанций {len(ids)} ({counts}); событий с {since.isoformat()}: {len(events)}, новых в облаке {sent}"
                     + (f"; не открылись {failed}" if failed else "")
-                    + f"; авторов Gincore {authors.get('authors')}"
+                    + f"; авторов Gincore {authors.get('authors')}; {calls_msg}"
                 ),
             )
         except Exception as exc:  # noqa: BLE001
