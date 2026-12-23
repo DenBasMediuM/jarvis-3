@@ -226,19 +226,20 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
     let saved = 0;
     let bad = 0;
     const at = now();
+    const insert = env.DB.prepare(
+      `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const rows = [];
     for (const raw of list) {
       const e = normalizeEvent(raw);
-      if (!e) {
-        bad++;
-        continue;
-      }
-      const r = await env.DB.prepare(
-        `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-        .bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at)
-        .run();
-      if (r.meta?.changes) saved++;
+      if (e) rows.push(insert.bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at));
+      else bad++;
+    }
+    // Пачками через batch: по одному запросу 500 строк не укладываются в таймаут Jarvis.
+    for (let k = 0; k < rows.length; k += 100) {
+      const res = await env.DB.batch(rows.slice(k, k + 100));
+      for (const r of res) if (r.meta?.changes) saved++;
     }
     return { ok: true, received: list.length, saved, bad };
   }
