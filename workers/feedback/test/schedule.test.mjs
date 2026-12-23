@@ -103,7 +103,9 @@ function call(env, login, method, path, body) {
     path: path.split("?")[0],
     method,
     requireUser: async () => ({ login }),
-    requireAdmin: () => {},
+    requireAdmin: () => {
+      if (login !== "JARVIS") throw new HttpError(401, "unauthorized");
+    },
     loadUsers: async () => USERS,
     readJson: async () => body || {},
     HttpError,
@@ -356,4 +358,17 @@ test("расписание за период и история", async () => {
   const page2 = await call(env, "zlatal", "GET", `/schedule/log?limit=2&before_id=${page.items[1].id}`);
   assert.ok(page2.items.every((l) => l.id < page.items[1].id));
   assert.ok(s1.id);
+});
+
+test("Jarvis (ADMIN_KEY): расписание за период без входа пользователя", async () => {
+  const env = { DB: fakeD1() };
+  const st = await call(env, "zlatal", "GET", "/schedule/state");
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-22", branch_id: "levitan", manager_id: st.managers[3].id });
+  await assert.rejects(call(env, "zlatal", "GET", "/admin/schedule/shifts?from=2026-12-21"), (e) => e.status === 401);
+  const r = await call(env, "JARVIS", "GET", "/admin/schedule/shifts?from=2026-12-21&to=2026-12-27&include_draft=1");
+  assert.equal(r.entries.length, 1);
+  assert.equal(r.entries[0].manager_name, "Инна");
+  assert.equal(r.entries[0].login, "balta");
+  assert.equal((await call(env, "JARVIS", "GET", "/admin/schedule/shifts?from=2026-12-21&to=2026-12-27")).entries.length, 0);
+  assert.equal(await call(env, "JARVIS", "GET", "/admin/tech/snapshot"), undefined);
 });

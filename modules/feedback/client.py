@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 
@@ -131,6 +133,28 @@ class FeedbackClient:
     async def get_outsource_state(self) -> dict[str, Any]:
         """Раздел «Аутсорс мастера»: кандидаты, передачи, журнал, план (D1 Worker'а)."""
         return await self._request("GET", "/admin/outsource/state")
+
+    async def get_schedule(
+        self,
+        date_from: date | str,
+        date_to: date | str | None = None,
+        *,
+        include_draft: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Расписание менеджеров за период (включительно, не больше 62 дней).
+
+        Одна запись — одна смена: date, weekday, branch_id, branch_name, remote, manager_id,
+        manager_name, login, color, start, end (ЧЧ:ММ или None — часы не заданы), custom_time,
+        week_start, week_status, shift_id. По умолчанию — только утверждённые недели.
+        Формат подробно — modules/schedule/README.md.
+        """
+        d1 = date_from.isoformat() if isinstance(date_from, date) else str(date_from)
+        d2 = date_to.isoformat() if isinstance(date_to, date) else str(date_to or d1)
+        q = {"from": d1, "to": d2}
+        if include_draft:
+            q["include_draft"] = "1"
+        data = await self._request("GET", f"/admin/schedule/shifts?{urlencode(q)}")
+        return list(data.get("entries") or [])
 
     async def list_requests(self) -> list[dict[str, Any]]:
         data = await self._request("GET", "/admin/requests")
