@@ -1088,14 +1088,14 @@ async function loadToday() {
   $("#sc-today-label").textContent = DAY === todayKey() ? `Сегодня, ${label}` : label[0].toUpperCase() + label.slice(1);
   $$('[data-day="0"]').forEach((b) => (b.disabled = DAY === todayKey()));
   box.innerHTML = '<p class="sc-muted">Загрузка…</p>';
-  let data;
+  let entries;
   try {
-    data = await api("GET", `/schedule/shifts?from=${DAY}&to=${DAY}&include_draft=1`);
+    // та же функция, что для других модулей (shared/schedule-api.js)
+    entries = await window.JarvisSchedule.getSchedule(DAY, DAY, { includeDraft: true });
   } catch (e) {
     box.innerHTML = `<p class="sc-err">${esc(e.message || e)}</p>`;
     return;
   }
-  const entries = data.entries || [];
   const st = $("#sc-today-status");
   const draft = entries.some((e) => e.week_status !== "approved");
   st.hidden = !entries.length;

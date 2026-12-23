@@ -95,3 +95,22 @@ def test_feedback_verifier_and_export():
     ]
     users = export_users_payload(rows)["users"]
     assert users[0]["fb_verifier"] == ver and "fb_verifier" not in users[1]
+
+
+def test_get_schedule_query_and_entries():
+    from datetime import date
+
+    seen = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["url"] = str(req.url)
+        seen["auth"] = req.headers.get("authorization")
+        return httpx.Response(200, json={"ok": True, "entries": [{"date": "2026-12-23", "manager_name": "Вика"}]})
+
+    c = _client(handler)
+    rows = asyncio.run(c.get_schedule(date(2026, 12, 23)))
+    assert rows == [{"date": "2026-12-23", "manager_name": "Вика"}]
+    assert seen["url"] == "https://w.example/admin/schedule/shifts?from=2026-12-23&to=2026-12-23"
+    assert seen["auth"] == "Bearer adm"
+    asyncio.run(c.get_schedule("2026-12-21", "2026-12-27", include_draft=True))
+    assert seen["url"].endswith("from=2026-12-21&to=2026-12-27&include_draft=1")

@@ -18,6 +18,8 @@
  *   POST  /schedule/weeks/:week/draft       — вернуть в «Черновик»
  *   GET   /schedule/shifts?from=&to=&include_draft=1 — расписание за период (формат getSchedule); менеджер — только своё
  *   GET   /schedule/log?week=&manager_id=&action=&before_id= — история изменений (полный доступ)
+ * Jarvis (ADMIN_KEY):
+ *   GET   /admin/schedule/shifts?from=&to=&include_draft=1 — то же расписание за период, все менеджеры
  * Каждое изменение пишется в sched_log (кто, когда, было → стало).
  */
 import {
@@ -179,7 +181,13 @@ async function readState(env, { login, lead, users, week }) {
 }
 
 export async function handleSchedule(ctx) {
-  const { request, env, path, method, requireUser, loadUsers, readJson, HttpError } = ctx;
+  const { request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError } = ctx;
+  if (method === "GET" && path === "/admin/schedule/shifts") {
+    requireAdmin(request, env);
+    const q = new URL(request.url).searchParams;
+    const [from, to] = wrapInput(HttpError, () => normalizeRangeDays(q.get("from") || new Date().toISOString().slice(0, 10), q.get("to")));
+    return { ok: true, ...(await readEntries(env, { from, to, includeDraft: q.get("include_draft") === "1", lead: true })) };
+  }
   if (!path.startsWith("/schedule/")) return undefined;
 
   const tokenUser = await requireUser(request, env);
