@@ -167,3 +167,133 @@ def test_monitor_service_run(tmp_path):
             await db.close()
 
     asyncio.run(run())
+
+
+# ---------- шаг 6: Binotel ----------
+def _bt_call(**kw):
+    c = {
+        "generalCallID": "7078434716",
+        "callID": "7078434716",
+        "startTime": "1797959017",  # 2026-12-22 19:03:37 Киев
+        "callType": "0",
+        "internalNumber": "902",
+        "externalNumber": "0931112233",
+        "waitsec": "12",
+        "billsec": "95",
+        "disposition": "ANSWER",
+        "pbxNumberData": {"number": "0931703105", "name": "Лайф"},
+    }
+    c.update(kw)
+    return c
+
+
+def test_binotel_call_event_kinds_and_branch():
+    from modules.monitor.binotel import call_event, call_events
+
+    e = call_event(_bt_call())
+    assert e["kind"] == "call_in" and e["branch_id"] == "karetny" and e["actor"] == "902"
+    assert e["at"] == "2026-12-22T17:03:37.000Z" and e["day"] == "2026-12-22"
+    assert (e["duration_sec"], e["wait_sec"], e["phone"], e["text"]) == (95, 12, "0931112233", "0931703105")
+    assert e["key"] == "bt7078434716i"
+    assert call_event(_bt_call(internalNumber="907"))["branch_id"] == "segedska"
+    sah = call_event(_bt_call(internalNumber="903"))
+    assert sah["kind"] == "call_in" and sah["branch_id"] is None, "Сахарова — без филиала"
+    miss = call_event(_bt_call(internalNumber="822", disposition="CANCEL", billsec="0"))
+    assert miss["kind"] == "call_missed" and miss["branch_id"] is None and miss["actor"] == "822"
+    vm = call_event(_bt_call(internalNumber="", disposition="VM"))
+    assert vm["kind"] == "call_missed" and vm["actor"] == "822"
+    out = call_event(_bt_call(callType="1", internalNumber="907", disposition="BUSY", billsec="0"))
+    assert out["kind"] == "call_out" and out["branch_id"] == "segedska" and out["key"].endswith("o")
+    assert call_events([_bt_call(startTime=""), _bt_call(generalCallID="", callID="")]) == []
+
+
+def test_binotel_client_period_and_errors():
+    import httpx
+
+    from modules.monitor.binotel import BinotelClient, BinotelError
+
+    seen = []
+
+    def handler(req):
+        body = json.loads(req.content)
+        seen.append((req.url.path, body["startTime"], body["stopTime"], body["key"]))
+        if body["key"] == "bad":
+            return httpx.Response(200, json={"status": "error", "code": 120, "message": "Wrong key"})
+        return httpx.Response(200, json={"status": "success", "callDetails": {"1": _bt_call()}})
+
+    bt = BinotelClient("k", "s", transport=httpx.MockTransport(handler))
+    calls = asyncio.run(bt.calls_for_day(__import__("datetime").date(2026, 12, 22)))
+    assert len(calls) == 2
+    assert [p for p, *_ in seen] == ["/api/4.0/stats/incoming-calls-for-period.json", "/api/4.0/stats/outgoing-calls-for-period.json"]
+    assert seen[0][2] - seen[0][1] == 86399 and seen[0][1] == 1797890400, "местные сутки Киева"
+    try:
+        asyncio.run(BinotelClient("bad", "s", transport=httpx.MockTransport(handler)).calls_for_day(__import__("datetime").date(2026, 12, 22)))
+        raise AssertionError("ожидалась ошибка")
+    except BinotelError as exc:
+        assert "Wrong key" in str(exc)
+
+
+def test_monitor_service_with_binotel(tmp_path):
+    from core.db import Database
+    from modules.monitor import service as svc
+
+    class G:
+        async def _repair_orders_page(self, **kw):
+            return {"html": ""}
+
+        async def repair_orders(self, **kw):
+            return {"orders": []}
+
+        async def aclose(self):
+            pass
+
+    class Fb:
+        configured = True
+        sent = []
+
+        async def put_monitor_events(self, events):
+            self.sent.extend(events)
+            return {"saved": len(events)}
+
+        async def put_monitor_gincore_authors(self, authors):
+            return {"authors": 0}
+
+    class Bt:
+        configured = True
+        days = []
+
+        def __init__(self, fail=False):
+            self.fail = fail
+
+        async def calls_for_day(self, day):
+            if self.fail:
+                raise RuntimeError("нет связи")
+            self.days.append(day)
+            return [_bt_call(generalCallID=str(len(self.days)))]
+
+    async def run():
+        db = Database(tmp_path / "b.db")
+        await db.connect()
+        try:
+            fb = Fb()
+
+            async def gf():
+                return G()
+
+            bt = Bt()
+            s = svc.MonitorService(db, gincore_client_factory=gf, feedback_client_factory=lambda: fb, binotel_client_factory=lambda: bt)
+            await s.sync()
+            await s._task
+            st = await s.get_sync_state()
+            assert st["status"] == "done" and "звонков 14" in st["message"], st
+            assert len(bt.days) == svc.FIRST_WINDOW_DAYS and bt.days[-1] == svc.kyiv_today()
+            assert sum(1 for e in fb.sent if e["source"] == "binotel") == 14
+            s2 = svc.MonitorService(db, gincore_client_factory=gf, feedback_client_factory=lambda: fb, binotel_client_factory=lambda: Bt(fail=True))
+            await s2.sync()
+            await s2._task
+            st = await s2.get_sync_state()
+            assert st["status"] == "done" and "Binotel: ошибка" in st["message"], "ошибка Binotel не ломает сборку"
+        finally:
+            await db.close()
+
+    asyncio.run(run())

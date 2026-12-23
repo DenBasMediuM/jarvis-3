@@ -169,7 +169,7 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0011_monitor_
 | PUT | `/admin/monitor/gincore-authors` | Jarvis (`ADMIN_KEY`): `{authors: [{name, events, last_day}]}` → `meta.monitor_gincore_authors` |
 | GET | `/admin/monitor/links` | Jarvis (`ADMIN_KEY`): привязки для сборки событий |
 | PUT | `/admin/monitor/events` | Jarvis (`ADMIN_KEY`): `{events: [{key, source, day, at, actor, kind, order_id, detail, text}]}` (≤ 2000) → `{saved, bad}`; повтор ключа не дублирует |
-| GET | `/monitor/day?date=ГГГГ-ММ-ДД` | день по менеджерам (местный день Киева): смены, события Gincore / «Сбора отзывов» / Telegram / витрины, сводка; подменные без смены скрыты; `unlinked` — непривязанные авторы; `synced_at` — последняя сборка событий Gincore |
+| GET | `/monitor/day?date=ГГГГ-ММ-ДД` | день по менеджерам (местный день Киева): смены, события Gincore / «Сбора отзывов» / Telegram / витрины, сводка; подменные без смены скрыты; `unlinked` — непривязанные авторы; `synced_at` — последняя сборка событий Gincore; `calls` — звонки Binotel дня: `incoming`, `answered_by_line`, `missed` (с `callback_at`), `unassigned` |
 
 Миграция событий: `npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0012_monitor_events.sql`.
 

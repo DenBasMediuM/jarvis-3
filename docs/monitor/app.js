@@ -17,10 +17,15 @@ const KINDS = {
   comment_private: { label: "Внутр. комментарий", color: "#a3afbd" },
   sms: { label: "SMS", color: "#0e9f9a" },
   review_call: { label: "Звонок по отзыву", color: "#c99700" },
+  call_in: { label: "Входящий", color: "#15803d" },
+  call_out: { label: "Исходящий", color: "#65a30d" },
+  call_missed: { label: "Не отвечено", color: "#dc2626" },
   tg_message: { label: "Telegram", color: "#229ed9" },
   vitrine_action: { label: "Витрина", color: "#b0307a" },
 };
 const SUMMARY_COLS = [
+  ["call_in", "Вх."],
+  ["call_out", "Исх."],
   ["accepted", "Приём."],
   ["issued", "Выдачи"],
   ["status", "Статусы"],
@@ -35,7 +40,16 @@ const TG_KIND = { text: "текст", photo: "фото", video: "видео", vo
 
 let DAY = null;
 let DATA = null;
-let SELECTED = null; // id менеджера
+let SELECTED = null; // id менеджера (строкой) или "missed"
+const MISSED_ID = "missed";
+const LINE_NAMES = { 902: "Каретный 902", 907: "Сегедская 907", 911: "Сегедская 911", 903: "Сахарова 903", 912: "912", 822: "группа 822" };
+const BRANCH_NAMES = { karetny: "Каретный", segedska: "Сегедская", levitan: "Левитан" };
+const isCall = (e) => String(e.kind || "").startsWith("call_");
+const fmtSec = (n) => {
+  const v = Math.max(0, Math.round(Number(n) || 0));
+  return v >= 60 ? `${Math.floor(v / 60)} мин${v % 60 ? ` ${v % 60} с` : ""}` : `${v} с`;
+};
+const callMin = (e) => Math.ceil((Number(e.duration_sec) || 0) / 60);
 let FILTER = ""; // вид события в списке
 
 // ---------- время (Киев) ----------
@@ -81,9 +95,30 @@ function showError(e) {
   b.textContent = e ? e.message || String(e) : "";
 }
 
-/** Промежутки внутри смен длиннее GAP_MIN без единого события (только до текущего момента). */
+/** Строки шкалы: менеджеры + «Не отвечено» (общие пропущенные звонки группы 822). */
+function rowsOf() {
+  const list = DATA.managers.map((m) => ({ ...m, id: String(m.id) }));
+  const missed = DATA.calls?.missed || [];
+  if (missed.length) {
+    list.push({
+      id: MISSED_ID,
+      name: "Не отвечено",
+      color: "#dc2626",
+      pseudo: true,
+      shifts: [],
+      events: missed,
+      summary: { total: missed.length, by_kind: { call_missed: missed.length } },
+    });
+  }
+  return list;
+}
+
+/** Промежутки внутри смен длиннее GAP_MIN без единого события (только до текущего момента); разговор — занят. */
 function gapsOf(m) {
-  const marks = m.events.map((e) => minutesOf(e.at));
+  const busy = m.events.map((e) => {
+    const a = minutesOf(e.at);
+    return [a, a + (isCall(e) ? callMin(e) : 0)];
+  });
   const nowMin = DAY === todayKyiv() ? minutesOf(new Date().toISOString()) : 24 * 60;
   const out = [];
   for (const sh of m.shifts) {
@@ -92,8 +127,12 @@ function gapsOf(m) {
     if (a == null || b == null) continue;
     b = Math.min(b, nowMin);
     if (b <= a) continue;
-    const pts = [a, ...marks.filter((x) => x > a && x < b), b];
-    for (let i = 1; i < pts.length; i++) if (pts[i] - pts[i - 1] > GAP_MIN) out.push([pts[i - 1], pts[i]]);
+    let cur = a; // свободно с cur
+    for (const [x, y] of busy.filter(([x, y]) => y >= a && x <= b).sort((p, q) => p[0] - q[0])) {
+      if (x - cur > GAP_MIN) out.push([cur, Math.min(x, b)]);
+      cur = Math.max(cur, y);
+    }
+    if (b - cur > GAP_MIN) out.push([cur, b]);
   }
   return out;
 }
@@ -111,7 +150,7 @@ function axisRange(managers) {
     for (const e of m.events) {
       const x = minutesOf(e.at);
       lo = Math.min(lo, x);
-      hi = Math.max(hi, x + 1);
+      hi = Math.max(hi, x + 1 + (isCall(e) ? callMin(e) : 0));
     }
   }
   return [Math.floor(lo / 60) * 60, Math.min(24 * 60, Math.ceil(hi / 60) * 60)];
@@ -126,8 +165,25 @@ function eventTitle(e) {
   if (e.kind === "status" && e.detail) parts.push(`→ ${e.detail}`);
   if (e.kind === "tg_message") parts.push(`${e.chat || "чат"}${e.detail && e.detail !== "text" ? ` (${TG_KIND[e.detail] || e.detail})` : ""}`);
   if (e.kind === "vitrine_action" && e.detail) parts.push(e.detail);
+  if (isCall(e)) {
+    parts.push(...callParts(e));
+    return parts.join(" · ");
+  }
   if (e.text) parts.push(e.text);
   return parts.join(" · ");
+}
+
+function callParts(e) {
+  const p = [];
+  if (e.kind !== "call_missed") p.push(LINE_NAMES[e.line] || e.line || "");
+  if (e.kind === "call_missed") p.push(`звонил ${fmtSec(e.wait_sec)}${e.detail === "VM" ? ", нерабочее время — голосовая почта" : ""}`);
+  else if (e.detail && e.detail !== "ANSWER") p.push(e.kind === "call_out" ? "не дозвонились" : e.detail);
+  else p.push(`разговор ${fmtSec(e.duration_sec)}`, `ответили через ${fmtSec(e.wait_sec)}`);
+  if (e.phone) p.push(e.phone);
+  if (e.kind === "call_missed") {
+    p.push(e.callback_at ? `${e.callback_kind === "call_out" ? "перезвонили" : "дозвонился сам"} в ${hhmm(e.callback_at)} (${LINE_NAMES[e.callback_line] || e.callback_line})` : "не перезвонили");
+  }
+  return p.filter(Boolean);
 }
 
 // ---------- отрисовка ----------
@@ -140,7 +196,7 @@ function renderLegend() {
 
 function renderTimeline() {
   const box = $("#mn-timeline");
-  const managers = DATA.managers;
+  const managers = rowsOf();
   if (!managers.length) {
     box.innerHTML = `<p class="mn-muted">Нет карточек менеджеров для этого дня.</p>`;
     return;
@@ -178,14 +234,17 @@ function renderTimeline() {
     const evs = m.events
       .map((e, i) => {
         const k = KINDS[e.kind] || { color: "#888" };
-        const lane = e.source === "telegram" || e.source === "vitrine" ? "is-low" : "is-high";
-        return `<button type="button" class="mn-ev ${lane}" style="left:${pct(minutesOf(e.at))};background:${k.color}" data-m="${m.id}" data-i="${i}" title="${esc(eventTitle(e))}"></button>`;
+        const lane = isCall(e) ? "is-call" : e.source === "telegram" || e.source === "vitrine" ? "is-low" : "is-high";
+        const w = isCall(e) && callMin(e) > 1 ? `;width:calc(${((callMin(e) / span) * 100).toFixed(3)}% + 2px)` : "";
+        return `<button type="button" class="mn-ev ${lane}${e.callback_at === null ? " is-nocb" : ""}" style="left:${pct(minutesOf(e.at))};background:${k.color}${w}" data-m="${m.id}" data-i="${i}" title="${esc(eventTitle(e))}"></button>`;
       })
       .join("");
-    const sub = m.shifts.length
-      ? m.shifts.map(shiftText).join(", ")
-      : "нет смены";
-    return `<div class="mn-row ${SELECTED === m.id ? "is-selected" : ""}" data-row="${m.id}" style="--mc:${color}">
+    const sub = m.pseudo
+      ? `все филиалы · ${m.events.length}`
+      : m.shifts.length
+        ? m.shifts.map(shiftText).join(", ")
+        : "нет смены";
+    return `<div class="mn-row ${SELECTED === m.id ? "is-selected" : ""}${m.pseudo ? " is-pseudo" : ""}" data-row="${m.id}" style="--mc:${color}">
       <button type="button" class="mn-name" data-pick="${m.id}"><b>${esc(m.name)}</b><small>${esc(sub)}</small></button>
       <div class="mn-track">${grid}${shifts}${gaps}${nowLine}${evs}</div>
     </div>`;
@@ -200,9 +259,11 @@ function count(m, key) {
   return key.split("+").reduce((s, k) => s + (m.summary.by_kind[k] || 0), 0);
 }
 function renderSummary() {
-  const head = `<thead><tr><th>Менеджер</th><th>Смена</th><th>Первое – последнее</th><th>Всего</th>${SUMMARY_COLS.map(([, l]) => `<th>${l}</th>`).join("")}<th title="Промежутки в смене больше ${GAP_MIN} мин без событий">Без следов</th></tr></thead>`;
-  const body = DATA.managers
+  const head = `<thead><tr><th>Менеджер</th><th>Смена</th><th>Первое – последнее</th><th>Всего</th>${SUMMARY_COLS.map(([, l]) => `<th>${l}</th>`).join("")}<th title="Сумма разговоров по телефону">Разговор</th><th title="Промежутки в смене больше ${GAP_MIN} мин без событий (разговор по телефону считается занятостью)">Без следов</th></tr></thead>`;
+  const body = rowsOf()
+    .filter((m) => !m.pseudo)
     .map((m) => {
+      const talk = m.events.filter(isCall).reduce((x, e) => x + (Number(e.duration_sec) || 0), 0);
       const gaps = gapsOf(m);
       const gapMin = gaps.reduce((s, [a, b]) => s + (b - a), 0);
       const shift = m.shifts.length ? m.shifts.map((sh) => esc(shiftText(sh))).join("<br>") : `<span class="mn-muted">—</span>`;
@@ -214,19 +275,38 @@ function renderSummary() {
         <td><span class="mn-dot" style="background:${m.color || "#5d6b7c"}"></span><b>${esc(m.name)}</b>${warn.length ? `<br><small class="mn-muted">${esc(warn.join(", "))}</small>` : ""}</td>
         <td>${shift}</td><td>${span}</td><td><b>${m.summary.total}</b></td>
         ${SUMMARY_COLS.map(([k]) => `<td>${count(m, k) || `<span class="mn-muted">·</span>`}</td>`).join("")}
+        <td>${talk ? fmtDur(Math.round(talk / 60)) : `<span class="mn-muted">·</span>`}</td>
         <td>${gaps.length ? `${gaps.length} · ${fmtDur(gapMin)}` : `<span class="mn-muted">—</span>`}</td>
       </tr>`;
     })
     .join("");
   $("#mn-summary").innerHTML = head + `<tbody>${body}</tbody>`;
+  renderCalls();
+}
+
+/** Итог по звонкам дня: входящие по линиям, пропущенные, перезвоны, звонки без менеджера в смене. */
+function renderCalls() {
+  const box = $("#mn-calls");
+  const c = DATA.calls;
+  box.hidden = !c || !c.incoming;
+  if (box.hidden) return;
+  const missed = c.missed || [];
+  const noCb = missed.filter((e) => !e.callback_at).length;
+  const byLine = Object.entries(c.answered_by_line || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([l, n]) => `${esc(LINE_NAMES[l] || l)} ${n}`)
+    .join(", ");
+  const pctMissed = Math.round((missed.length / c.incoming) * 100);
+  const un = Object.entries(c.unassigned || {}).map(([b, n]) => `${esc(BRANCH_NAMES[b] || b)} ${n}`);
+  box.innerHTML = `<b>Звонки:</b> входящих ${c.incoming}; ответили — ${byLine || "никто"}; <b class="${pctMissed >= 15 ? "mn-bad" : ""}">не отвечено ${missed.length} (${pctMissed}%)</b>${missed.length ? `, из них не перезвонили ${noCb}` : ""}.${un.length ? ` Без менеджера в смене: ${un.join(", ")}.` : ""}`;
 }
 
 function renderDetail(focus) {
   const card = $("#mn-detail-card");
-  const m = DATA.managers.find((x) => x.id === SELECTED);
+  const m = rowsOf().find((x) => x.id === SELECTED);
   card.hidden = !m;
   if (!m) return;
-  $("#mn-detail-title").textContent = `${m.name}: события за день (${m.events.length})`;
+  $("#mn-detail-title").textContent = m.pseudo ? `Не отвечено за день: ${m.events.length} — звонок шёл на все телефоны, никто не взял` : `${m.name}: события за день (${m.events.length})`;
   const kinds = [...new Set(m.events.map((e) => e.kind))];
   if (FILTER && !kinds.includes(FILTER)) FILTER = "";
   $("#mn-filters").innerHTML = [`<button type="button" class="mn-chip ${!FILTER ? "is-on" : ""}" data-filter="">Все</button>`]
@@ -241,7 +321,9 @@ function renderDetail(focus) {
       if (e.kind === "status" && e.detail) what += `→ ${esc(e.detail)} `;
       if (e.kind === "tg_message") what += `<span class="mn-muted">${esc(e.chat || "чат")}${e.detail && e.detail !== "text" ? ` · ${esc(TG_KIND[e.detail] || e.detail)}` : ""}</span> `;
       if (e.kind === "vitrine_action") what += `<span class="mn-muted">${esc(e.detail || "")}</span> `;
-      return `<tr id="mn-ev-${i}"><td class="mn-time">${hhmm(e.at)}</td><td><span class="mn-dot" style="background:${KINDS[e.kind]?.color || "#888"}"></span>${esc(KINDS[e.kind]?.label || e.kind)}</td><td>${what}${esc(e.text || "")}</td></tr>`;
+      if (isCall(e)) what = esc(callParts(e).join(" · "));
+      const text = isCall(e) ? "" : esc(e.text || "");
+      return `<tr id="mn-ev-${i}"><td class="mn-time">${hhmm(e.at)}</td><td><span class="mn-dot" style="background:${KINDS[e.kind]?.color || "#888"}"></span>${esc(KINDS[e.kind]?.label || e.kind)}</td><td>${what}${text}</td></tr>`;
     })
     .join("");
   $("#mn-events").innerHTML = rows || `<tr><td class="mn-muted">Событий нет.</td></tr>`;
@@ -275,8 +357,8 @@ function renderNoHours() {
 function renderMeta() {
   const s = DATA.synced_at;
   $("#mn-meta").textContent = s
-    ? `События Gincore собраны: ${new Date(s).toLocaleString("ru-RU", { timeZone: "Europe/Kyiv", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Telegram и витрина — сразу.`
-    : "События Gincore ещё не собирались (Jarvis → Обновления → «Монитор СЦ»).";
+    ? `Gincore и звонки собраны: ${new Date(s).toLocaleString("ru-RU", { timeZone: "Europe/Kyiv", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Telegram и витрина — сразу.`
+    : "События Gincore и звонки ещё не собирались (Jarvis → Обновления → «Монитор СЦ»).";
 }
 
 function render(focus) {
@@ -297,7 +379,7 @@ async function load(day) {
     const data = await api(`/monitor/day?date=${encodeURIComponent(day)}`);
     if (DAY !== day) return; // пока грузили, выбрали другой день
     DATA = data;
-    if (SELECTED != null && !DATA.managers.some((m) => m.id === SELECTED)) SELECTED = null;
+    if (SELECTED != null && !rowsOf().some((m) => m.id === SELECTED)) SELECTED = null;
     showError(null);
     render();
   } catch (e) {
@@ -317,9 +399,9 @@ document.addEventListener("DOMContentLoaded", () => {
   renderLegend();
   document.addEventListener("click", (ev) => {
     const evBtn = ev.target.closest(".mn-ev");
-    if (evBtn) return pick(Number(evBtn.dataset.m), Number(evBtn.dataset.i));
+    if (evBtn) return pick(evBtn.dataset.m, Number(evBtn.dataset.i));
     const p = ev.target.closest("[data-pick]");
-    if (p) return pick(Number(p.dataset.pick));
+    if (p) return pick(p.dataset.pick);
     const f = ev.target.closest("[data-filter]");
     if (f) {
       FILTER = f.dataset.filter;
