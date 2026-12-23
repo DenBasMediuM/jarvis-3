@@ -574,6 +574,10 @@ function setTab(tab) {
     location.href = "../schedule/";
     return;
   }
+  if (tab === "monitor") {
+    location.href = "../monitor/";
+    return;
+  }
   document.querySelectorAll(".mod-tab").forEach((btn) => {
     const on = btn.getAttribute("data-tab") === tab;
     btn.classList.toggle("is-active", on);
@@ -1959,10 +1963,11 @@ async function boot() {
     diag: "processes.diag",
     tech: "processes.tech",
     schedule: "processes.schedule",
+    monitor: "processes.monitor",
   };
   const can = (t) => !!auth?.hasAccess?.(access, NEED[t]);
   const IN_PAGE = ["upsell", "debt", "branch_kpi", "reviews_stats", "buffer_quality", "logistics"];
-  const SEPARATE = ["reviews", "outsource", "clients", "diag", "tech", "schedule"];
+  const SEPARATE = ["reviews", "outsource", "clients", "diag", "tech", "schedule", "monitor"];
   let saved = "";
   try {
     saved = localStorage.getItem("jarvis.pages.vyrobotka.tab") || "";
@@ -1974,7 +1979,7 @@ async function boot() {
   if (inPage.length) {
     setTab(inPage.includes(saved) ? saved : inPage[0]);
   } else if (separate.length === 1) {
-    location.replace(`../${{ reviews: "reviews", outsource: "outsource", clients: "clients", diag: "diag", tech: "tech", schedule: "schedule" }[separate[0]]}/`);
+    location.replace(`../${{ reviews: "reviews", outsource: "outsource", clients: "clients", diag: "diag", tech: "tech", schedule: "schedule", monitor: "monitor" }[separate[0]]}/`);
     return;
   } else {
     // только отдельные разделы — показываем вкладки и подсказку, никуда не перебрасываем

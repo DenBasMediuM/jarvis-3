@@ -193,10 +193,12 @@ async function readDay(env, day) {
     });
   }
   const tgNames = new Map(((await tgUsers(env)) || []).map((u) => [Number(u.user_id), u.name]));
+  const synced = await env.DB.prepare("SELECT MAX(synced_at) AS at FROM monitor_events WHERE source = 'gincore'").first();
   return {
     ok: true,
     date: day,
     range: { from, to },
+    synced_at: synced?.at || null,
     managers: out,
     hidden_off_shift: hidden,
     unlinked: {
