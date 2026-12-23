@@ -5,7 +5,12 @@
  *   PUT  /monitor/links/:id        — {gincore_name, tg_user_id}; занято другим → 409
  *   PUT  /admin/monitor/gincore-authors — Jarvis (ADMIN_KEY): авторы лент Gincore {authors: [{name, events, last_day}]}
  *   GET  /admin/monitor/links      — Jarvis (ADMIN_KEY): привязки для сборки событий
+ * Шаг 4 — события.
+ *   PUT  /admin/monitor/events     — Jarvis (ADMIN_KEY): {events: [...]} из лент Gincore и «Сбора отзывов»
+ *   GET  /monitor/day?date=        — день по менеджерам: смены, события (Gincore, Telegram, витрина), сводка
  */
+import { readEntries } from "./schedule.js";
+
 export const MONITOR_ACCESS = "processes.monitor";
 const AUTHORS_KEY = "monitor_gincore_authors";
 const now = () => new Date().toISOString();
@@ -61,6 +66,146 @@ async function tgUsers(env) {
   return (r.results || []).filter((u) => !u.is_bot);
 }
 
+export const EVENT_KINDS = new Set(["accepted", "issued", "status", "master", "comment", "comment_private", "sms", "review_call"]);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+const str = (v, n) => (v == null ? null : String(v).slice(0, n) || null);
+
+export function normalizeEvent(e) {
+  const key = str(e?.key, 60);
+  const source = e?.source === "gincore" || e?.source === "jarvis" ? e.source : null;
+  if (!key || !source || !DAY_RE.test(String(e?.day || "")) || !ISO_RE.test(String(e?.at || "")) || !EVENT_KINDS.has(e?.kind)) return null;
+  const actor = cleanName(e?.actor);
+  if (!actor) return null;
+  return { key, source, day: e.day, at: e.at, actor, kind: e.kind, order_id: str(e.order_id, 20), detail: str(e.detail, 120), text: str(e.text, 300) };
+}
+
+/** Смещение Киева от UTC (мин) в момент ts. */
+export function kyivOffsetMin(ts) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Kyiv", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(ts))
+      .map((p) => [p.type, p.value]),
+  );
+  const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
+  return Math.round((local - Math.floor(ts / 60000) * 60000) / 60000);
+}
+
+/** Границы местного дня (Киев) в UTC ISO: [from, to). */
+export function kyivDayRange(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  const startGuess = Date.UTC(y, m - 1, d);
+  const endGuess = Date.UTC(y, m - 1, d + 1);
+  const from = startGuess - kyivOffsetMin(startGuess) * 60000;
+  const to = endGuess - kyivOffsetMin(endGuess) * 60000;
+  return { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+}
+
+const LOG_TABLES = [
+  { table: "outsource_log", area: "Аутсорс мастера" },
+  { table: "clients_log", area: "Постоянные клиенты" },
+  { table: "diag_log", area: "Платная диагностика" },
+  { table: "tech_log", area: "Техотдел" },
+  { table: "sched_log", area: "Расписание" },
+];
+
+async function readDay(env, day) {
+  const { from, to } = kyivDayRange(day);
+  const managers = (await readLinks(env)).filter((m) => m.status !== "inactive");
+  const logins = await env.DB.prepare("SELECT id, login FROM sched_managers WHERE deleted_at IS NULL").all();
+  const loginOf = new Map((logins.results || []).map((r) => [r.id, r.login ? String(r.login).toLowerCase() : null]));
+  const byGincore = new Map();
+  const byTg = new Map();
+  const byLogin = new Map();
+  for (const m of managers) {
+    m.login = loginOf.get(m.id) || null;
+    m.events = [];
+    if (m.gincore_name) byGincore.set(m.gincore_name, m);
+    if (m.tg_user_id != null) byTg.set(Number(m.tg_user_id), m);
+    if (m.login) byLogin.set(m.login, m);
+  }
+  const { entries } = await readEntries(env, { from: day, to: day, includeDraft: true, lead: true });
+  const shiftsOf = new Map();
+  for (const e of entries) {
+    if (e.default || e.manager_id == null) continue;
+    if (!shiftsOf.has(e.manager_id)) shiftsOf.set(e.manager_id, []);
+    shiftsOf.get(e.manager_id).push({ branch_id: e.branch_id, branch_name: e.branch_name, start: e.start, end: e.end, week_status: e.week_status });
+  }
+
+  const unlinked = new Map();
+  const ev = await env.DB.prepare("SELECT * FROM monitor_events WHERE day = ? ORDER BY at").bind(day).all();
+  for (const r of ev.results || []) {
+    const m = r.source === "gincore" ? byGincore.get(r.actor) : byLogin.get(String(r.actor).toLowerCase());
+    if (!m) {
+      if (r.source === "gincore") unlinked.set(r.actor, (unlinked.get(r.actor) || 0) + 1);
+      continue;
+    }
+    m.events.push({ at: r.at, source: r.source, kind: r.kind, order_id: r.order_id, detail: r.detail, text: r.text });
+  }
+
+  const tg = await env.DB.prepare(
+    `SELECT m.at, m.user_id, m.kind, m.length, m.is_reply, m.is_forward, c.title AS chat, substr(t.text, 1, 200) AS text
+       FROM tg_messages m JOIN tg_chats c ON c.chat_id = m.chat_id
+       LEFT JOIN tg_texts t ON t.chat_id = m.chat_id AND t.message_id = m.message_id
+      WHERE m.at >= ? AND m.at < ? ORDER BY m.at`,
+  )
+    .bind(from, to)
+    .all();
+  const tgUnlinked = new Map();
+  for (const r of tg.results || []) {
+    const m = byTg.get(Number(r.user_id));
+    if (!m) {
+      tgUnlinked.set(r.user_id, (tgUnlinked.get(r.user_id) || 0) + 1);
+      continue;
+    }
+    m.events.push({ at: r.at, source: "telegram", kind: "tg_message", detail: r.kind, chat: r.chat, text: r.text, length: r.length });
+  }
+
+  for (const { table, area } of LOG_TABLES) {
+    const r = await env.DB.prepare(`SELECT at, login, action, text FROM ${table} WHERE at >= ? AND at < ? ORDER BY at`).bind(from, to).all();
+    for (const x of r.results || []) {
+      const m = byLogin.get(String(x.login || "").toLowerCase());
+      if (m) m.events.push({ at: x.at, source: "vitrine", kind: "vitrine_action", detail: `${area}: ${x.action}`, text: str(x.text, 200) });
+    }
+  }
+
+  const out = [];
+  let hidden = 0;
+  for (const m of managers) {
+    const shifts = shiftsOf.get(m.id) || [];
+    // подменные — только в дни, когда стоят в смене
+    if (m.status === "substitute" && !shifts.length) {
+      hidden += m.events.length;
+      continue;
+    }
+    m.events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    const byKind = {};
+    for (const e of m.events) byKind[e.kind] = (byKind[e.kind] || 0) + 1;
+    out.push({
+      id: m.id,
+      name: m.name,
+      color: m.color,
+      status: m.status,
+      linked: { gincore: !!m.gincore_name, telegram: m.tg_user_id != null, login: !!m.login },
+      shifts,
+      events: m.events,
+      summary: { total: m.events.length, by_kind: byKind, first_at: m.events[0]?.at || null, last_at: m.events.at(-1)?.at || null },
+    });
+  }
+  const tgNames = new Map(((await tgUsers(env)) || []).map((u) => [Number(u.user_id), u.name]));
+  return {
+    ok: true,
+    date: day,
+    range: { from, to },
+    managers: out,
+    hidden_off_shift: hidden,
+    unlinked: {
+      gincore: [...unlinked].map(([name, events]) => ({ name, events })).sort((a, b) => b.events - a.events),
+      telegram: [...tgUnlinked].map(([user_id, events]) => ({ user_id, name: tgNames.get(Number(user_id)) || null, events })),
+    },
+  };
+}
+
 export async function handleMonitor({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError }) {
   let m;
   if (path === "/admin/monitor/gincore-authors" && method === "PUT") {
@@ -73,6 +218,29 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
       .bind(AUTHORS_KEY, JSON.stringify(authors), now())
       .run();
     return { ok: true, authors: authors.length };
+  }
+  if (path === "/admin/monitor/events" && method === "PUT") {
+    requireAdmin(request, env);
+    const body = await readJson(request);
+    const list = Array.isArray(body.events) ? body.events.slice(0, 2000) : [];
+    let saved = 0;
+    let bad = 0;
+    const at = now();
+    for (const raw of list) {
+      const e = normalizeEvent(raw);
+      if (!e) {
+        bad++;
+        continue;
+      }
+      const r = await env.DB.prepare(
+        `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at)
+        .run();
+      if (r.meta?.changes) saved++;
+    }
+    return { ok: true, received: list.length, saved, bad };
   }
   if (path === "/admin/monitor/links" && method === "GET") {
     requireAdmin(request, env);
@@ -89,6 +257,12 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
   if (method === "GET" && path === "/monitor/links") {
     const { authors, updated_at } = await readAuthors(env);
     return { ok: true, managers: await readLinks(env), tg_users: await tgUsers(env), gincore_authors: authors, gincore_authors_at: updated_at };
+  }
+
+  if (method === "GET" && path === "/monitor/day") {
+    const day = new URL(request.url).searchParams.get("date") || new Date(Date.now() + kyivOffsetMin(Date.now()) * 60000).toISOString().slice(0, 10);
+    if (!DAY_RE.test(day)) throw new HttpError(400, "bad_date", "Дата — ГГГГ-ММ-ДД");
+    return readDay(env, day);
   }
 
   if (method === "PUT" && (m = path.match(/^\/monitor\/links\/(\d+)$/))) {

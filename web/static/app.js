@@ -6798,6 +6798,12 @@ async function runUpdatesAction(actionId) {
       res = await fetch("/api/buffer-quality/export-pages", { method: "POST" });
     } else if (actionId === "diag-sync") {
       res = await fetch("/api/diag/sync", { method: "POST" });
+    } else if (actionId === "monitor-sync" || actionId === "monitor-sync-old") {
+      res = await fetch("/api/monitor/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(actionId === "monitor-sync-old" ? { include_old: true } : {}),
+      });
     } else if (actionId === "tech-sync") {
       res = await fetch("/api/tech/sync", { method: "POST" });
     } else if (actionId === "tech-backfill") {
@@ -6842,6 +6848,8 @@ async function runUpdatesAction(actionId) {
       actionId === "logistics-sync" ||
       actionId === "tech-sync" ||
       actionId === "tech-backfill" ||
+      actionId === "monitor-sync" ||
+      actionId === "monitor-sync-old" ||
       actionId === "diag-sync";
     if (needsPoll) startUpdatesPoll();
     await loadUpdatesStatus({ quiet: true });
