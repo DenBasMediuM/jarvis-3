@@ -23,7 +23,7 @@ function fakeD1() {
     first: async () => db.prepare(sql).get(...args) || null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
   });
-  return { prepare: (sql) => stmt(sql), raw: db };
+  return { prepare: (sql) => stmt(sql), batch: async (list) => Promise.all(list.map((x) => x.run())), raw: db };
 }
 const USERS = { users: [{ login: "admin", access: ["processes.schedule_lead", "processes.monitor"] }, { login: "zlatal", access: ["processes.schedule_lead"] }] };
 function call(env, login, method, path, body) {
