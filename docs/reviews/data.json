@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "exported_at": "2026-12-23T07:44:14.461403+00:00",
+  "exported_at": "2026-12-23T16:19:03.230288+00:00",
   "source": "jarvis-reviews",
   "branches": [
     {
@@ -5605,31 +5605,31 @@
   ],
   "google_latest": [
     {
-      "id": 67,
-      "day": "2026-12-20",
+      "id": 70,
+      "day": "2026-12-23",
       "branch_id": "karetnaya",
       "rating": 3.9,
-      "review_count": 847,
+      "review_count": 849,
       "noted_by": "vikid1",
-      "noted_at": "2026-12-20T07:32:49.255Z"
+      "noted_at": "2026-12-23T13:16:12.281Z"
     },
     {
-      "id": 69,
-      "day": "2026-12-20",
+      "id": 72,
+      "day": "2026-12-23",
       "branch_id": "levitana",
       "rating": 3.0,
       "review_count": 10,
       "noted_by": "vikid1",
-      "noted_at": "2026-12-20T07:32:49.255Z"
+      "noted_at": "2026-12-23T13:16:12.281Z"
     },
     {
-      "id": 68,
-      "day": "2026-12-20",
+      "id": 71,
+      "day": "2026-12-23",
       "branch_id": "segedskaya",
       "rating": 4.3,
-      "review_count": 251,
+      "review_count": 255,
       "noted_by": "vikid1",
-      "noted_at": "2026-12-20T07:32:49.255Z"
+      "noted_at": "2026-12-23T13:16:12.281Z"
     }
   ],
   "google_series": {
@@ -5651,7 +5651,8 @@
       "2026-12-17",
       "2026-12-18",
       "2026-12-19",
-      "2026-12-20"
+      "2026-12-20",
+      "2026-12-23"
     ],
     "by_branch": {
       "karetnaya": [
@@ -5762,6 +5763,12 @@
           "rating": 3.9,
           "review_count": 847,
           "noted_at": "2026-12-20T07:32:49.255Z"
+        },
+        {
+          "day": "2026-12-23",
+          "rating": 3.9,
+          "review_count": 849,
+          "noted_at": "2026-12-23T13:16:12.281Z"
         }
       ],
       "levitana": [
@@ -5872,6 +5879,12 @@
           "rating": 3.0,
           "review_count": 10,
           "noted_at": "2026-12-20T07:32:49.255Z"
+        },
+        {
+          "day": "2026-12-23",
+          "rating": 3.0,
+          "review_count": 10,
+          "noted_at": "2026-12-23T13:16:12.281Z"
         }
       ],
       "segedskaya": [
@@ -5982,6 +5995,12 @@
           "rating": 4.3,
           "review_count": 251,
           "noted_at": "2026-12-20T07:32:49.255Z"
+        },
+        {
+          "day": "2026-12-23",
+          "rating": 4.3,
+          "review_count": 255,
+          "noted_at": "2026-12-23T13:16:12.281Z"
         }
       ]
     }
