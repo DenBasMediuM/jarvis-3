@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-23T07:44:14.484130+00:00",
+  "exported_at": "2026-12-23T12:05:29.759405+00:00",
   "pbkdf2_iterations": 200000,
   "users": [
     {
@@ -25,7 +25,8 @@
         "processes.diag_lead",
         "processes.logistics",
         "processes.tech",
-        "processes.tech_lead"
+        "processes.tech_lead",
+        "processes.schedule_lead"
       ],
       "fb_salt": "78caf3a032bf1a5c1119dd14d8a0f1ef",
       "fb_verifier": "3ae7a8513f708330a256a1e4c9720319abe3e5403b024696adb7b99c5b8a3250"
@@ -96,7 +97,8 @@
         "processes.clients",
         "processes.clients_lead",
         "processes.diag_lead",
-        "processes.logistics"
+        "processes.logistics",
+        "processes.schedule_lead"
       ],
       "fb_salt": "0044118284e5d7e5400c80a082e14027",
       "fb_verifier": "0ba17d89dc55ac3fafaa13b541d8e3fe4640933d83e71fdc3030f89c5b34774b"
