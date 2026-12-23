@@ -118,6 +118,9 @@ npx wrangler deploy
 | POST | `/schedule/weeks/:week/approve` | «Утверждено» (кто, когда) |
 | POST | `/schedule/weeks/:week/draft` | вернуть в «Черновик» |
 
+| GET | `/schedule/shifts?from=&to=&include_draft=1` | расписание за период (≤ 62 дней): `entries` — дата, филиал, менеджер, часы, статус недели; без `include_draft` — только утверждённые недели; менеджер — только своё |
+| GET | `/schedule/log?week=&manager_id=&action=&before_id=&limit=` | история изменений (полный доступ), `more` — есть ещё |
+
 К любому запросу можно добавить `?week=ГГГГ-ММ-ДД` — ответ вернёт эту неделю (смены, статус).
 
 ## Раздел «Платная диагностика» (`src/diag.js`)

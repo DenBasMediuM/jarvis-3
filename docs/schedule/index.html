@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261223-schedule3" />
-  <script src="../shared/auth.js?v=20261223-schedule3"></script>
-  <script src="./app.js?v=20261223-schedule3" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223-schedule4" />
+  <script src="../shared/auth.js?v=20261223-schedule4"></script>
+  <script src="./app.js?v=20261223-schedule4" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -44,6 +44,9 @@
 
     <nav class="mod-tabs" role="tablist">
       <button type="button" class="mod-tab is-active" data-sctab="week">Неделя</button>
+      <button type="button" class="mod-tab" data-sctab="today">Сегодня</button>
+      <button type="button" class="mod-tab" data-sctab="person">По менеджеру</button>
+      <button type="button" class="mod-tab" data-sctab="history" data-lead hidden>История</button>
       <button type="button" class="mod-tab" data-sctab="managers">Менеджеры</button>
       <button type="button" class="mod-tab" data-sctab="settings" data-lead hidden>Настройки</button>
     </nav>
@@ -78,6 +81,54 @@
           </aside>
           <div class="sc-gridwrap" id="sc-gridwrap"><div class="sc-grid" id="sc-grid"></div></div>
         </div>
+      </section>
+
+      <section class="sc-panel stack" id="sc-panel-today" hidden>
+        <div class="sc-weekbar">
+          <div class="sc-weeknav">
+            <button type="button" class="sc-btn sc-btn-muted" data-day="-1" aria-label="Предыдущий день">‹</button>
+            <button type="button" class="sc-btn sc-btn-muted" data-day="0">Сегодня</button>
+            <button type="button" class="sc-btn sc-btn-muted" data-day="1" aria-label="Следующий день">›</button>
+          </div>
+          <div class="sc-weektitle"><b id="sc-today-label">…</b><span class="sc-status" id="sc-today-status" hidden></span></div>
+        </div>
+        <div class="sc-today" id="sc-today"></div>
+      </section>
+
+      <section class="sc-panel stack" id="sc-panel-person" hidden>
+        <div class="sc-weekbar">
+          <div class="sc-weeknav">
+            <button type="button" class="sc-btn sc-btn-muted" data-week="-1" aria-label="Предыдущая неделя">‹</button>
+            <button type="button" class="sc-btn sc-btn-muted" data-week="0">Текущая</button>
+            <button type="button" class="sc-btn sc-btn-muted" data-week="1" aria-label="Следующая неделя">›</button>
+          </div>
+          <div class="sc-weektitle"><b id="sc-person-week">…</b></div>
+          <select class="sc-input sc-person-select" id="sc-person-select" data-lead hidden></select>
+        </div>
+        <div id="sc-person"></div>
+      </section>
+
+      <section class="sc-panel stack" id="sc-panel-history" hidden>
+        <article class="card">
+          <h3>История изменений</h3>
+          <p class="card-sub">Кто, когда и что поменял. «После утверждения» — правка уже утверждённой недели.</p>
+          <div class="sc-toolbar">
+            <select class="sc-input" id="sc-h-week">
+              <option value="week">Показанная неделя</option>
+              <option value="">Все недели и справочник</option>
+            </select>
+            <select class="sc-input" id="sc-h-manager"><option value="">Все менеджеры</option></select>
+            <select class="sc-input" id="sc-h-action">
+              <option value="">Все действия</option>
+              <option value="shift">Смены</option>
+              <option value="week">Неделя: копирование, утверждение</option>
+              <option value="manager">Карточки менеджеров</option>
+              <option value="settings">Настройки филиалов</option>
+            </select>
+          </div>
+          <div id="sc-history"></div>
+          <button type="button" class="sc-btn sc-btn-muted" id="sc-h-more" hidden>Показать ещё</button>
+        </article>
       </section>
 
       <section class="sc-panel stack" id="sc-panel-settings" hidden>

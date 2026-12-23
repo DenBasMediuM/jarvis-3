@@ -16,6 +16,8 @@
  *   POST  /schedule/weeks/:week/copy        — скопировать прошлую неделю {mode: replace | add}; без mode и с непустой неделей — 409
  *   POST  /schedule/weeks/:week/approve     — «Утверждено»
  *   POST  /schedule/weeks/:week/draft       — вернуть в «Черновик»
+ *   GET   /schedule/shifts?from=&to=&include_draft=1 — расписание за период (формат getSchedule); менеджер — только своё
+ *   GET   /schedule/log?week=&manager_id=&action=&before_id= — история изменений (полный доступ)
  * Каждое изменение пишется в sched_log (кто, когда, было → стало).
  */
 import {
@@ -39,6 +41,8 @@ import {
   normalizeShift,
   rowsFor,
   weekDates,
+  normalizeRangeDays,
+  scheduleEntries,
 } from "./schedule_lib.js";
 
 const LOG_LIMIT = 300;
@@ -114,6 +118,25 @@ async function ensureWeek(env, weekStart) {
     .bind(weekStart, nowIso())
     .run();
   return weekRow(env, weekStart);
+}
+
+/** Расписание за период: полный доступ — все, иначе только смены своей карточки. */
+export async function readEntries(env, { from, to, includeDraft = false, login = null, lead = true }) {
+  const managers = await allManagers(env);
+  const mine = lead ? null : visibleManagers(managers, { login, lead }).map((m) => Number(m.id));
+  if (mine && !mine.length) return { from, to, include_draft: includeDraft, entries: [] };
+  const r = await env.DB.prepare(
+    `SELECT * FROM sched_shifts WHERE deleted_at IS NULL AND date >= ? AND date <= ?${mine ? ` AND manager_id IN (${mine.map(() => "?").join(",")})` : ""}`,
+  )
+    .bind(from, to, ...(mine || []))
+    .all();
+  const w = await env.DB.prepare("SELECT week_start, status FROM sched_weeks WHERE week_start >= ? AND week_start <= ?")
+    .bind(mondayOf(from), to)
+    .all();
+  const weeks = Object.fromEntries((w.results || []).map((x) => [x.week_start, x.status]));
+  let entries = scheduleEntries(r.results || [], { managers, settings: await readSettings(env), weeks });
+  if (!includeDraft) entries = entries.filter((e) => e.week_status === "approved");
+  return { from, to, include_draft: includeDraft, entries };
 }
 
 async function readState(env, { login, lead, users, week }) {
@@ -290,6 +313,43 @@ export async function handleSchedule(ctx) {
     await env.DB.prepare("DELETE FROM sched_photos WHERE manager_id = ?").bind(id).run();
     await logAction(env, { login, action: "manager_delete", manager_id: id, before: { name: before.name }, text: before.name });
     return ok();
+  }
+
+  // ---------- расписание за период (для «Сегодня», «По менеджеру» и других модулей) ----------
+  if (method === "GET" && path === "/schedule/shifts") {
+    const q = new URL(request.url).searchParams;
+    const [from, to] = wrapInput(HttpError, () => normalizeRangeDays(q.get("from") || new Date().toISOString().slice(0, 10), q.get("to")));
+    return { ok: true, rights, login, ...(await readEntries(env, { from, to, includeDraft: q.get("include_draft") === "1", login, lead: rights.lead })) };
+  }
+
+  // ---------- история ----------
+  if (method === "GET" && path === "/schedule/log") {
+    needLead();
+    const q = new URL(request.url).searchParams;
+    const where = [];
+    const args = [];
+    if (q.get("week")) {
+      where.push("week_start = ?");
+      args.push(mondayOf(wrapInput(HttpError, () => isoDay(q.get("week")))));
+    }
+    if (q.get("manager_id")) {
+      where.push("manager_id = ?");
+      args.push(Number(q.get("manager_id")) || 0);
+    }
+    if (q.get("action")) {
+      where.push("action LIKE ?");
+      args.push(`${String(q.get("action")).replace(/[^a-z_]/g, "")}%`);
+    }
+    if (q.get("before_id")) {
+      where.push("id < ?");
+      args.push(Number(q.get("before_id")) || 0);
+    }
+    const limit = Math.min(500, Math.max(1, Number(q.get("limit")) || 200));
+    const r = await env.DB.prepare(`SELECT * FROM sched_log ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC LIMIT ?`)
+      .bind(...args, limit + 1)
+      .all();
+    const items = r.results || [];
+    return { ok: true, items: items.slice(0, limit), more: items.length > limit };
   }
 
   // ---------- смены ----------

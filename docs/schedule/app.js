@@ -182,6 +182,18 @@ async function loadAll() {
 function withWeek(path) {
   return WEEK ? `${path}${path.includes("?") ? "&" : "?"}week=${WEEK}` : path;
 }
+/** Тихо перечитать неделю (правки коллеги с другого устройства); не мешает перетаскиванию и сохранению. */
+async function refreshQuiet() {
+  if (pending || drag.el) return;
+  try {
+    const data = await api("GET", withWeek("/schedule/state"));
+    if (pending || drag.el) return;
+    applyState(data);
+    renderAll();
+  } catch {
+    /* сеть моргнула — останутся текущие данные */
+  }
+}
 async function mutate(method, path, body) {
   const data = await api(method, withWeek(path), body);
   await refresh(data);
@@ -601,7 +613,7 @@ function renderWeek() {
     ap.textContent = `Утверждено: ${STATE.week.approved_by || "—"}, ${fmtDateTime(STATE.week.approved_at)}.${RIGHTS.lead ? " Изменения можно вносить — каждое попадает в историю." : ""}`;
   }
   renderChecks(checks);
-  $('[data-week="0"]').disabled = mondayKey(today) === dates[0];
+  $$('[data-week="0"]').forEach((b) => (b.disabled = mondayKey(today) === dates[0]));
 
   // панель карточек (полный доступ)
   if (RIGHTS.lead) {
@@ -1066,15 +1078,229 @@ function bindSettings() {
   });
 }
 
+// ---------- «Сегодня»: кто где работает в выбранный день ----------
+let DAY = null; // показанный день, ГГГГ-ММ-ДД
+async function loadToday() {
+  if (!DAY) DAY = todayKey();
+  const box = $("#sc-today");
+  const d = new Date(`${DAY}T12:00:00`);
+  const label = d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+  $("#sc-today-label").textContent = DAY === todayKey() ? `Сегодня, ${label}` : label[0].toUpperCase() + label.slice(1);
+  $$('[data-day="0"]').forEach((b) => (b.disabled = DAY === todayKey()));
+  box.innerHTML = '<p class="sc-muted">Загрузка…</p>';
+  let data;
+  try {
+    data = await api("GET", `/schedule/shifts?from=${DAY}&to=${DAY}&include_draft=1`);
+  } catch (e) {
+    box.innerHTML = `<p class="sc-err">${esc(e.message || e)}</p>`;
+    return;
+  }
+  const entries = data.entries || [];
+  const st = $("#sc-today-status");
+  const draft = entries.some((e) => e.week_status !== "approved");
+  st.hidden = !entries.length;
+  st.textContent = draft ? "Черновик — неделя ещё не утверждена" : "Утверждено";
+  st.className = `sc-status ${draft ? "is-draft" : "is-approved"}`;
+  if (!RIGHTS.lead) {
+    box.innerHTML = entries.length
+      ? entries.map((e) => todayPerson(e, true)).join("")
+      : `<article class="card sc-today-off"><h3>Выходной</h3><p class="sc-muted">В этот день у вас нет смен.</p></article>`;
+    return;
+  }
+  box.innerHTML = STATE.rows
+    .map((row) => {
+      const list = entries.filter((e) => e.branch_id === row.id);
+      if (row.remote && !list.length) return "";
+      const h = row.remote ? null : hoursOf(row.id, DAY);
+      const closed = !row.remote && rowHasHours(row) && !h;
+      return `<article class="card sc-today-branch${row.remote ? " is-remote" : ""}${!list.length && !closed ? " is-empty" : ""}">
+        <div class="sc-today-head"><h3>${esc(row.name)}</h3><span class="sc-muted">${closed ? "выходной" : h ? `${h.start}–${h.end}` : row.remote ? "" : "часы не заданы"}</span></div>
+        <div class="sc-today-people">${list.length ? list.map((e) => todayPerson(e)).join("") : `<p class="sc-muted">${closed ? "Филиал не работает" : "Никого нет"}</p>`}</div>
+      </article>`;
+    })
+    .join("");
+}
+function todayPerson(e, withPlace = false) {
+  const m = managerById(e.manager_id) || { id: e.manager_id, name: e.manager_name || "?", color: e.color || "#5d6b7c" };
+  const time = e.start ? `${e.start}–${e.end}` : "";
+  return `<div class="sc-today-person" style="--ava-color:${esc(m.color)}">
+    ${avatarHtml(m, 92)}
+    <b>${esc(m.name)}</b>
+    ${withPlace ? `<span>${esc(e.branch_name)}</span>` : ""}
+    ${time ? `<span class="${e.custom_time ? "is-custom" : "sc-muted"}">${esc(time)}</span>` : ""}
+  </div>`;
+}
+
+// ---------- «По менеджеру»: неделя одного человека ----------
+let personId = null;
+function renderPerson() {
+  if (!STATE?.week) return;
+  $("#sc-person-week").textContent = weekLabel(STATE.week.dates[0]);
+  const box = $("#sc-person");
+  const sel = $("#sc-person-select");
+  const list = STATE.managers.filter((m) => m.status !== "inactive" || STATE.shifts.some((s) => Number(s.manager_id) === Number(m.id)));
+  if (RIGHTS.lead) {
+    if (!personId || !list.some((m) => Number(m.id) === Number(personId))) personId = list[0]?.id ?? null;
+    sel.innerHTML = list.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("");
+    if (personId) sel.value = String(personId);
+  } else personId = STATE.me;
+  const m = managerById(personId);
+  if (!m) {
+    box.innerHTML = `<p class="sc-muted">${RIGHTS.lead ? "Нет карточек менеджеров." : "Ваш логин не привязан к карточке менеджера. Обратитесь к Але."}</p>`;
+    return;
+  }
+  const mine = STATE.shifts.filter((s) => Number(s.manager_id) === Number(m.id));
+  const workDays = new Set(mine.map((s) => s.date)).size;
+  let minutes = 0;
+  let unknown = 0;
+  mine.forEach((s) => {
+    const iv = shiftInterval(s);
+    if (iv?.known) minutes += iv.b - iv.a;
+    else unknown++;
+  });
+  const hours = Math.round((minutes / 60) * 10) / 10;
+  const today = todayKey();
+  box.innerHTML = `<article class="card">
+    <div class="sc-person-head">${avatarHtml(m, 64)}<div><h3>${esc(m.name)}</h3><span class="sc-muted">${esc(STATE.statuses[m.status] || m.status)}</span></div></div>
+    <div class="sc-person-kpis">
+      <div class="sc-kpi"><b>${mine.length}</b><span>смен</span></div>
+      <div class="sc-kpi"><b>${workDays}</b><span>рабочих дней</span></div>
+      <div class="sc-kpi${7 - workDays === 0 ? " is-warn" : ""}"><b>${7 - workDays}</b><span>выходных</span></div>
+      <div class="sc-kpi"><b>${String(hours).replace(".", ",")}</b><span>часов${unknown ? ` (+${unknown} без времени)` : ""}</span></div>
+    </div>
+    <div class="sc-person-days">${STATE.week.dates
+      .map((d) => {
+        const ds = mine.filter((s) => s.date === d);
+        return `<div class="sc-person-day${d === today ? " is-today" : ""}${ds.length ? "" : " is-off"}">
+          <span class="sc-person-date"><b>${weekdayLabel(d)}</b> ${ddmm(d)}</span>
+          <span class="sc-person-shifts">${
+            ds.length
+              ? ds
+                  .map((s) => {
+                    const t = shiftTime(s);
+                    return `<span class="sc-person-shift${LAST_CHECKS?.shifts.has(String(s.id)) ? " is-conflict" : ""}"><b>${esc(rowById(s.branch_id)?.name || s.branch_id)}</b>${t.text ? ` <span class="${t.custom ? "is-custom" : "sc-muted"}">${esc(t.text)}</span>` : ""}</span>`;
+                  })
+                  .join("")
+              : '<span class="sc-muted">выходной</span>'
+          }</span>
+        </div>`;
+      })
+      .join("")}</div>
+  </article>`;
+}
+
+// ---------- «История» ----------
+const ACTION_LABELS = {
+  shift_add: "Смена добавлена",
+  shift_move: "Смена перенесена",
+  shift_time: "Время смены",
+  shift_remove: "Смена убрана",
+  week_copy: "Скопирована неделя",
+  week_approve: "Неделя утверждена",
+  week_draft: "Неделя в черновик",
+  settings: "Настройки филиалов",
+  manager_add: "Новая карточка",
+  manager_edit: "Карточка изменена",
+  manager_photo: "Фото",
+  manager_delete: "Карточка удалена",
+};
+const FIELD_LABELS = { name: "имя", color: "цвет", status: "статус", login: "логин", photo_shape: "форма фото", sort: "порядок" };
+let HISTORY = { items: [], more: false, loaded: false };
+function historyQuery(beforeId) {
+  const q = new URLSearchParams();
+  if ($("#sc-h-week").value === "week" && WEEK) q.set("week", WEEK);
+  if ($("#sc-h-manager").value) q.set("manager_id", $("#sc-h-manager").value);
+  if ($("#sc-h-action").value) q.set("action", $("#sc-h-action").value);
+  if (beforeId) q.set("before_id", beforeId);
+  return `/schedule/log?${q}`;
+}
+async function loadHistory(more = false) {
+  if (!RIGHTS.lead) return;
+  const box = $("#sc-history");
+  if (!more) box.innerHTML = '<p class="sc-muted">Загрузка…</p>';
+  try {
+    const last = more ? HISTORY.items[HISTORY.items.length - 1]?.id : null;
+    const data = await api("GET", historyQuery(last));
+    HISTORY = { items: more ? [...HISTORY.items, ...(data.items || [])] : data.items || [], more: !!data.more, loaded: true };
+    renderHistory();
+  } catch (e) {
+    box.innerHTML = `<p class="sc-err">${esc(e.message || e)}</p>`;
+  }
+}
+function parseJson(s) {
+  try {
+    return s ? JSON.parse(s) : null;
+  } catch {
+    return null;
+  }
+}
+function historyDetails(l) {
+  if (l.action === "manager_edit") {
+    const b = parseJson(l.before_json) || {};
+    const a = parseJson(l.after_json) || {};
+    return Object.keys(a)
+      .map((k) => {
+        const fmt = (v) => (k === "status" ? STATE.statuses[v] || v : v === null || v === "" ? "—" : v);
+        return `${FIELD_LABELS[k] || k}: ${esc(fmt(b[k]))} → ${esc(fmt(a[k]))}`;
+      })
+      .join("; ");
+  }
+  return "";
+}
+function renderHistory() {
+  const sel = $("#sc-h-manager");
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">Все менеджеры</option>${STATE.managers.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}`;
+  sel.value = cur;
+  const box = $("#sc-history");
+  if (!HISTORY.items.length) {
+    box.innerHTML = '<p class="sc-muted">Изменений пока нет.</p>';
+  } else {
+    box.innerHTML = `<div class="sc-hlist">${HISTORY.items
+      .map((l) => {
+        const det = historyDetails(l);
+        return `<div class="sc-hrow">
+          <span class="sc-hwhen">${fmtDateTime(l.at)}</span>
+          <span class="sc-hwho">${esc(l.login || "—")}</span>
+          <span class="sc-hwhat"><b>${esc(ACTION_LABELS[l.action] || l.action)}</b>${l.after_approval ? ' <span class="sc-hbadge">после утверждения</span>' : ""}
+            <span>${esc(l.text || "")}</span>${det ? `<span class="sc-muted">${det}</span>` : ""}</span>
+        </div>`;
+      })
+      .join("")}</div>`;
+  }
+  $("#sc-h-more").hidden = !HISTORY.more;
+}
+function bindViews() {
+  $$("[data-day]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const d = Number(b.dataset.day);
+      DAY = d === 0 ? todayKey() : addDaysKey(DAY || todayKey(), d);
+      loadToday();
+    }),
+  );
+  $("#sc-person-select").addEventListener("change", (ev) => {
+    personId = Number(ev.target.value);
+    renderPerson();
+  });
+  ["#sc-h-week", "#sc-h-manager", "#sc-h-action"].forEach((s) => $(s).addEventListener("change", () => loadHistory()));
+  $("#sc-h-more").addEventListener("click", () => loadHistory(true));
+}
+
 // ---------- отрисовка и события ----------
 function renderAll() {
   if (!STATE) return;
   renderManagers();
   renderWeek();
+  renderPerson();
   if (!settingsDirty) renderSettings();
+  // история — одним запросом, даже если отрисовка шла дважды подряд (данные, потом фото)
+  if (activeTab === "history") {
+    clearTimeout(renderAll.h);
+    renderAll.h = setTimeout(() => loadHistory(), 60);
+  } else HISTORY.loaded = false;
 }
 function setTab(tab) {
-  if (tab === "settings" && !RIGHTS.lead) tab = "week";
+  if ((tab === "settings" || tab === "history") && !RIGHTS.lead) tab = "week";
   activeTab = tab;
   $$(".mod-tab[data-sctab]").forEach((b) => b.classList.toggle("is-active", b.dataset.sctab === tab));
   $$(".sc-panel").forEach((p) => (p.hidden = p.id !== `sc-panel-${tab}`));
@@ -1083,11 +1309,16 @@ function setTab(tab) {
   } catch {
     /* нет хранилища — не страшно */
   }
+  if (!STATE) return;
+  if (tab === "week" || tab === "person") refreshQuiet();
+  if (tab === "today") refreshQuiet().then(loadToday); // часы филиалов и карточки — свежие
+  if (tab === "history" && !HISTORY.loaded) loadHistory();
 }
 
 function bind() {
   $$(".mod-tab[data-sctab]").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.sctab)));
   bindWeek();
+  bindViews();
   bindSettings();
   $("#sc-add").addEventListener("click", () => openForm(null));
   $("#sc-managers").addEventListener("click", (ev) => {
@@ -1175,7 +1406,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   } catch {
     saved = "";
   }
-  setTab(["week", "managers", "settings"].includes(saved) ? saved : "week");
+  setTab(["week", "today", "person", "history", "managers", "settings"].includes(saved) ? saved : "week");
   await loadAll();
   setTab(activeTab); // права известны только после загрузки
 });

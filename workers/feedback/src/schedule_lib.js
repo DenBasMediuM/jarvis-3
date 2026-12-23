@@ -250,3 +250,51 @@ export function describeShift(shift, { managers, settings } = {}) {
   const time = shift.start_time ? ` · ${shift.start_time}–${shift.end_time}` : "";
   return `${m?.name || `#${shift.manager_id}`} · ${row?.name || shift.branch_id} · ${d}.${mo}.${y}${time}`;
 }
+
+// ---------- выдача расписания другим модулям ----------
+
+export const RANGE_MAX_DAYS = 62;
+
+/** Период from..to (включительно), не длиннее RANGE_MAX_DAYS. */
+export function normalizeRangeDays(from, to) {
+  const a = isoDay(from);
+  const b = to ? isoDay(to) : a;
+  if (b < a) throw new ScheduleInputError("bad_range", "Дата «по» раньше даты «с»");
+  const days = Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400_000) + 1;
+  if (days > RANGE_MAX_DAYS) throw new ScheduleInputError("range_too_long", `Не больше ${RANGE_MAX_DAYS} дней за раз`);
+  return [a, b];
+}
+
+/**
+ * Смены → понятные записи «кто, когда, где, во сколько» (формат getSchedule).
+ * weeks: { 'ГГГГ-ММ-ДД' (понедельник): 'draft' | 'approved' }.
+ */
+export function scheduleEntries(shifts, { managers, settings, weeks = {} } = {}) {
+  const rows = rowsFor(settings);
+  const byId = new Map((managers || []).map((m) => [Number(m.id), m]));
+  return (shifts || [])
+    .map((sh) => {
+      const m = byId.get(Number(sh.manager_id));
+      const row = rows.find((r) => r.id === sh.branch_id);
+      const h = effectiveHours(sh, settings);
+      const wk = mondayOf(sh.date);
+      return {
+        date: sh.date,
+        weekday: WEEKDAYS[isoWeekday(sh.date) - 1],
+        branch_id: sh.branch_id,
+        branch_name: row?.name || sh.branch_id,
+        remote: sh.branch_id === REMOTE_ID,
+        manager_id: Number(sh.manager_id),
+        manager_name: m?.name || null,
+        login: m?.login || null,
+        color: m?.color || null,
+        start: h.start,
+        end: h.end,
+        custom_time: h.custom,
+        week_start: wk,
+        week_status: weeks[wk] || "draft",
+        shift_id: sh.id,
+      };
+    })
+    .sort((x, y) => x.date.localeCompare(y.date) || rows.findIndex((r) => r.id === x.branch_id) - rows.findIndex((r) => r.id === y.branch_id) || String(x.start || "").localeCompare(String(y.start || "")));
+}
