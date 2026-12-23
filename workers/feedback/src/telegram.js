@@ -1,7 +1,8 @@
 /**
  * Монитор СЦ, шаг 1 — бот Telegram в рабочих чатах.
  * POST /tg/webhook — Telegram присылает обновления (проверка заголовка X-Telegram-Bot-Api-Secret-Token
- *   = секрет TG_WEBHOOK_SECRET). Пишем только метаданные: чат, автор, время, тип, длина. Текст не храним.
+ *   = секрет TG_WEBHOOK_SECRET). Метаданные (чат, автор, время, тип, длина) — tg_messages; текст, подпись и
+ *   file_id медиа — tg_texts (при правке: text — последняя версия, original_text — первая).
  * GET /admin/tg/summary?days=7 — для Jarvis (ADMIN_KEY): чаты и авторы с числом сообщений.
  */
 import { timingSafeEqual } from "./lib.js";
@@ -39,6 +40,30 @@ async function upsertUser(env, user, at) {
     .run();
 }
 
+async function saveText(env, chatId, messageId, c, { edit = false } = {}) {
+  if (!c) return;
+  const cols = "chat_id, message_id, text, file_id, file_unique_id, file_name, mime_type, file_size";
+  const vals = [chatId, messageId, c.text, c.file_id, c.file_unique_id, c.file_name, c.mime_type, c.file_size];
+  if (!edit) {
+    await env.DB.prepare(`INSERT OR IGNORE INTO tg_texts (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(...vals).run();
+    return;
+  }
+  await env.DB.prepare(
+    `INSERT INTO tg_texts (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(chat_id, message_id) DO UPDATE SET
+       original_text = CASE WHEN tg_texts.original_text IS NULL AND COALESCE(tg_texts.text, '') <> COALESCE(excluded.text, '')
+                            THEN tg_texts.text ELSE tg_texts.original_text END,
+       text = excluded.text,
+       file_id = COALESCE(excluded.file_id, tg_texts.file_id),
+       file_unique_id = COALESCE(excluded.file_unique_id, tg_texts.file_unique_id),
+       file_name = COALESCE(excluded.file_name, tg_texts.file_name),
+       mime_type = COALESCE(excluded.mime_type, tg_texts.mime_type),
+       file_size = COALESCE(excluded.file_size, tg_texts.file_size)`,
+  )
+    .bind(...vals)
+    .run();
+}
+
 export async function saveUpdate(env, update) {
   const p = parseUpdate(update);
   if (!p) return "skip";
@@ -65,7 +90,9 @@ export async function saveUpdate(env, update) {
     const r = await env.DB.prepare("UPDATE tg_messages SET edited_at = ?, edit_count = edit_count + 1 WHERE chat_id = ? AND message_id = ?")
       .bind(p.at, p.chat_id, p.message_id)
       .run();
-    return r.meta?.changes ? "edit" : "skip";
+    if (!r.meta?.changes) return "skip";
+    await saveText(env, p.chat_id, p.message_id, p.content, { edit: true });
+    return "edit";
   }
   const r = p.row;
   await upsertChat(env, p.chat, r.at);
@@ -76,7 +103,9 @@ export async function saveUpdate(env, update) {
   )
     .bind(r.chat_id, r.message_id, r.at, r.user_id, r.kind, r.length, r.is_reply, r.is_forward, r.media_group_id, r.thread_id)
     .run();
-  return ins.meta?.changes ? "message" : "duplicate";
+  if (!ins.meta?.changes) return "duplicate";
+  await saveText(env, r.chat_id, r.message_id, p.content);
+  return "message";
 }
 
 async function summary(env, days) {

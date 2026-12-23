@@ -1,5 +1,5 @@
 /**
- * Монитор СЦ — разбор обновлений Telegram (без хранения текста сообщений).
+ * Монитор СЦ — разбор обновлений Telegram. Метаданные (row) и содержимое (content: текст, файл) — раздельно.
  * Учитываем только группы; личные сообщения боту и каналы игнорируются.
  */
 
@@ -28,6 +28,23 @@ export function isServiceMessage(msg) {
 
 export function userName(u) {
   return [u?.first_name, u?.last_name].filter(Boolean).join(" ").trim().slice(0, 120) || null;
+}
+
+/** Текст/подпись и файл медиа (сами файлы не храним — только file_id, бот может скачать позже). */
+export function messageContent(msg) {
+  const text = typeof msg?.text === "string" ? msg.text : typeof msg?.caption === "string" ? msg.caption : msg?.poll?.question || null;
+  let f = null;
+  if (Array.isArray(msg?.photo) && msg.photo.length) f = msg.photo[msg.photo.length - 1]; // самый крупный размер
+  else for (const k of ["voice", "video_note", "video", "document", "audio", "animation", "sticker"]) if (msg?.[k]?.file_id) { f = msg[k]; break; }
+  if (!text && !f) return null;
+  return {
+    text: text || null,
+    file_id: f?.file_id || null,
+    file_unique_id: f?.file_unique_id || null,
+    file_name: f?.file_name ? String(f.file_name).slice(0, 200) : null,
+    mime_type: f?.mime_type || null,
+    file_size: Number.isFinite(f?.file_size) ? f.file_size : null,
+  };
 }
 
 /** Ответ на сообщение (в форуме Telegram сам ставит «ответ» на начало темы — это не ответ). */
@@ -66,7 +83,7 @@ export function parseUpdate(update) {
   const user = !anon && msg.from ? { user_id: msg.from.id, name: userName(msg.from), username: msg.from.username || null, is_bot: msg.from.is_bot ? 1 : 0 } : null;
 
   if (edit) {
-    return { type: "edit", chat, chat_id: chat.chat_id, message_id: msg.message_id, at: isoFromUnix(msg.edit_date || msg.date) };
+    return { type: "edit", chat, chat_id: chat.chat_id, message_id: msg.message_id, at: isoFromUnix(msg.edit_date || msg.date), content: messageContent(msg) };
   }
   if (isServiceMessage(msg)) {
     return { type: "service", chat, migrated_to: msg.migrate_to_chat_id ?? null, at: isoFromUnix(msg.date) };
@@ -76,6 +93,7 @@ export function parseUpdate(update) {
     type: "message",
     chat,
     user,
+    content: messageContent(msg),
     row: {
       chat_id: chat.chat_id,
       message_id: msg.message_id,

@@ -42,8 +42,19 @@ test("тип сообщения и длина без хранения текст
   assert.equal(p.type, "message");
   assert.equal(p.row.length, 8);
   assert.equal(p.row.at, "2025-12-23T10:00:01.000Z");
-  assert.equal(JSON.stringify(p).includes("Привет"), false, "текст не попадает в запись");
+  assert.equal(JSON.stringify(p.row).includes("Привет"), false, "текст не в метаданных");
+  assert.equal(p.content.text, "Привет 👋");
   assert.equal(parseUpdate(msg(2, { photo: [{}], caption: "чек" })).row.length, 3);
+});
+
+test("содержимое: подпись, крупнейшее фото, документ, без текста и файла", async () => {
+  const { messageContent } = await import("../src/telegram_lib.js");
+  const ph = messageContent({ photo: [{ file_id: "s", file_unique_id: "s1" }, { file_id: "L", file_unique_id: "L1", file_size: 900 }], caption: "чек" });
+  assert.deepEqual([ph.text, ph.file_id, ph.file_size], ["чек", "L", 900]);
+  const doc = messageContent({ document: { file_id: "d", file_unique_id: "d1", file_name: "акт.pdf", mime_type: "application/pdf" } });
+  assert.deepEqual([doc.text, doc.file_name, doc.mime_type], [null, "акт.pdf", "application/pdf"]);
+  assert.equal(messageContent({ location: { latitude: 1, longitude: 2 } }), null);
+  assert.equal(messageContent({ poll: { question: "Кто завтра?" } }).text, "Кто завтра?");
 });
 
 test("личка, каналы, служебные и ответы в форуме", () => {
@@ -70,8 +81,21 @@ test("запись: сообщение, дубль, правка, бот доб�
   assert.equal(await saveUpdate(env, { edited_message: { message_id: 999, date: 1, edit_date: 2, chat: GROUP, from: VIKA, text: "x" } }), "skip");
   const db = env.DB.raw;
   assert.equal(db.prepare("SELECT COUNT(*) n FROM tg_messages").get().n, 2);
+  const t10 = db.prepare("SELECT * FROM tg_texts WHERE message_id = 10").get();
+  assert.deepEqual([t10.text, t10.original_text], ["abcd", "abc"], "последняя и первая версия");
+  await saveUpdate(env, { edited_message: { message_id: 10, date: 1766484010, edit_date: 1766484200, chat: GROUP, from: VIKA, text: "abcde" } });
+  const t10b = db.prepare("SELECT * FROM tg_texts WHERE message_id = 10").get();
+  assert.deepEqual([t10b.text, t10b.original_text], ["abcde", "abc"], "первая версия не перезаписывается");
+  const v = db.prepare("SELECT * FROM tg_texts WHERE message_id = 11").get();
+  assert.equal(v ?? null, null, "голосовое без file_id в тесте — без строки текста");
+  await saveUpdate(env, msg(12, { voice: { file_id: "vf", file_unique_id: "vu", mime_type: "audio/ogg", file_size: 5000 } }));
+  assert.equal(db.prepare("SELECT file_id FROM tg_texts WHERE message_id = 12").get().file_id, "vf");
+  await saveUpdate(env, msg(12, { voice: { file_id: "other" } }));
+  assert.equal(db.prepare("SELECT file_id FROM tg_texts WHERE message_id = 12").get().file_id, "vf", "дубль не меняет");
+  db.prepare("DELETE FROM tg_messages WHERE message_id = 12").run();
+  db.prepare("DELETE FROM tg_texts WHERE message_id = 12").run();
   const m10 = db.prepare("SELECT * FROM tg_messages WHERE message_id = 10").get();
-  assert.equal(m10.edit_count, 1);
+  assert.equal(m10.edit_count, 2);
   assert.equal(m10.kind, "text");
   const u = db.prepare("SELECT * FROM tg_users").get();
   assert.equal(u.name, "Вика Д");
