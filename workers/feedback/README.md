@@ -129,14 +129,17 @@ npx wrangler deploy
 
 ## Монитор СЦ: бот Telegram (`src/telegram.js`)
 
-Бот в рабочих чатах (режим приватности выключен в @BotFather) присылает сообщения на вебхук. Храним только
-метаданные: чат, автор (Telegram id, имя, @username), время до секунды, тип (текст, фото, голосовое…), длину
-текста, ответ/пересылку, правки. **Текст сообщений не храним.** Личные сообщения боту и каналы игнорируются.
-Таблицы `tg_chats`, `tg_users`, `tg_messages`. Токен бота Worker'у не нужен — только секрет вебхука.
+Бот в рабочих чатах (режим приватности выключен в @BotFather) присылает сообщения на вебхук. Метаданные —
+`tg_messages`: чат, автор (Telegram id, имя, @username), время до секунды, тип (текст, фото, голосовое…), длина
+текста, ответ/пересылка, правки. Содержимое — `tg_texts`: текст или подпись (после правок — последняя версия,
+`original_text` — первая) и `file_id` медиа (сами файлы не храним, бот может скачать их позже). Удаление
+сообщения Telegram боту не сообщает. Личные сообщения боту и каналы игнорируются. Таблицы `tg_chats`,
+`tg_users`, `tg_messages`, `tg_texts`. Токен бота Worker'у не нужен — только секрет вебхука.
 
 ```bash
 cd workers/feedback
 npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0009_telegram.sql
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0010_tg_texts.sql
 openssl rand -hex 32 | npx wrangler secret put TG_WEBHOOK_SECRET   # тот же секрет — в setWebhook
 npx wrangler deploy
 # подключить бота (токен — из .env Jarvis, JARVIS_TELEGRAM_BOT_TOKEN_2):
