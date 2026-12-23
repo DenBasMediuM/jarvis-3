@@ -8,6 +8,11 @@
  *   PATCH /schedule/managers/:id            — правка карточки (полный доступ)
  *   PUT   /schedule/managers/:id/photo      — фото {data, shape}; data = null — удалить (полный доступ)
  *   POST  /schedule/managers/:id/delete     — удалить карточку без смен (полный доступ)
+ *   ?week=ГГГГ-ММ-ДД у любого запроса — какую неделю вернуть в ответе (смены, статус недели)
+ *   POST  /schedule/shifts                  — поставить менеджера в ячейку {date, branch_id, manager_id, start_time?, end_time?}
+ *   PATCH /schedule/shifts/:id              — перенести (date, branch_id) или сменить время (start_time, end_time)
+ *   POST  /schedule/shifts/:id/delete       — убрать из ячейки
+ *   PUT   /schedule/settings                — филиалы и часы работы по дням недели
  * Каждое изменение пишется в sched_log (кто, когда, было → стало).
  */
 import {
@@ -21,6 +26,15 @@ import {
   normalizeManager,
   normalizePhoto,
   scheduleRights,
+  DEFAULT_SETTINGS,
+    WEEKDAYS,
+  describeShift,
+  isoDay,
+  mondayOf,
+  normalizeSettings,
+  normalizeShift,
+  rowsFor,
+  weekDates,
 } from "./schedule_lib.js";
 
 const LOG_LIMIT = 300;
@@ -73,13 +87,58 @@ function visibleManagers(managers, { login, lead }) {
   return managers.filter((m) => String(m.login || "").toLowerCase() === l);
 }
 
-async function readState(env, { login, lead, users }) {
+async function readSettings(env) {
+  const row = await env.DB.prepare("SELECT value FROM meta WHERE key = 'schedule_settings'").first();
+  if (row?.value) {
+    try {
+      const v = JSON.parse(row.value);
+      if (Array.isArray(v?.branches) && v.branches.length) return v;
+    } catch {
+      /* битое значение — по умолчанию */
+    }
+  }
+  return DEFAULT_SETTINGS;
+}
+
+async function weekRow(env, weekStart) {
+  const w = await env.DB.prepare("SELECT * FROM sched_weeks WHERE week_start = ?").bind(weekStart).first();
+  return w || { week_start: weekStart, status: "draft", approved_by: null, approved_at: null };
+}
+
+async function ensureWeek(env, weekStart) {
+  await env.DB.prepare("INSERT INTO sched_weeks (week_start, status, updated_at) VALUES (?, 'draft', ?) ON CONFLICT(week_start) DO NOTHING")
+    .bind(weekStart, nowIso())
+    .run();
+  return weekRow(env, weekStart);
+}
+
+async function readState(env, { login, lead, users, week }) {
   const managers = await allManagers(env);
   const visible = visibleManagers(managers, { login, lead });
   const log = lead
     ? (await env.DB.prepare("SELECT * FROM sched_log ORDER BY id DESC LIMIT ?").bind(LOG_LIMIT).all()).results || []
     : [];
+  const settings = await readSettings(env);
+  const weekStart = mondayOf(week || new Date().toISOString().slice(0, 10));
+  const dates = weekDates(weekStart);
+  // смены недели: полный доступ — все, иначе только своей карточки
+  const myIds = visible.map((m) => Number(m.id));
+  let shifts = [];
+  if (lead || myIds.length) {
+    const r = await env.DB.prepare(
+      `SELECT * FROM sched_shifts WHERE deleted_at IS NULL AND date >= ? AND date <= ?${lead ? "" : ` AND manager_id IN (${myIds.map(() => "?").join(",")})`}
+       ORDER BY date, branch_id, id`,
+    )
+      .bind(dates[0], dates[6], ...(lead ? [] : myIds))
+      .all();
+    shifts = r.results || [];
+  }
   return {
+    settings,
+    rows: rowsFor(settings),
+    weekdays: WEEKDAYS,
+    week: { ...(await weekRow(env, weekStart)), dates },
+    shifts,
     managers: visible,
     me: managers.find((m) => String(m.login || "").toLowerCase() === String(login || "").toLowerCase())?.id ?? null,
     statuses: MANAGER_STATUSES,
@@ -104,7 +163,9 @@ export async function handleSchedule(ctx) {
   const rights = scheduleRights(record?.access);
   if (!rights.view) throw new HttpError(403, "forbidden", "Нет доступа к разделу «Расписание менеджеров»");
   const login = String(record?.login || tokenUser.login);
-  const ok = async (extra = {}) => ({ ok: true, rights, login, ...extra, ...(await readState(env, { login, lead: rights.lead, users })) });
+  const weekParam = new URL(request.url).searchParams.get("week");
+  const week = weekParam ? wrapInput(HttpError, () => isoDay(weekParam)) : null;
+  const ok = async (extra = {}) => ({ ok: true, rights, login, ...extra, ...(await readState(env, { login, lead: rights.lead, users, week })) });
   const needLead = () => {
     if (!rights.lead) throw new HttpError(403, "forbidden", "Менять расписание и карточки могут Аля и admin");
   };
@@ -224,6 +285,130 @@ export async function handleSchedule(ctx) {
     await env.DB.prepare("UPDATE sched_managers SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(at, at, id).run();
     await env.DB.prepare("DELETE FROM sched_photos WHERE manager_id = ?").bind(id).run();
     await logAction(env, { login, action: "manager_delete", manager_id: id, before: { name: before.name }, text: before.name });
+    return ok();
+  }
+
+  // ---------- смены ----------
+  const shiftCtx = async () => ({ managers: await allManagers(env), settings: await readSettings(env) });
+  const getShift = async (id) => {
+    const row = await env.DB.prepare("SELECT * FROM sched_shifts WHERE id = ? AND deleted_at IS NULL").bind(id).first();
+    if (!row) throw new HttpError(404, "not_found", "Смена не найдена — обновите страницу");
+    return row;
+  };
+  const duplicate = async ({ date, branch_id, manager_id }, exceptId = 0) =>
+    env.DB.prepare(
+      "SELECT id FROM sched_shifts WHERE deleted_at IS NULL AND date = ? AND branch_id = ? AND manager_id = ? AND id != ?",
+    )
+      .bind(date, branch_id, manager_id, exceptId)
+      .first();
+
+  if (method === "POST" && path === "/schedule/shifts") {
+    needLead();
+    const body = await readJson(request);
+    const c = await shiftCtx();
+    const e = wrapInput(HttpError, () => normalizeShift(body, { branchIds: c.settings.branches.map((b) => b.id) }));
+    const mgr = c.managers.find((x) => Number(x.id) === e.manager_id);
+    if (!mgr) throw new HttpError(400, "bad_manager", "Карточка менеджера не найдена");
+    if (await duplicate(e)) throw new HttpError(409, "duplicate", `${mgr.name} уже стоит в этой ячейке`);
+    const weekStart = mondayOf(e.date);
+    const w = await ensureWeek(env, weekStart);
+    const at = nowIso();
+    const res = await env.DB.prepare(
+      `INSERT INTO sched_shifts (week_start, date, branch_id, manager_id, start_time, end_time, note, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(weekStart, e.date, e.branch_id, e.manager_id, e.start_time ?? null, e.end_time ?? null, e.note ?? null, login, at, at)
+      .run();
+    const id = res.meta?.last_row_id;
+    await logAction(env, {
+      login,
+      action: "shift_add",
+      week_start: weekStart,
+      shift_id: id,
+      manager_id: e.manager_id,
+      after_approval: w.status === "approved",
+      after: e,
+      text: describeShift(e, c),
+    });
+    return ok({ id });
+  }
+
+  if (method === "PATCH" && (m = path.match(/^\/schedule\/shifts\/(\d+)$/))) {
+    needLead();
+    const id = Number(m[1]);
+    const before = await getShift(id);
+    const body = await readJson(request);
+    const c = await shiftCtx();
+    const patch = wrapInput(HttpError, () => normalizeShift(body, { branchIds: c.settings.branches.map((b) => b.id), partial: true }));
+    const next = { ...before, ...patch };
+    const moved = next.date !== before.date || next.branch_id !== before.branch_id;
+    if (moved && (await duplicate(next, id))) {
+      const mgr = c.managers.find((x) => Number(x.id) === Number(before.manager_id));
+      throw new HttpError(409, "duplicate", `${mgr?.name || "Менеджер"} уже стоит в этой ячейке`);
+    }
+    const diff = changedFields(before, patch);
+    const keys = Object.keys(diff);
+    if (!keys.length) return ok();
+    const weekStart = mondayOf(next.date);
+    const wBefore = await weekRow(env, before.week_start);
+    const wAfter = await ensureWeek(env, weekStart);
+    await env.DB.prepare(`UPDATE sched_shifts SET ${keys.map((k) => `${k} = ?`).join(", ")}, week_start = ?, updated_at = ? WHERE id = ?`)
+      .bind(...keys.map((k) => patch[k]), weekStart, nowIso(), id)
+      .run();
+    const pick = (row) => ({ date: row.date, branch_id: row.branch_id, start_time: row.start_time, end_time: row.end_time });
+    await logAction(env, {
+      login,
+      action: moved ? "shift_move" : "shift_time",
+      week_start: weekStart,
+      shift_id: id,
+      manager_id: before.manager_id,
+      after_approval: wBefore.status === "approved" || wAfter.status === "approved",
+      before: pick(before),
+      after: pick(next),
+      text: `${describeShift(before, c)} → ${describeShift(next, c)}`,
+    });
+    return ok();
+  }
+
+  if (method === "POST" && (m = path.match(/^\/schedule\/shifts\/(\d+)\/delete$/))) {
+    needLead();
+    const id = Number(m[1]);
+    const before = await getShift(id);
+    const c = await shiftCtx();
+    const w = await weekRow(env, before.week_start);
+    const at = nowIso();
+    await env.DB.prepare("UPDATE sched_shifts SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(at, at, id).run();
+    await logAction(env, {
+      login,
+      action: "shift_remove",
+      week_start: before.week_start,
+      shift_id: id,
+      manager_id: before.manager_id,
+      after_approval: w.status === "approved",
+      before: { date: before.date, branch_id: before.branch_id, start_time: before.start_time, end_time: before.end_time },
+      text: describeShift(before, c),
+    });
+    return ok();
+  }
+
+  // ---------- настройки: филиалы и часы ----------
+  if (method === "PUT" && path === "/schedule/settings") {
+    needLead();
+    const body = await readJson(request);
+    const before = await readSettings(env);
+    const next = wrapInput(HttpError, () => normalizeSettings(body));
+    // филиал, в котором есть смены, убрать нельзя — иначе смены пропадут из сетки
+    for (const b of before.branches) {
+      if (next.branches.some((x) => x.id === b.id)) continue;
+      const used = await env.DB.prepare("SELECT COUNT(*) AS n FROM sched_shifts WHERE branch_id = ? AND deleted_at IS NULL").bind(b.id).first();
+      if (Number(used?.n) > 0) throw new HttpError(409, "branch_used", `В филиале «${b.name}» есть смены — его нельзя убрать`);
+    }
+    await env.DB.prepare(
+      "INSERT INTO meta (key, value, updated_at) VALUES ('schedule_settings', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+    )
+      .bind(JSON.stringify(next), nowIso())
+      .run();
+    await logAction(env, { login, action: "settings", before, after: next, text: "Филиалы и часы работы" });
     return ok();
   }
 

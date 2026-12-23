@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261223-schedule1" />
-  <script src="../shared/auth.js?v=20261223-schedule1"></script>
-  <script src="./app.js?v=20261223-schedule1" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223-schedule2" />
+  <script src="../shared/auth.js?v=20261223-schedule2"></script>
+  <script src="./app.js?v=20261223-schedule2" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -43,11 +43,45 @@
     <div class="sc-banner" id="sc-banner" hidden></div>
 
     <nav class="mod-tabs" role="tablist">
-      <button type="button" class="mod-tab is-active" data-sctab="managers">Менеджеры</button>
+      <button type="button" class="mod-tab is-active" data-sctab="week">Неделя</button>
+      <button type="button" class="mod-tab" data-sctab="managers">Менеджеры</button>
+      <button type="button" class="mod-tab" data-sctab="settings" data-lead hidden>Настройки</button>
     </nav>
 
     <main class="stack">
-      <section class="sc-panel stack" id="sc-panel-managers">
+      <section class="sc-panel stack" id="sc-panel-week">
+        <div class="sc-weekbar">
+          <div class="sc-weeknav">
+            <button type="button" class="sc-btn sc-btn-muted" data-week="-1" aria-label="Предыдущая неделя">‹</button>
+            <button type="button" class="sc-btn sc-btn-muted" data-week="0">Текущая</button>
+            <button type="button" class="sc-btn sc-btn-muted" data-week="1" aria-label="Следующая неделя">›</button>
+          </div>
+          <div class="sc-weektitle">
+            <b id="sc-week-label">…</b>
+            <span class="sc-status" id="sc-week-status"></span>
+          </div>
+          <span class="sc-saving" id="sc-saving" hidden>Сохраняю…</span>
+        </div>
+        <div class="sc-pick" id="sc-pick" hidden></div>
+        <div class="sc-week" id="sc-week">
+          <aside class="sc-side" id="sc-side" data-lead hidden>
+            <h4>Менеджеры</h4>
+            <p class="sc-muted sc-side-hint">Перетащите в ячейку или нажмите карточку, потом ячейку. Чтобы убрать — перетащите сюда.</p>
+            <div class="sc-side-list" id="sc-side-list"></div>
+          </aside>
+          <div class="sc-gridwrap" id="sc-gridwrap"><div class="sc-grid" id="sc-grid"></div></div>
+        </div>
+      </section>
+
+      <section class="sc-panel stack" id="sc-panel-settings" hidden>
+        <article class="card">
+          <h3>Филиалы и часы работы</h3>
+          <p class="card-sub">Часы подставляются в смену, если у неё не указано своё время. День без часов — выходной филиала.</p>
+          <form id="sc-settings-form" class="sc-settings"></form>
+        </article>
+      </section>
+
+      <section class="sc-panel stack" id="sc-panel-managers" hidden>
         <article class="card">
           <div class="sc-card-head">
             <div>
@@ -96,6 +130,33 @@
       <div class="sc-form-actions">
         <button type="button" class="sc-btn sc-btn-danger" id="sc-delete" hidden>Удалить карточку</button>
         <button type="submit" class="sc-btn" id="sc-save">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="sc-sheet" id="sc-shift">
+    <form method="dialog" class="sc-form" id="sc-shift-form">
+      <div class="sc-sheet-head">
+        <div class="sc-shift-who" id="sc-shift-who"></div>
+        <button type="button" class="sc-x" data-close aria-label="Закрыть">×</button>
+      </div>
+      <p class="sc-muted" id="sc-shift-default"></p>
+      <div class="sc-time-row">
+        <label>С <input type="time" class="sc-input" name="start_time" step="900" /></label>
+        <label>До <input type="time" class="sc-input" name="end_time" step="900" /></label>
+      </div>
+      <button type="button" class="sc-btn sc-btn-muted" id="sc-shift-reset">Часы филиала</button>
+      <fieldset class="sc-field">
+        <legend>Перенести</legend>
+        <div class="sc-time-row">
+          <select class="sc-input" name="date" id="sc-shift-date"></select>
+          <select class="sc-input" name="branch_id" id="sc-shift-branch"></select>
+        </div>
+      </fieldset>
+      <p class="sc-err" id="sc-shift-err" hidden></p>
+      <div class="sc-form-actions">
+        <button type="button" class="sc-btn sc-btn-danger" id="sc-shift-del">Убрать из смены</button>
+        <button type="submit" class="sc-btn">Сохранить</button>
       </div>
     </form>
   </dialog>
