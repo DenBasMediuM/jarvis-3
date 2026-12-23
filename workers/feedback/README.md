@@ -114,6 +114,10 @@ npx wrangler deploy
 | POST | `/schedule/shifts/:id/delete` | убрать из ячейки |
 | PUT | `/schedule/settings` | филиалы и часы по дням недели (`meta.schedule_settings`) |
 
+| POST | `/schedule/weeks/:week/copy` | скопировать прошлую неделю `{mode: replace \| add}`; непустая неделя без `mode` → 409 `not_empty` |
+| POST | `/schedule/weeks/:week/approve` | «Утверждено» (кто, когда) |
+| POST | `/schedule/weeks/:week/draft` | вернуть в «Черновик» |
+
 К любому запросу можно добавить `?week=ГГГГ-ММ-ДД` — ответ вернёт эту неделю (смены, статус).
 
 ## Раздел «Платная диагностика» (`src/diag.js`)

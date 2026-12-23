@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261028-buffer-quality-vitrine1" />
-  <link rel="stylesheet" href="./styles.css?v=20261223-schedule2" />
-  <script src="../shared/auth.js?v=20261223-schedule2"></script>
-  <script src="./app.js?v=20261223-schedule2" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261223-schedule3" />
+  <script src="../shared/auth.js?v=20261223-schedule3"></script>
+  <script src="./app.js?v=20261223-schedule3" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -61,7 +61,14 @@
             <span class="sc-status" id="sc-week-status"></span>
           </div>
           <span class="sc-saving" id="sc-saving" hidden>Сохраняю…</span>
+          <div class="sc-weekactions" data-lead hidden>
+            <button type="button" class="sc-btn sc-btn-muted" id="sc-copy">Скопировать прошлую неделю</button>
+            <button type="button" class="sc-btn" id="sc-approve">Утвердить</button>
+            <button type="button" class="sc-btn sc-btn-muted" id="sc-to-draft" hidden>Вернуть в черновик</button>
+          </div>
         </div>
+        <p class="sc-approved" id="sc-approved" hidden></p>
+        <div class="sc-warn" id="sc-warn" hidden></div>
         <div class="sc-pick" id="sc-pick" hidden></div>
         <div class="sc-week" id="sc-week">
           <aside class="sc-side" id="sc-side" data-lead hidden>
@@ -159,6 +166,21 @@
         <button type="submit" class="sc-btn">Сохранить</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog class="sc-sheet sc-sheet-sm" id="sc-copy-dlg">
+    <div class="sc-form">
+      <div class="sc-sheet-head">
+        <h3>Скопировать прошлую неделю</h3>
+        <button type="button" class="sc-x" data-close aria-label="Закрыть">×</button>
+      </div>
+      <p id="sc-copy-text"></p>
+      <div class="sc-form-actions">
+        <button type="button" class="sc-btn sc-btn-muted" data-close>Отмена</button>
+        <button type="button" class="sc-btn sc-btn-muted" data-copy-mode="add">Добавить к текущим</button>
+        <button type="button" class="sc-btn" data-copy-mode="replace">Заменить</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog class="sc-sheet" id="sc-crop">
