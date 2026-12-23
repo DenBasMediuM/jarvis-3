@@ -1,6 +1,7 @@
 /**
  * jarvis-feedback — модуль «Улучшения»: заявки пользователей витрины → ИИ → дорожная карта в Jarvis.
- * Также разделы «Аутсорс мастера» (src/outsource.js) и «Постоянные клиенты» (src/clients.js).
+ * Также разделы «Аутсорс мастера» (src/outsource.js), «Постоянные клиенты» (src/clients.js),
+ * «Расписание менеджеров» (src/schedule.js).
  * Bindings: DB (D1). Vars: USERS_URL, ALLOWED_ORIGINS, OPENAI_MODEL, MAX_ROUNDS.
  * Secrets: OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY.
  */
@@ -20,6 +21,7 @@ import {
 import { handleClients } from "./clients.js";
 import { handleDiag } from "./diag.js";
 import { handleTech } from "./tech.js";
+import { handleSchedule } from "./schedule.js";
 import { handleOutsource } from "./outsource.js";
 
 class HttpError extends Error {
@@ -447,6 +449,10 @@ async function handle(request, env) {
   // ---------- Техотдел ----------
   const tech = await handleTech({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
   if (tech !== undefined) return tech;
+
+  // ---------- Расписание менеджеров ----------
+  const schedule = await handleSchedule({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
+  if (schedule !== undefined) return schedule;
 
   // ---------- админ (Jarvis) ----------
   if (path.startsWith("/admin/")) {

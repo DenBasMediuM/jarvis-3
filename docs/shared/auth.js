@@ -3,7 +3,7 @@
   const SESSION_KEY = "jarvis.vitrine.session";
   // Cloudflare Worker модуля «Улучшения» (серверная проверка пароля + заявки)
   const FEEDBACK_URL = "https://jarvis-feedback.isaev-denis-igorevih.workers.dev";
-  const FEEDBACK_V = "20261220-tech1";
+  const FEEDBACK_V = "20261223-schedule1";
   // Зафиксировать базу при загрузке скрипта: currentScript пуст в DOMContentLoaded.
   const scriptBase = (() => {
     try {
@@ -49,6 +49,7 @@
     if (need === "processes.clients" && list.includes("processes.clients_lead")) return true;
     if (need === "processes.diag" && list.includes("processes.diag_lead")) return true;
     if (need === "processes.tech" && list.includes("processes.tech_lead")) return true;
+    if (need === "processes.schedule" && list.includes("processes.schedule_lead")) return true;
     // родительский блок, если есть любой подблок
     if (need === "processes") {
       return list.some((a) => a === "processes" || String(a).startsWith("processes."));
@@ -74,6 +75,7 @@
     if (id === "processes.diag") return hasAccess(accessList, "processes.diag");
     if (id === "processes.logistics") return hasAccess(accessList, "processes.logistics");
     if (id === "processes.tech") return hasAccess(accessList, "processes.tech");
+    if (id === "processes.schedule") return hasAccess(accessList, "processes.schedule");
     if (id === "finance") return hasAccess(accessList, "finance");
     return false;
   }
@@ -263,6 +265,7 @@
       diag: "processes.diag",
       logistics: "processes.logistics",
       tech: "processes.tech",
+      schedule: "processes.schedule",
     };
     document.querySelectorAll(".mod-tab[data-tab]").forEach((btn) => {
       const tab = btn.getAttribute("data-tab");
@@ -271,8 +274,8 @@
       btn.hidden = !ok;
       if (!ok && btn.classList.contains("is-active")) btn.classList.remove("is-active");
     });
-    // Не «кликать» вкладки отдельных страниц (отзывы, аутсорс, клиенты, диагностика) — клик по ним уводит со страницы
-    const separate = new Set(["reviews", "outsource", "clients", "diag", "tech"]);
+    // Не «кликать» вкладки отдельных страниц (отзывы, аутсорс, клиенты, диагностика, расписание) — клик по ним уводит со страницы
+    const separate = new Set(["reviews", "outsource", "clients", "diag", "tech", "schedule"]);
     const visible = [...document.querySelectorAll(".mod-tab[data-tab]:not([hidden])")].filter(
       (b) => !separate.has(b.getAttribute("data-tab")),
     );
