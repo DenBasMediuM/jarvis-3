@@ -311,3 +311,49 @@ test("маршруты: копирование прошлой недели и с
   assert.equal(dr.week.status, "draft");
   assert.equal(dr.week.approved_by, null);
 });
+
+test("расписание за период и история", async () => {
+  const env = { DB: fakeD1() };
+  const st = await call(env, "zlatal", "GET", "/schedule/state");
+  const [alya, vika] = st.managers;
+  await call(env, "admin", "PUT", "/schedule/settings", {
+    branches: st.settings.branches.map((b) => (b.id === "karetny" ? { ...b, hours: { 1: ["10:00", "19:00"] } } : b)),
+  });
+  const s1 = await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-21", branch_id: "karetny", manager_id: vika.id });
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-21", branch_id: "remote", manager_id: alya.id, start_time: "09:00", end_time: "12:00" });
+  await call(env, "zlatal", "POST", "/schedule/shifts", { date: "2026-12-28", branch_id: "segedska", manager_id: vika.id });
+
+  // по умолчанию — только утверждённые недели
+  const none = await call(env, "admin", "GET", "/schedule/shifts?from=2026-12-21&to=2027-01-03");
+  assert.equal(none.entries.length, 0);
+  await call(env, "zlatal", "POST", "/schedule/weeks/2026-12-21/approve");
+  const appr = await call(env, "admin", "GET", "/schedule/shifts?from=2026-12-21&to=2027-01-03");
+  assert.deepEqual(
+    appr.entries.map((e) => [e.date, e.branch_name, e.manager_name, e.start, e.end, e.custom_time, e.week_status]),
+    [
+      ["2026-12-21", "Каретный", "Вика", "10:00", "19:00", false, "approved"],
+      ["2026-12-21", "Удалённо / задачи без филиала", "Аля", "09:00", "12:00", true, "approved"],
+    ],
+  );
+  assert.equal(appr.entries[0].login, "vikid1");
+  assert.equal(appr.entries[0].weekday, "Пн");
+  const all = await call(env, "admin", "GET", "/schedule/shifts?from=2026-12-21&to=2027-01-03&include_draft=1");
+  assert.equal(all.entries.length, 3);
+  assert.equal(all.entries[2].week_status, "draft");
+  // менеджер — только свои; без карточки — пусто
+  const mine = await call(env, "vikid1", "GET", "/schedule/shifts?from=2026-12-21&to=2026-12-31&include_draft=1");
+  assert.deepEqual(mine.entries.map((e) => e.manager_name), ["Вика", "Вика"]);
+  await assert.rejects(call(env, "admin", "GET", "/schedule/shifts?from=2026-01-01&to=2026-12-31"), (e) => e.code === "range_too_long");
+
+  // история: фильтры и права
+  await assert.rejects(call(env, "vikid1", "GET", "/schedule/log"), (e) => e.status === 403);
+  const lw = await call(env, "zlatal", "GET", "/schedule/log?week=2026-12-23");
+  assert.deepEqual(lw.items.map((l) => l.action), ["week_approve", "shift_add", "shift_add"]);
+  const lm = await call(env, "zlatal", "GET", `/schedule/log?manager_id=${vika.id}&action=shift`);
+  assert.equal(lm.items.length, 2);
+  const page = await call(env, "zlatal", "GET", "/schedule/log?limit=2");
+  assert.equal(page.more, true);
+  const page2 = await call(env, "zlatal", "GET", `/schedule/log?limit=2&before_id=${page.items[1].id}`);
+  assert.ok(page2.items.every((l) => l.id < page.items[1].id));
+  assert.ok(s1.id);
+});
