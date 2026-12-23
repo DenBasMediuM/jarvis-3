@@ -297,3 +297,25 @@ def test_monitor_service_with_binotel(tmp_path):
             await db.close()
 
     asyncio.run(run())
+
+
+def test_binotel_client_waits_when_too_frequent():
+    import httpx
+
+    from modules.monitor.binotel import BinotelClient
+
+    n = {"calls": 0}
+    slept = []
+
+    def handler(req):
+        n["calls"] += 1
+        if n["calls"] == 1:
+            return httpx.Response(200, json={"status": "error", "code": 202, "message": "Requests are too frequent. You can do this request after 9 sec."})
+        return httpx.Response(200, json={"status": "success", "callDetails": {}})
+
+    async def fake_sleep(sec):
+        slept.append(sec)
+
+    bt = BinotelClient("k", "s", transport=httpx.MockTransport(handler), sleep=fake_sleep)
+    assert asyncio.run(bt.call("stats/incoming-calls-for-period", {})) ["status"] == "success"
+    assert slept == [10] and n["calls"] == 2

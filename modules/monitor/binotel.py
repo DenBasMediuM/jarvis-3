@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
@@ -20,6 +22,9 @@ API_URL = "https://api.binotel.com/api/4.0"
 GROUP_LINE = "822"
 # линия → филиал расписания (кто в смене на филиале — тот и говорил)
 LINES = {"902": "karetny", "907": "segedska", "911": "segedska"}
+# Binotel ограничивает частоту: «Requests are too frequent. You can do this request after 9 sec.»
+TOO_FREQUENT_RE = re.compile(r"too frequent.*?after (\d+) sec", re.I)
+MAX_RETRIES = 3
 
 
 class BinotelError(RuntimeError):
@@ -27,7 +32,8 @@ class BinotelError(RuntimeError):
 
 
 class BinotelClient:
-    def __init__(self, key: str, secret: str, *, transport: Any = None, timeout: float = 60.0) -> None:
+    def __init__(self, key: str, secret: str, *, transport: Any = None, timeout: float = 60.0, sleep: Any = None) -> None:
+        self._sleep = sleep or asyncio.sleep
         self.key = key
         self.secret = secret
         self._transport = transport
@@ -38,6 +44,17 @@ class BinotelClient:
         return bool(self.key and self.secret)
 
     async def call(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        for attempt in range(MAX_RETRIES + 1):
+            try:
+                return await self._call_once(method, params)
+            except BinotelError as exc:
+                m = TOO_FREQUENT_RE.search(str(exc))
+                if not m or attempt == MAX_RETRIES:
+                    raise
+                await self._sleep(min(60, int(m.group(1)) + 1))
+        raise BinotelError(f"Binotel {method}: не ответил")  # недостижимо
+
+    async def _call_once(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
         async with httpx.AsyncClient(timeout=self.timeout, transport=self._transport) as client:
             res = await client.post(f"{API_URL}/{method}.json", json={"key": self.key, "secret": self.secret, **params})
         try:
