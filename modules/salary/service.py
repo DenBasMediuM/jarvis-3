@@ -27,7 +27,7 @@ from modules.salary.chat import (
     period_label,
     period_of_date,
 )
-from modules.salary.ledger import compute_recount, split_payouts, stavka_rows, table_text
+from modules.salary.ledger import compute_recount, not_master, split_payouts, stavka_rows, table_text
 from modules.salary.reports import check_amount, name_date, parse_report, periods_from_reports
 
 log = logging.getLogger(__name__)
@@ -44,6 +44,9 @@ MAX_FILES_PER_MASTER = 6
 READ_PAUSE_S = 1.1          # пауза между чтениями файлов (лимит Sheets 60 в минуту)
 MESSAGES_SINCE = "2026-01-01T00:00:00Z"
 
+RECOUNT_FIELDS = (
+    "id", "kind", "at", "committed_at", "tx_from", "rows", "stavka", "unmatched", "unknown", "unresolved", "warnings",
+)
 MASTER_FIELDS = ("name", "aliases", "contractor", "scheme", "rate", "rate_from", "opening", "drive_folder", "active")
 
 
@@ -148,10 +151,16 @@ class SalaryService:
         cfg.setdefault("chat_id", None)
         cfg.setdefault("category_id", DEFAULT_CATEGORY_ID)
         cfg.setdefault("masters", [])
+        cfg.setdefault("not_masters", [])
         return cfg
 
-    async def save_settings(self, chat_id: Any = None, category_id: Any = None) -> dict[str, Any]:
+    async def save_settings(
+        self, chat_id: Any = None, category_id: Any = None, not_masters: list[str] | str | None = None
+    ) -> dict[str, Any]:
         cfg = await self.get_config()
+        if not_masters is not None:
+            items = not_masters.split(",") if isinstance(not_masters, str) else not_masters
+            cfg["not_masters"] = [str(x).strip() for x in items if str(x).strip()]
         if chat_id is not None:
             cfg["chat_id"] = int(chat_id) if str(chat_id).strip() else None
         if category_id is not None:
@@ -335,10 +344,17 @@ class SalaryService:
     async def get_state(self) -> dict[str, Any]:
         recs = await self.list_recounts()
         imported = await self.db.get_setting(IMPORT_KEY, None) or []
+        cfg = await self.get_config()
+        shown = []
+        for r in recs:
+            item = {k: r.get(k) for k in RECOUNT_FIELDS}
+            # «Не мастера» могли добавить после фиксации — их выплаты тоже не показываем
+            item["unmatched"] = [x for x in r.get("unmatched") or [] if not not_master(x.get("contractor"), cfg["not_masters"])]
+            shown.append(item)
         return {
             "ok": True,
-            "config": await self.get_config(),
-            "recounts": [{k: r.get(k) for k in ("id", "kind", "at", "committed_at", "tx_from", "rows", "stavka")} for r in recs],
+            "config": cfg,
+            "recounts": shown,
             "draft": await self.db.get_setting(DRAFT_KEY, None),
             "import": {"messages": len(imported), "from": imported[0]["at"] if imported else None, "to": imported[-1]["at"] if imported else None},
             "sync": await self.get_sync_state(),
@@ -416,7 +432,10 @@ class SalaryService:
         window = {
             mid: [x for x in items if str(x["date"] or "") >= prev["tx_from"]] for mid, items in by_master.items()
         }
-        unmatched = [x for x in unmatched if str(x["date"] or "") >= prev["tx_from"]]
+        unmatched = [
+            x for x in unmatched
+            if str(x["date"] or "") >= prev["tx_from"] and not not_master(x["contractor"], cfg["not_masters"])
+        ]
         rec = compute_recount(masters=masters, prev=prev, current=current, payouts_by_master=window)
         stavka = stavka_rows(masters, by_master, today)
 

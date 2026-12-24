@@ -867,6 +867,7 @@ async def _salary_call(coro: Any) -> dict[str, Any]:
 class SalarySettingsBody(BaseModel):
     chat_id: str | None = None
     category_id: str | None = None
+    not_masters: list[str] | str | None = None
 
 
 class SalaryMasterBody(BaseModel):
@@ -899,7 +900,7 @@ async def salary_state() -> dict[str, Any]:
 
 @app.post("/api/salary/settings")
 async def salary_settings(body: SalarySettingsBody) -> dict[str, Any]:
-    return await _salary_call(_salary().save_settings(chat_id=body.chat_id, category_id=body.category_id))
+    return await _salary_call(_salary().save_settings(chat_id=body.chat_id, category_id=body.category_id, not_masters=body.not_masters))
 
 
 @app.post("/api/salary/masters")
