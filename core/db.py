@@ -1223,6 +1223,17 @@ class Database:
         )
         await self.conn.commit()
 
+    async def vyrobotka_debt_decisions_made(self) -> list[dict[str, Any]]:
+        """Решения менеджеров по долгам (ticket, decision_by, decision_at) — открытые и закрытые квитанции."""
+        cur = await self.conn.execute(
+            """
+            SELECT ticket, decision_by, decision_at FROM vyrobotka_debt_ledger WHERE decision_at IS NOT NULL
+            UNION
+            SELECT ticket, decision_by, decision_at FROM vyrobotka_debt_closed WHERE decision_at IS NOT NULL
+            """
+        )
+        return [dict(r) for r in await cur.fetchall()]
+
     async def vyrobotka_set_debt_decision(
         self,
         ticket: str,

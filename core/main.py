@@ -41,6 +41,7 @@ from modules.monitor.service import MonitorService
 from modules.outsource import OutsourceService
 from modules.salary import SalaryService
 from modules.cash_auto import CashAutoService
+from modules.manager_digest import ManagerDigestService
 from modules.masters_kpi.service import MastersKpiService
 from modules.vyrobotka.service import VyrobotkaService
 from modules.reviews.service import ReviewsService
@@ -69,6 +70,7 @@ logistics_service: LogisticsService | None = None
 monitor_service: MonitorService | None = None
 salary_service: SalaryService | None = None
 cash_auto_service: CashAutoService | None = None
+manager_digest_service: ManagerDigestService | None = None
 tech_service: TechService | None = None
 masters_kpi_service: MastersKpiService | None = None
 reviews_service: ReviewsService | None = None
@@ -179,7 +181,7 @@ async def build_llm() -> LLMService:
 async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
-    global logistics_service, monitor_service, salary_service, cash_auto_service
+    global logistics_service, monitor_service, salary_service, cash_auto_service, manager_digest_service
     global tech_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
@@ -271,6 +273,11 @@ async def lifespan(_: FastAPI):
         gincore_client_factory=_outsource_gincore,
         feedback_client_factory=_feedback_client,
         send_message=_salary_send,  # тот же бот рабочих чатов (он и собирает сообщения касс)
+    )
+    manager_digest_service = ManagerDigestService(
+        db,
+        feedback_client_factory=_feedback_client,
+        send_message=_salary_send,  # бот рабочих чатов — он есть в группе статистики
     )
     tech_service = TechService(
         db,
@@ -1013,6 +1020,39 @@ async def cash_auto_sync() -> dict[str, Any]:
 @app.get("/api/cash-auto/sync")
 async def cash_auto_sync_state() -> dict[str, Any]:
     return {"sync": await _cash_auto().get_sync_state()}
+
+
+# ---------- Сводка менеджеров в Telegram ----------
+def _manager_digest() -> ManagerDigestService:
+    if not manager_digest_service:
+        raise HTTPException(503, "Сводка менеджеров не готова")
+    return manager_digest_service
+
+
+async def _digest_call(coro: Any) -> dict[str, Any]:
+    try:
+        res = await coro
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except (RuntimeError, FeedbackError) as exc:
+        raise HTTPException(502, f"Сводка менеджеров: {exc}") from exc
+    return {"ok": True, **res}
+
+
+class ManagerDigestBody(BaseModel):
+    day: str | None = None
+
+
+@app.get("/api/manager-digest")
+async def manager_digest_preview(day: str | None = None) -> dict[str, Any]:
+    """Текст сводки менеджеров за день (по умолчанию — вчера), без отправки."""
+    return await _digest_call(_manager_digest().build(day))
+
+
+@app.post("/api/manager-digest/send")
+async def manager_digest_send(body: ManagerDigestBody | None = None) -> dict[str, Any]:
+    """Отправить сводку менеджеров в группу «СТАТИСТИКА ИТСА» (шаг scripts/rebuild.py и кнопка «Обновлений»)."""
+    return await _digest_call(_manager_digest().send(body.day if body else None))
 
 
 @app.post("/api/salary/auto")
@@ -1893,6 +1933,7 @@ async def updates_status() -> dict[str, Any]:
     logistics_sync_state = await logistics_service.get_sync_state() if logistics_service else {"status": "idle"}
     tech_sync_state = await tech_service.get_sync_state() if tech_service else {"status": "idle"}
     monitor_sync_state = await monitor_service.get_sync_state() if monitor_service else {"status": "idle"}
+    digest_state = (await manager_digest_service.get_state())["state"] if manager_digest_service else {}
     modules = [
         {
             "id": "quality",
@@ -2015,6 +2056,22 @@ async def updates_status() -> dict[str, Any]:
                 {"id": "monitor-sync", "label": "Собрать события", "kind": "primary"},
                 {"id": "monitor-sync-old", "label": "С учётом старых квитанций (~35 мин)", "kind": "muted"},
             ],
+        },
+        {
+            "id": "manager-digest",
+            "block": "Монитор СЦ",
+            "title": "Сводка менеджеров в Telegram",
+            "description": (
+                "Работа каждого менеджера за вчера одним сообщением в группу «СТАТИСТИКА ИТСА»: время, звонки и минуты "
+                "разговоров, действия в Gincore, отзывы, витрина, чаты; ↑↓ — отличие от обычного. Утром уходит сама "
+                "после пересборки; запускать после «Монитора СЦ»."
+            ),
+            "status": "idle",
+            "message": (
+                f"Последняя: за {digest_state.get('day')} → «{digest_state.get('title')}»" if digest_state.get("day") else None
+            ),
+            "finished_at": digest_state.get("sent_at"),
+            "actions": [{"id": "manager-digest-send", "label": "Отправить сводку", "kind": "primary"}],
         },
         {
             "id": "processes-diag",

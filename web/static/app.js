@@ -6860,6 +6860,21 @@ async function runUpdatesAction(actionId) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(actionId === "monitor-sync-old" ? { include_old: true } : {}),
       });
+    } else if (actionId === "manager-digest-send") {
+      if (statusEl) statusEl.textContent = "Собираю сводку…";
+      const pre = await fetch("/api/manager-digest");
+      const preData = await pre.json().catch(() => ({}));
+      if (!pre.ok) throw new Error(preData.detail || pre.statusText);
+      if (!confirm(`Отправить в группу «СТАТИСТИКА ИТСА»?\n\n${preData.text}`)) {
+        updatesBusy = false;
+        await loadUpdatesStatus();
+        return;
+      }
+      res = await fetch("/api/manager-digest/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day: preData.day }),
+      });
     } else if (actionId === "tech-sync") {
       res = await fetch("/api/tech/sync", { method: "POST" });
     } else if (actionId === "tech-backfill") {
@@ -6888,7 +6903,7 @@ async function runUpdatesAction(actionId) {
       } else if (actionId.endsWith("export") || actionId === "users-export") {
         statusEl.textContent = `Экспорт готов → ${data.path || "docs/…"} (сделайте git push)`;
       } else {
-        statusEl.textContent = data.sync?.message || data.verify?.message || "Запущено";
+        statusEl.textContent = data.sync?.message || data.verify?.message || data.message || "Запущено";
       }
     }
     const needsPoll =

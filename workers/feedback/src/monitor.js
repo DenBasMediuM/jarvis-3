@@ -237,6 +237,8 @@ async function readDay(env, day) {
       name: m.name,
       color: m.color,
       status: m.status,
+      login: m.login,
+      gincore_name: m.gincore_name || null,
       linked: { gincore: !!m.gincore_name, telegram: m.tg_user_id != null, login: !!m.login },
       shifts,
       events: m.events,
@@ -300,6 +302,30 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
   if (path === "/admin/monitor/links" && method === "GET") {
     requireAdmin(request, env);
     return { ok: true, links: await readLinks(env) };
+  }
+  // Сводка менеджеров в Telegram (Jarvis): день по менеджерам и дневные итоги для нормы
+  if (path === "/admin/monitor/day" && method === "GET") {
+    requireAdmin(request, env);
+    const day = new URL(request.url).searchParams.get("date") || "";
+    if (!DAY_RE.test(day)) throw new HttpError(400, "bad_date", "Дата — ГГГГ-ММ-ДД");
+    return readDay(env, day);
+  }
+  if (path === "/admin/monitor/daily" && method === "GET") {
+    requireAdmin(request, env);
+    const q = new URL(request.url).searchParams;
+    const from = q.get("from") || "";
+    const to = q.get("to") || "";
+    if (!DAY_RE.test(from) || !DAY_RE.test(to) || from > to || Date.parse(to) - Date.parse(from) > 62 * 86400_000) {
+      throw new HttpError(400, "bad_range", "from/to — ГГГГ-ММ-ДД, не больше 62 дней");
+    }
+    const r = await env.DB.prepare(
+      `SELECT source, actor, day, kind, COUNT(*) AS n, COALESCE(SUM(duration_sec), 0) AS duration_sec
+         FROM monitor_events WHERE day >= ? AND day <= ? AND source IN ('gincore', 'binotel')
+        GROUP BY source, actor, day, kind ORDER BY day`,
+    )
+      .bind(from, to)
+      .all();
+    return { ok: true, from, to, rows: r.results || [] };
   }
   if (!path.startsWith("/monitor/")) return undefined;
 

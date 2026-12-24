@@ -97,6 +97,10 @@ STEPS: List[Dict[str, Any]] = [
     # Раз в 7 дней сам добавляет старые квитанции (отказы, курьер/склад) — тогда ~35–40 мин.
     {"key": "monitor", "title": "Монитор СЦ", "url": "/api/monitor/sync",
      "body": None, "field": "sync"},
+    # синхронный, строго после «Монитора СЦ» (нужны свежие события): работа менеджеров за вчера
+    # одним сообщением в группу «СТАТИСТИКА ИТСА»
+    {"key": "digest", "title": "Сводка менеджеров", "url": "/api/manager-digest/send",
+     "body": None, "field": None, "sync_message": lambda j: (j or {}).get("message") or str(j)[:300]},
 ]
 
 # Экспорт снимков витрины (каждый пишет свой docs/*/data.json).
