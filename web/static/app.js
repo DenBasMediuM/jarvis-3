@@ -6978,6 +6978,10 @@ function renderReviewsAdminChips(data) {
   );
   if (b) {
     chips.push(`<span class="vyrobotka-verify-chip">Пул ${escapeHtml(b.day || "—")} · ${escapeHtml(String(b.count ?? 0))}</span>`);
+    if (b.left != null) {
+      const low = b.left < (data.queue_size ?? 10);
+      chips.push(`<span class="vyrobotka-verify-chip ${low ? "is-miss" : "is-ok"}">Не прозвонено ${escapeHtml(String(b.left))}</span>`);
+    }
     chips.push(`<span class="vyrobotka-verify-chip">Окно витрины ${escapeHtml(String(data.queue_size ?? 10))}</span>`);
   } else {
     chips.push(`<span class="vyrobotka-verify-chip is-miss">Пул не собран</span>`);
@@ -7268,7 +7272,7 @@ async function loadReviewsStats() {
     if (meta) {
       const b = data.batch;
       meta.textContent = b
-        ? `Пул на ${b.day || "—"}: ${b.count ?? 0} кандидатов. Витрина показывает по ${data.queue_size ?? 10}.`
+        ? `Пул на ${b.day || "—"}: ${b.count ?? 0} кандидатов${b.left != null ? `, не прозвонено ${b.left}` : ""}. Витрина показывает по ${data.queue_size ?? 10}. Утренний скрипт пересобирает пул сам, когда непрозвоненных меньше ${data.queue_size ?? 10} или пулу 7 дней.`
         : "Пула ещё нет — нажмите «Собрать пул кандидатов», затем опубликуйте витрину.";
     }
     renderReviewsAdminChips(data);

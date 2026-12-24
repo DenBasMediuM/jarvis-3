@@ -43,6 +43,7 @@ LOOKBACK_DAYS = 21
 # Пул кандидатов в снимке; витрина сама держит «окно» из QUEUE_SIZE и доливает при обработке.
 POOL_SIZE = 50
 QUEUE_SIZE = 10
+POOL_MAX_AGE_DAYS = 7  # утренний скрипт пересобирает пул не реже раза в неделю
 
 
 def _now() -> str:
@@ -143,6 +144,7 @@ class ReviewsService:
                 "built_at": batch.get("built_at"),
                 "message": batch.get("message"),
                 "count": len(tickets) if isinstance(tickets, list) else 0,
+                "left": await self.pool_left(batch),
             }
         google = await self.db.reviews_list_google_stats(limit=1000)
         latest = await self.db.reviews_latest_google_stats()
@@ -294,6 +296,48 @@ class ReviewsService:
             "acked": len(ack_ids),
             "errors": errors[:20],
         }
+
+    async def pool_left(self, batch: dict[str, Any] | None = None) -> int:
+        """Сколько кандидатов пула ещё не прозвонено (нет звонка ни по квитанции, ни по телефону)."""
+        batch = batch if batch is not None else await self.db.reviews_get_batch()
+        if not batch:
+            return 0
+        try:
+            cards = json.loads(batch.get("cards_json") or "[]")
+        except json.JSONDecodeError:
+            return 0
+        tickets = await self.db.reviews_called_tickets()
+        phones = await self.db.reviews_called_phones()
+        return sum(
+            1 for c in cards if isinstance(c, dict)
+            and str(c.get("ticket") or "") not in tickets
+            and not (c.get("phone_norm") and c["phone_norm"] in phones)
+        )
+
+    async def auto_pool(self) -> dict[str, Any]:
+        """Утренний скрипт: свежие звонки с витрины, затем пересборка пула, если он почти выработан или старый.
+
+        Пересборка — если непрозвоненных меньше окна витрины (QUEUE_SIZE) или пулу POOL_MAX_AGE_DAYS и больше.
+        Непрозвоненные кандидаты прошлого пула build_batch переносит в новый — ничего не теряется.
+        """
+        try:
+            ingest = await self.ingest_inbox()
+        except Exception as exc:  # noqa: BLE001
+            ingest = {"error": str(exc)}
+        batch = await self.db.reviews_get_batch()
+        left = await self.pool_left(batch)
+        day = (batch or {}).get("day")
+        age = (date.today() - date.fromisoformat(day)).days if day else None
+        calls = f"звонков с витрины {ingest.get('applied', 0)}" if "error" not in ingest else f"звонки с витрины не получены: {ingest['error']}"
+        if batch and left >= QUEUE_SIZE and age is not None and age < POOL_MAX_AGE_DAYS:
+            return {"ok": True, "rebuilt": False, "left": left, "message": f"{calls}; пул от {day}: осталось {left} непрозвоненных — пересборка не нужна"}
+        why = "пула нет" if not batch else (f"осталось {left} непрозвоненных" if left < QUEUE_SIZE else f"пулу {age} дн.")
+        res = await self.build_batch(force=True)
+        count = int(res.get("count") or 0)
+        msg = f"{calls}; {why} → пул пересобран: {count} кандидатов"
+        if count < QUEUE_SIZE:
+            msg += f" — мало кандидатов (меньше окна витрины {QUEUE_SIZE})"
+        return {"ok": True, "rebuilt": True, "left_before": left, "count": count, "message": msg}
 
     async def build_batch(self, *, force: bool = False) -> dict[str, Any]:
         today = _today()
