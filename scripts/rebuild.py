@@ -63,6 +63,10 @@ STEPS: List[Dict[str, Any]] = [
     # журналы касс из чатов касс (без копирования): ничего не вносит в Gincore, только готовит и считает
     {"key": "cash", "title": "Кассы", "url": "/api/cash-auto/sync",
      "body": None, "field": "sync"},
+    # синхронный: свежие звонки с витрины; пул почти выработан (< 10) или старше 7 дней — пересборка
+    # (экспорт ниже выкладывает новый пул на витрину в этом же прогоне)
+    {"key": "reviews_pool", "title": "Пул отзывов", "url": "/api/reviews/auto",
+     "body": None, "field": None, "sync_message": lambda j: (j or {}).get("message") or str(j)[:300]},
     {"key": "quality", "title": "Качество", "url": "/api/quality/sync",
      "body": {"force": False}, "field": "sync"},
     # full=true обязательно: перечитывает ВСЕ недельные листы (иначе пропускаются недели,
@@ -645,6 +649,11 @@ def print_summary(results, exports, pub, sheets, rep) -> List[str]:
     sal_msg = ((results or {}).get("salary") or {}).get("message") or ""
     if "нужна проверка" in sal_msg or "не отправлено" in sal_msg:
         todo.append(f"Зарплаты мастеров (Финансы): {sal_msg}")
+
+    # ── пул отзывов: после пересборки всё равно мало кандидатов
+    pool_msg = ((results or {}).get("reviews_pool") or {}).get("message") or ""
+    if "мало кандидатов" in pool_msg or "не получены" in pool_msg:
+        todo.append(f"Сбор отзывов: {pool_msg}")
 
     # ── кассы: есть что внести, непонятные строки, сверка не сошлась, нет точки отсчёта
     cash_msg = ((results or {}).get("cash") or {}).get("message") or ""

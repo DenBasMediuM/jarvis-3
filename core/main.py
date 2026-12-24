@@ -654,6 +654,17 @@ async def reviews_build_batch(body: ReviewsBatchBody | None = None) -> dict[str,
         raise HTTPException(500, str(exc)) from exc
 
 
+@app.post("/api/reviews/auto")
+async def reviews_auto_pool() -> dict[str, Any]:
+    """Утренний скрипт: свежие звонки с витрины; пул почти выработан (< окна витрины) или старше 7 дней — пересборка."""
+    if not reviews_service:
+        raise HTTPException(503, "Сервис сбора отзывов не готов")
+    try:
+        return await reviews_service.auto_pool()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(500, str(exc)) from exc
+
+
 @app.get("/api/reviews/card/{ticket}")
 async def reviews_card(ticket: str) -> dict[str, Any]:
     if not reviews_service:
