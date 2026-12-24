@@ -56,6 +56,10 @@ NON_MANAGERS = {"demo", "admin"}
 #   sync_message — для синхронного шага: функция, достающая message из ответа POST
 #   poll   — (необязательно) свой интервал опроса, сек; для шагов с огромным ответом GET
 STEPS: List[Dict[str, Any]] = [
+    # первым: короткий (~1,5 мин), таблица зарплат уходит в чат с утра. Ничего не делает, если нового
+    # отчёта Али нет; расчёт с проблемами остаётся черновиком (в сводке — «нужна проверка»).
+    {"key": "salary", "title": "Зарплаты мастеров", "url": "/api/salary/auto",
+     "body": None, "field": "sync"},
     {"key": "quality", "title": "Качество", "url": "/api/quality/sync",
      "body": {"force": False}, "field": "sync"},
     # full=true обязательно: перечитывает ВСЕ недельные листы (иначе пропускаются недели,
@@ -633,6 +637,11 @@ def print_summary(results, exports, pub, sheets, rep) -> List[str]:
         n_new = (fb.get("counts") or {}).get("new") or 0
         if n_new:
             todo.append(f"Рассмотреть {n_new} заявок на улучшения («На рассмотрении»)")
+
+    # ── зарплаты мастеров: черновик с проблемами или не ушло в чат — проверить вручную
+    sal_msg = ((results or {}).get("salary") or {}).get("message") or ""
+    if "нужна проверка" in sal_msg or "не отправлено" in sal_msg:
+        todo.append(f"Зарплаты мастеров (Финансы): {sal_msg}")
 
     # ── аномалии
     anomalies = anomalies_from_results(results or {})

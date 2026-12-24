@@ -27,7 +27,7 @@ from modules.salary.chat import (
     period_label,
     period_of_date,
 )
-from modules.salary.ledger import compute_recount, not_master, split_payouts, stavka_rows, table_text
+from modules.salary.ledger import compute_recount, not_master, split_payouts, stavka_rows, stavka_text, table_text
 from modules.salary.reports import check_amount, name_date, parse_report, periods_from_reports
 
 log = logging.getLogger(__name__)
@@ -46,8 +46,35 @@ MESSAGES_SINCE = "2026-01-01T00:00:00Z"
 
 RECOUNT_FIELDS = (
     "id", "kind", "at", "committed_at", "tx_from", "rows", "stavka", "unmatched", "unknown", "unresolved", "warnings",
+    "sent_at", "auto",
 )
+OK_CHECKS = ("ok", "no_folder")  # нет папки с отчётами — сверять не с чем, это не ошибка расчёта
 MASTER_FIELDS = ("name", "aliases", "contractor", "scheme", "rate", "rate_from", "opening", "drive_folder", "active")
+
+
+def new_periods(prev: dict[str, Any], entries: list[dict[str, Any]], masters: list[dict[str, Any]]) -> list[str]:
+    """Периоды из отчётов Али, которых нет в прошлом пересчёте ни у одного мастера «по отчётам»."""
+    reports = {m["id"] for m in masters if m.get("scheme") != "stavka" and m.get("active", True)}
+    known = {p for v in (prev.get("counted") or {}).values() for p in v}
+    return sorted({e["period"] for e in entries if e["master_id"] in reports and e.get("amount") is not None} - known)
+
+
+def draft_problems(draft: dict[str, Any], periods: list[str]) -> list[str]:
+    """Что мешает зафиксировать расчёт без проверки человеком (пусто — расчёт чистый)."""
+    out: list[str] = []
+    if draft.get("unknown"):
+        out.append("не узнал мастера: " + ", ".join(sorted({f"«{x['name']}»" for x in draft["unknown"]})))
+    if draft.get("unresolved"):
+        out.append(f"ответов без периода: {len(draft['unresolved'])}")
+    if draft.get("unmatched"):
+        out.append("выплаты без мастера: " + ", ".join(sorted({x.get("contractor") or "без контрагента" for x in draft["unmatched"]})))
+    out += list(draft.get("warnings") or [])
+    for r in draft.get("rows") or []:
+        check = set(periods) | {x["period"] for x in r.get("added_items") or []}
+        for c in r.get("checks") or []:
+            if c.get("period") in check and c.get("status") not in OK_CHECKS:
+                out.append(f"{r['name']} {c.get('label')}: {c.get('note')}")
+    return out
 
 
 def month_ranges(date_from: str, date_to: str) -> list[tuple[str, str]]:
@@ -326,7 +353,12 @@ class SalaryService:
         rec = recs[-1]
         when = datetime.fromisoformat(rec["at"].replace("Z", "+00:00")).astimezone().strftime("%d.%m.%Y")
         text = f"<b>{when}</b>\n<pre>{html.escape(table_text(rec))}</pre>"
+        if rec.get("stavka"):
+            month = int(rec["at"][5:7])
+            text += f"\n<b>Индивидуальные условия</b>\n<pre>{html.escape(stavka_text(rec['stavka'], month))}</pre>"
         await self._send(text, chat_id=str(cfg["chat_id"]), parse_mode="HTML")
+        rec["sent_at"] = _now_iso()
+        await self.db.set_setting(RECOUNTS_KEY, recs)
         return {"sent": True}
 
     # ---------- состояние ----------
@@ -373,6 +405,49 @@ class SalaryService:
             await self._set_sync(status="running", message="Старт…", started_at=_now_iso(), finished_at=None)
             self._task = asyncio.create_task(self._run())
             return {"ok": True, "started": True, "sync": await self.get_sync_state()}
+
+    async def auto(self) -> dict[str, Any]:
+        """Утренний автопересчёт (scripts/rebuild.py): новый отчёт Али → пересчёт; чистый — фиксация и выкладка."""
+        async with self._lock:
+            if self._task and not self._task.done():
+                return {"ok": True, "started": False, "sync": await self.get_sync_state()}
+            await self._set_sync(status="running", message="Автопересчёт: старт…", started_at=_now_iso(), finished_at=None)
+            self._task = asyncio.create_task(self._run_auto())
+            return {"ok": True, "started": True, "sync": await self.get_sync_state()}
+
+    async def _run_auto(self) -> None:
+        try:
+            message = await self.run_auto()
+            await self._set_sync(status="ok", message=message, finished_at=_now_iso())
+        except Exception as exc:  # noqa: BLE001
+            log.exception("salary auto")
+            await self._set_sync(status="error", message=f"{type(exc).__name__}: {exc}", finished_at=_now_iso())
+
+    async def run_auto(self, today: date | None = None) -> str:
+        cfg = await self.get_config()
+        recs = await self.list_recounts()
+        if not recs:
+            return "пропущено: нет стартовой точки"
+        prev = recs[-1]
+        msgs = await self._messages([])
+        periods = new_periods(prev, extract_entries(msgs, cfg["masters"])["entries"], cfg["masters"])
+        if not periods:
+            return "новых отчётов Али нет"
+        labels = ", ".join(f"ЗВІТ {period_label(p)}" for p in periods)
+        draft = await self.build_draft(today=today)
+        await self.db.set_setting(DRAFT_KEY, draft)
+        problems = draft_problems(draft, periods)
+        if problems:
+            return f"{labels} → черновик, нужна проверка: " + "; ".join(problems)
+        rec = await self.commit_draft()
+        recs = await self.list_recounts()
+        recs[-1]["auto"] = True
+        await self.db.set_setting(RECOUNTS_KEY, recs)
+        try:
+            await self.send_to_chat()
+        except Exception as exc:  # noqa: BLE001
+            return f"{labels} → зафиксировано, но в чат не отправлено: {exc}"
+        return f"{labels} → зафиксировано и отправлено в чат"
 
     async def _run(self) -> None:
         try:

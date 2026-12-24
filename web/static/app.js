@@ -8405,7 +8405,7 @@ function renderSalary() {
   }
   if (recs.length) {
     html += `<details class="salary-box"><summary>История пересчётов (${recs.length})</summary><ul>${recs
-      .map((r) => `<li>${salaryDate(r.at)} — ${r.kind === "start" ? "стартовая точка" : "пересчёт"}</li>`)
+      .map((r) => `<li>${salaryDate(r.at)} — ${r.kind === "start" ? "стартовая точка" : r.auto ? "автопересчёт" : "пересчёт"}${r.sent_at ? ` · в чат ${salaryDate(r.sent_at)}` : ""}</li>`)
       .join("")}</ul><button type="button" class="cj-import-btn is-muted" id="salary-undo-btn">Отменить последний</button></details>`;
   }
   main.innerHTML = html;

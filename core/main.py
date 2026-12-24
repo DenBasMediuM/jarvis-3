@@ -931,6 +931,17 @@ async def salary_recount() -> dict[str, Any]:
     return await _salary_call(_salary().recount())
 
 
+@app.post("/api/salary/auto")
+async def salary_auto() -> dict[str, Any]:
+    """Утренний автопересчёт: новый отчёт Али → пересчёт; чистый — фиксация и выкладка в чат."""
+    return await _salary_call(_salary().auto())
+
+
+@app.get("/api/salary/auto")
+async def salary_auto_state() -> dict[str, Any]:
+    return {"sync": await _salary().get_sync_state()}
+
+
 @app.post("/api/salary/commit")
 async def salary_commit() -> dict[str, Any]:
     return await _salary_call(_salary().commit_draft())

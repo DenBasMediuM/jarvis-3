@@ -195,3 +195,23 @@ def table_text(recount: dict[str, Any]) -> str:
             f"{str(r.get('name') or ''):<{name_w}} {f(r['was']):>7} {f(r['added']):>7} {f(r['paid']):>7} {f(r['total']) or '0':>7}"
         )
     return "\n".join(lines)
+
+
+MONTHS_SHORT = ("янв.", "фев.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сен.", "окт.", "нояб.", "дек.")
+
+
+def stavka_text(stavka: list[dict[str, Any]], month: int) -> str:
+    """Мастера с индивидуальными условиями (ставка) — вторая таблица для Telegram."""
+    def f(v: Any) -> str:
+        v = money(v)
+        return str(int(v)) if v == int(v) else f"{v:.2f}"
+    month_h = f"В {MONTHS_SHORT[month - 1]}"
+    name_w = max([len("Мастер")] + [len(str(r.get("name") or "")) for r in stavka])
+    head = f"{'Мастер':<{name_w}} {'Ставка':>7} {'Положено':>8} {'Выдано':>7} {'Сальдо':>7} {month_h:>8}"
+    lines = [head, "-" * len(head)]
+    for r in stavka:
+        lines.append(
+            f"{str(r.get('name') or ''):<{name_w}} {f(r['rate']):>7} {f(r['due']):>8} {f(r['paid']):>7} {f(r['balance']):>7} {f(r['paid_this_month']):>8}"
+        )
+    lines.append("Сальдо: плюс — недобрал, минус — перебрал")
+    return "\n".join(lines)
