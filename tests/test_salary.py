@@ -221,6 +221,7 @@ def test_service_flow():
         {"id": "10", "date_iso": "2026-12-11", "contractor": "Коваль", "expense": 999},
         {"id": "11", "date_iso": "2026-12-15", "contractor": "Коваль", "expense": 15000},
         {"id": "12", "date_iso": "2026-12-24", "contractor": "Бондар", "expense": 10000},
+        {"id": "13", "date_iso": "2026-12-20", "contractor": "Петренко Ольга", "expense": 700},
     ]
     calls = []
 
@@ -279,6 +280,12 @@ def test_service_flow():
         rec = await svc.commit_draft()
         assert rec["tx_from"] == "2026-12-24" and rec["tx_ids"] == ["12"]
         assert rec["warnings"] == draft["warnings"] and "unmatched" in rec
+        last = (await svc.get_state())["recounts"][-1]
+        assert last["warnings"] == draft["warnings"] and last["unmatched"] == draft["unmatched"]
+        assert [u["id"] for u in last["unmatched"]] == ["13"]
+        await svc.save_settings(not_masters="Петренко")  # добавили после фиксации — из показа пропадает
+        assert (await svc.get_state())["recounts"][-1]["unmatched"] == []
+        await svc.save_settings(not_masters="")
         again = await svc.build_draft(today=date(2026, 12, 24))
         r2 = {x["name"]: x for x in again["rows"]}
         assert r2["Бондар"]["paid"] == 0 and r2["Бондар"]["was"] == rec["totals"][ids["Бондар"]]
@@ -304,6 +311,9 @@ def test_payouts_fetched_by_month():
         {"id": "1", "date_iso": "2026-10-05", "contractor": "Коваль Петро", "expense": 7000},
         {"id": "2", "date_iso": "2026-11-20", "contractor": "Коваль Петро", "expense": 8000},
         {"id": "3", "date_iso": "2026-12-02", "contractor": "Коваль Петро", "expense": 9000, "income": 1000},
+        {"id": "4", "date_iso": "2026-12-20", "contractor": "Петренко Ольга", "expense": 1000},
+        {"id": "5", "date_iso": "2026-12-21", "contractor": "Сидоренко Ольга", "expense": 1500},
+        {"id": "6", "date_iso": "2026-12-22", "contractor": "Ткач Іван", "expense": 500},
     ]
     calls = []
 
@@ -328,7 +338,8 @@ def test_payouts_fetched_by_month():
     async def run():
         db = FakeDb()
         svc = SalaryService(db, gincore_client_factory=gincore, feedback_client_factory=FakeFb, drive_settings_factory=drive)
-        await svc.save_settings(chat_id="-100500", category_id="29")
+        await svc.save_settings(chat_id="-100500", category_id="29", not_masters="Петренко, Ольга Сидоренко")
+        assert (await svc.get_config())["not_masters"] == ["Петренко", "Ольга Сидоренко"]
         mid = (await svc.save_master({"name": "Коваль", "scheme": "stavka", "rate": 10000, "rate_from": "2026-10"}))["id"]
         await svc.create_baseline("2026-12-11T10:41", "2026-12-12", {})
         draft = await svc.build_draft(today=date(2026, 12, 24))
@@ -336,6 +347,7 @@ def test_payouts_fetched_by_month():
         st = {x["master_id"]: x for x in draft["stavka"]}[mid]
         assert st["paid"] == 7000 + 8000 + 8000 and st["due"] == 30000
         assert any("2026-11" in w for w in draft["warnings"])
+        assert [u["id"] for u in draft["unmatched"]] == ["6"]  # Петренко и Сидоренко — «не мастера»
 
     asyncio.run(run())
 

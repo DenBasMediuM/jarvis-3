@@ -48,6 +48,12 @@ def match_payout(row: dict[str, Any], masters: list[dict[str, Any]]) -> str | No
     return hits[0] if len(hits) == 1 else None
 
 
+def not_master(contractor: Any, names: list[str]) -> bool:
+    """Контрагент из списка «не мастера» (все слова записи есть в имени: «Петренко» = «Петренко Ольга»)."""
+    toks = set(norm_name(contractor).split())
+    return bool(toks) and any(set(norm_name(n).split()) <= toks for n in names if norm_name(n))
+
+
 def split_payouts(
     rows: list[dict[str, Any]], masters: list[dict[str, Any]]
 ) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:

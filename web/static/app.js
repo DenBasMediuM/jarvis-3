@@ -8324,7 +8324,7 @@ function salaryIssues(d) {
   const out = [];
   if (d.unmatched && d.unmatched.length) {
     out.push(
-      `<div class="salary-issue"><b>Выплаты без мастера (${d.unmatched.length})</b> — укажите контрагента в настройках мастера, иначе после фиксации они не попадут в таблицу:<ul>${d.unmatched
+      `<div class="salary-issue"><b>Выплаты без мастера (${d.unmatched.length})</b> — укажите контрагента в настройках мастера (иначе после фиксации они не попадут в таблицу) или добавьте в «Не мастера»:<ul>${d.unmatched
         .map((x) => `<li>${escapeHtml(x.date || "")} — ${salaryMoney(x.amount)} · ${escapeHtml(x.contractor || "без контрагента")}${x.note ? ` · ${escapeHtml(x.note)}` : ""}</li>`)
         .join("")}</ul></div>`,
     );
@@ -8399,10 +8399,11 @@ function renderSalarySettings() {
   $("#salary-settings").innerHTML = `<div class="salary-form">
     <label>Группа Telegram (chat id) <input id="salary-chat-id" value="${escapeHtml(cfg.chat_id ?? "")}" /></label>
     <label>Статья зарплат в Gincore (id) <input id="salary-category" value="${escapeHtml(cfg.category_id ?? "")}" /></label>
+    <label>Не мастера (контрагенты Gincore через запятую) <input id="salary-not-masters" value="${escapeHtml((cfg.not_masters || []).join(", "))}" placeholder="их выплаты не попадут в «Выплаты без мастера»" /></label>
     <button type="button" class="cj-import-btn is-muted" id="salary-settings-save">Сохранить</button></div>`;
   $("#salary-settings-save").addEventListener("click", () =>
     salaryAction(() =>
-      salaryApi("/api/salary/settings", { method: "POST", body: { chat_id: $("#salary-chat-id").value, category_id: $("#salary-category").value } }),
+      salaryApi("/api/salary/settings", { method: "POST", body: { chat_id: $("#salary-chat-id").value, category_id: $("#salary-category").value, not_masters: $("#salary-not-masters").value } }),
     ),
   );
   const row = (m) => `<tr data-id="${escapeHtml(m.id || "")}">
