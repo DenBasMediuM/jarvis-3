@@ -8637,6 +8637,28 @@ function cashAutoAnchorText(a) {
   return `Касса ${salaryMoney(a.cash)} · Карта ${salaryMoney(a.card)} — ${escapeHtml(a.local || "")} (${src})`;
 }
 
+// поля «Касса / Карта» у «Отправить остатки» следуют за итогами блока журнала (меняются кнопками строк);
+// блок журнала — старый renderCashJournal, его не меняем: читаем его итоги «Касса 884 → 6 384» со страницы
+function cashAutoFollowTotals(journalEl, form) {
+  const summary = journalEl.querySelector(".cash-journal-summary");
+  if (!summary || !form) return;
+  const inputs = { cash: form.querySelector('[data-f="cash"]'), card: form.querySelector('[data-f="card"]') };
+  Object.values(inputs).forEach((inp) => inp.addEventListener("input", () => (inp.dataset.manual = "1")));
+  const num = (el) => {
+    const v = Number(String(el?.textContent || "").replace(/[\s\u00a0\u202f]/g, "").replace(",", ".").replace("−", "-"));
+    return Number.isFinite(v) ? v : null;
+  };
+  const sync = () => {
+    const pills = summary.querySelectorAll(".cj-pill");
+    ["cash", "card"].forEach((f, i) => {
+      const v = num(pills[i]?.querySelectorAll("strong")[1]);
+      if (v !== null && !inputs[f].dataset.manual) inputs[f].value = v;
+    });
+  };
+  new MutationObserver(sync).observe(summary, { childList: true, subtree: true, characterData: true });
+  sync();
+}
+
 function renderCashAuto() {
   const main = $("#cashauto-main");
   main.dataset.ready = "1";
@@ -8672,7 +8694,8 @@ function renderCashAuto() {
     }
     box.innerHTML = html;
     if (j.journal) {
-      box.appendChild(renderCashJournal(j.journal));
+      const journalEl = renderCashJournal(j.journal);
+      box.appendChild(journalEl);
       const extra = document.createElement("div");
       let ex = "";
       if ((j.in_gincore || []).length) {
@@ -8706,6 +8729,7 @@ function renderCashAuto() {
         </div>`;
       extra.innerHTML = ex;
       box.appendChild(extra);
+      cashAutoFollowTotals(journalEl, extra.querySelector(".cashauto-balances"));
     }
     main.appendChild(box);
   });
