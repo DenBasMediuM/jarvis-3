@@ -823,3 +823,19 @@ def test_fop_line_goes_to_card():
     out = reconcile_cash_journal(text)
     line = next(l for l in out["cash_journal"]["lines"] if l["source"] == "parser")
     assert line["action"] == "card_in" and line["amount"] == 3000
+
+
+def test_mono_line_goes_to_card():
+    """«126241 +2000 грн на моно» (монобанк) — «в карту»; «моноблок» — не карта."""
+    from modules.cash_journal.parser import detect_bucket
+
+    text = """
+Касса: 10000
+Карта: 0
+[23.12.2026 12:00] Vikki: 126241 +2000 грн на моно
+"""
+    out = reconcile_cash_journal(text)
+    line = next(l for l in out["cash_journal"]["lines"] if l["source"] == "parser")
+    assert line["action"] == "card_in" and line["amount"] == 2000
+    assert detect_bucket("оплата на монобанк") == "card"
+    assert detect_bucket("125000 моноблок 500") == "cash"
