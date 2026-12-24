@@ -8,6 +8,48 @@ const messagesEl = $("#messages");
 
 const PROCESSES_TAB_KEY = "jarvis.processes.tab";
 let processesTab = "upsell";
+const FINANCE_TAB_KEY = "jarvis.finance.tab";
+var financeTab = "salary";
+
+function savedFinanceTab() {
+  try {
+    return localStorage.getItem(FINANCE_TAB_KEY) === "cash" ? "cash" : "salary";
+  } catch {
+    return "salary";
+  }
+}
+
+// Финансы: вкладки «Зарплаты мастеров» и «Сведение касс» (в меню — подпункты)
+function setFinanceTab(tab) {
+  const id = tab === "cash" ? "cash" : "salary";
+  financeTab = id;
+  try {
+    localStorage.setItem(FINANCE_TAB_KEY, id);
+  } catch {
+    /* ignore */
+  }
+  document.querySelectorAll("#view-finance [data-finance-tab]").forEach((el) => {
+    const on = el.getAttribute("data-finance-tab") === id;
+    if (el.classList.contains("quality-tab")) {
+      el.classList.toggle("is-active", on);
+      el.setAttribute("aria-selected", on ? "true" : "false");
+    } else {
+      el.hidden = !on;
+    }
+  });
+  document.querySelectorAll(".nav-sub-btn[data-finance-tab]").forEach((b) => {
+    b.classList.toggle("is-active", b.getAttribute("data-finance-tab") === id);
+  });
+  $("#salary-root").hidden = id !== "salary";
+  $("#cashauto-root").hidden = id !== "cash";
+  if (id === "salary") {
+    stopCashAutoPoll();
+    loadSalary();
+  } else {
+    stopSalaryPoll();
+    loadCashAuto();
+  }
+}
 
 function showView(view, opts = {}) {
   const resolved = view === "vyrobotka" ? "processes" : view;
@@ -15,9 +57,10 @@ function showView(view, opts = {}) {
     b.classList.toggle("active", b.dataset.view === resolved);
   });
   document.querySelectorAll(".nav-sub-btn").forEach((b) => {
-    const on =
-      resolved === "processes" &&
-      b.getAttribute("data-processes-tab") === (opts.processesTab || processesTab);
+    const on = b.hasAttribute("data-finance-tab")
+      ? resolved === "finance" && b.getAttribute("data-finance-tab") === (opts.financeTab || financeTab)
+      : resolved === "processes" &&
+        b.getAttribute("data-processes-tab") === (opts.processesTab || processesTab);
     b.classList.toggle("is-active", on);
   });
   document.querySelectorAll(".nav-group").forEach((g) => {
@@ -72,8 +115,7 @@ function showView(view, opts = {}) {
     stopUpdatesPoll();
   }
   if (resolved === "finance") {
-    loadSalary();
-    loadCashAuto();
+    setFinanceTab(opts.financeTab || savedFinanceTab());
   } else {
     stopSalaryPoll();
     stopCashAutoPoll();
@@ -232,8 +274,14 @@ document.querySelectorAll(".nav-btn[data-view]").forEach((btn) => {
 });
 document.querySelectorAll(".nav-sub-btn[data-view]").forEach((btn) => {
   btn.addEventListener("click", () =>
-    showView(btn.dataset.view, { processesTab: btn.getAttribute("data-processes-tab") }),
+    showView(btn.dataset.view, {
+      processesTab: btn.getAttribute("data-processes-tab"),
+      financeTab: btn.getAttribute("data-finance-tab"),
+    }),
   );
+});
+document.querySelectorAll("#view-finance .quality-tab[data-finance-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => setFinanceTab(btn.getAttribute("data-finance-tab")));
 });
 
 $("#quality-back-btn")?.addEventListener("click", () => showView("chat"));
