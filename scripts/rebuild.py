@@ -697,6 +697,30 @@ def print_summary(results, exports, pub, sheets, rep) -> List[str]:
 ARGS: Optional[argparse.Namespace] = None
 
 
+def report_run(results, exports, pub, todo, started: float) -> None:
+    """Итог прогона → Jarvis (экраны «Состояние» и «Сбои и журнал»). Ошибка отправки прогон не ломает."""
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat()  # noqa: E731
+    body = {
+        "started_at": iso(started),
+        "finished_at": iso(time.time()),
+        "duration_sec": int(time.time() - started),
+        "mode": "only " + " ".join(ARGS.only) if ARGS.only else ("debt-new" if ARGS.debt == "new" else "full"),
+        "steps": [
+            {"key": k, "title": r.get("title") or k, "ok": not (r.get("status") == "error" or r.get("error")),
+             "sec": r.get("sec") or 0, "message": str(r.get("message") or r.get("error") or "")[:500]}
+            for k, r in results.items()
+        ],
+        "exports_ok": sum(1 for v in (exports or {}).values() if v.get("http") == 200),
+        "exports_total": len(exports or {}),
+        "published": (pub or {}).get("commit") or ("пропущено" if (pub or {}).get("skipped") else ""),
+        "publish_error": (pub or {}).get("error") or "",
+        "todo": todo or [],
+    }
+    st, j = http("POST", "/api/system/runs", body, timeout=30)
+    if st != 200:
+        warn(f"Итог прогона в Jarvis не записан: {st} {str(j)[:200]}")
+
+
 def main() -> int:
     global ARGS, BASE_URL
     p = argparse.ArgumentParser(description="Пересборка данных Jarvis и сводка")
@@ -769,6 +793,8 @@ def main() -> int:
     rep = collect_report()
     todo = print_summary(results, exports, pub, sheets, rep)
     print(f"Время прогона: {int(time.time() - t0) // 60} мин {int(time.time() - t0) % 60} с")
+    if not ARGS.report_only:
+        report_run(results, exports, pub, todo, t0)
     notify(todo[0] if todo else "Пересборка готова, от тебя ничего не требуется")
 
     has_err = (any(r.get("status") == "error" or r.get("error") for r in results.values())

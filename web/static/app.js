@@ -6,10 +6,7 @@ const state = {
 const $ = (sel) => document.querySelector(sel);
 const messagesEl = $("#messages");
 
-const PROCESSES_TAB_KEY = "jarvis.processes.tab";
-let processesTab = "upsell";
 const FINANCE_TAB_KEY = "jarvis.finance.tab";
-var financeTab = "salary";
 
 function savedFinanceTab() {
   try {
@@ -22,7 +19,6 @@ function savedFinanceTab() {
 // Финансы: вкладки «Зарплаты мастеров» и «Сведение касс» (в меню — подпункты)
 function setFinanceTab(tab) {
   const id = tab === "cash" ? "cash" : "salary";
-  financeTab = id;
   try {
     localStorage.setItem(FINANCE_TAB_KEY, id);
   } catch {
@@ -37,9 +33,11 @@ function setFinanceTab(tab) {
       el.hidden = !on;
     }
   });
-  document.querySelectorAll(".nav-sub-btn[data-finance-tab]").forEach((b) => {
-    b.classList.toggle("is-active", b.getAttribute("data-finance-tab") === id);
-  });
+  if ($("#view-finance")?.classList.contains("active")) {
+    document.querySelectorAll(".nav-btn[data-finance-tab]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-finance-tab") === id);
+    });
+  }
   $("#salary-root").hidden = id !== "salary";
   $("#cashauto-root").hidden = id !== "cash";
   if (id === "salary") {
@@ -52,55 +50,33 @@ function setFinanceTab(tab) {
 }
 
 function showView(view, opts = {}) {
-  const resolved = view === "vyrobotka" ? "processes" : view;
-  document.querySelectorAll(".nav-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.view === resolved);
-  });
-  document.querySelectorAll(".nav-sub-btn").forEach((b) => {
-    const on = b.hasAttribute("data-finance-tab")
-      ? resolved === "finance" && b.getAttribute("data-finance-tab") === (opts.financeTab || financeTab)
-      : resolved === "processes" &&
-        b.getAttribute("data-processes-tab") === (opts.processesTab || processesTab);
-    b.classList.toggle("is-active", on);
-  });
-  document.querySelectorAll(".nav-group").forEach((g) => {
-    g.classList.toggle("is-open", g.getAttribute("data-nav-group") === resolved);
+  const resolved = document.getElementById(`view-${view}`) ? view : "status";
+  const tab = resolved === "finance" ? opts.financeTab || savedFinanceTab() : null;
+  document.querySelectorAll(".nav-btn[data-view]").forEach((b) => {
+    const on =
+      b.dataset.view === resolved && (!tab || b.getAttribute("data-finance-tab") === tab);
+    b.classList.toggle("active", on);
   });
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-  const el = $(`#view-${resolved}`);
-  if (el) el.classList.add("active");
-  document.querySelector(".app")?.classList.toggle("app--quality", resolved === "quality");
-  document.querySelector(".app")?.classList.toggle(
-    "app--vyrobotka",
-    resolved === "processes",
-  );
-  document.querySelector(".app")?.classList.toggle("app--processes", resolved === "processes");
-  if (resolved === "quality") {
-    // Сначала показать вкладку, потом мерить столбцы (display:none даёт width=0).
+  $(`#view-${resolved}`).classList.add("active");
+  if (resolved === "debt") {
     requestAnimationFrame(() => {
-      initQualityTabs();
-      initQualityColResize();
-      loadQualityOrders().then((sync) => {
-        initQualityColResize();
-        if (sync?.status === "running") startQualityPoll();
-      });
+      loadVyrobotkaStats().then(() => resizeVyrobotkaCharts());
     });
   } else {
-    stopQualityPoll();
-  }
-  if (resolved === "processes") {
-    if (opts.processesTab) setProcessesTab(opts.processesTab);
-    else initProcessesTabs();
-    requestAnimationFrame(() => {
-      initVyrobotkaSplits();
-      loadVyrobotkaStats().then((sync) => {
-        if (sync?.status === "running") startVyrobotkaPoll();
-        resizeVyrobotkaCharts();
-      });
-    });
-  } else {
-    stopVyrobotkaPoll();
     stopVyrobotkaVerifyPoll();
+  }
+  if (resolved === "reviews") {
+    loadReviewsStats();
+  }
+  if (resolved === "status") {
+    loadSystemStatus();
+  }
+  if (resolved === "journal") {
+    loadJournal();
+  }
+  if (resolved === "modules") {
+    loadConnections();
   }
   if (resolved === "vitrine-users") {
     loadVitrineUsers();
@@ -115,177 +91,21 @@ function showView(view, opts = {}) {
     stopUpdatesPoll();
   }
   if (resolved === "finance") {
-    setFinanceTab(opts.financeTab || savedFinanceTab());
+    setFinanceTab(tab);
   } else {
     stopSalaryPoll();
     stopCashAutoPoll();
   }
 }
 
-function setProcessesTab(tab) {
-  const id =
-    tab === "debt" ||
-    tab === "branch_kpi" ||
-    tab === "reviews" ||
-    tab === "buffer_quality" ||
-    tab === "outsource" ||
-    tab === "clients" ||
-    tab === "diag" ||
-    tab === "upsell"
-      ? tab
-      : "upsell";
-  processesTab = id;
-  try {
-    localStorage.setItem(PROCESSES_TAB_KEY, id);
-  } catch {
-    /* ignore */
-  }
-  const root = $("#view-processes");
-  if (!root) return;
-  root.querySelectorAll(".quality-tab[data-processes-tab]").forEach((btn) => {
-    const on = btn.getAttribute("data-processes-tab") === id;
-    btn.classList.toggle("is-active", on);
-    btn.setAttribute("aria-selected", on ? "true" : "false");
-  });
-  document.querySelectorAll(".nav-sub-btn[data-processes-tab]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.getAttribute("data-processes-tab") === id);
-  });
-  const upsell = $("#vyrobotka-upsell-body");
-  const debt = $("#vyrobotka-debt-body");
-  const branchKpi = $("#branch-kpi-body");
-  const reviewsBody = $("#reviews-body");
-  const bufferBody = $("#buffer-quality-body");
-  const empty = $("#vyrobotka-empty");
-  const sheetsToolbar = $("#vyrobotka-toolbar");
-  const kpiToolbar = $("#branch-kpi-toolbar");
-  const reviewsToolbar = $("#reviews-toolbar");
-  const bufferToolbar = $("#buffer-quality-toolbar");
-  const isBranchKpi = id === "branch_kpi";
-  const isReviews = id === "reviews";
-  const isBuffer = id === "buffer_quality";
-  const isOutsource = id === "outsource";
-  const isClients = id === "clients";
-  const isDiag = id === "diag";
-  const isStandalone = isBranchKpi || isReviews || isBuffer || isOutsource || isClients || isDiag;
-  const diagToolbar = $("#diag-toolbar");
-  const diagBody = $("#diag-body");
-  if (diagToolbar) diagToolbar.hidden = !isDiag;
-  if (diagBody) diagBody.hidden = !isDiag;
-  const clientsToolbar = $("#clients-toolbar");
-  const clientsBody = $("#clients-body");
-  if (clientsToolbar) clientsToolbar.hidden = !isClients;
-  if (clientsBody) clientsBody.hidden = !isClients;
-  const outsourceToolbar = $("#outsource-toolbar");
-  const outsourceBody = $("#outsource-body");
-  if (outsourceToolbar) outsourceToolbar.hidden = !isOutsource;
-  if (outsourceBody) outsourceBody.hidden = !isOutsource;
-  if (sheetsToolbar) sheetsToolbar.hidden = isStandalone;
-  if (kpiToolbar) kpiToolbar.hidden = !isBranchKpi;
-  if (reviewsToolbar) reviewsToolbar.hidden = !isReviews;
-  if (bufferToolbar) bufferToolbar.hidden = !isBuffer;
-  if (branchKpi) branchKpi.hidden = !isBranchKpi;
-  if (reviewsBody) reviewsBody.hidden = !isReviews;
-  if (bufferBody) bufferBody.hidden = !isBuffer;
-  if (isBranchKpi) {
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
-    if (empty) empty.hidden = true;
-    loadBranchKpiStats();
-    requestAnimationFrame(() => resizeBranchKpiCharts());
-    return;
-  }
-  if (isReviews) {
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
-    if (empty) empty.hidden = true;
-    loadReviewsStats();
-    return;
-  }
-  if (isDiag) {
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
-    if (empty) empty.hidden = true;
-    loadDiagStats();
-    return;
-  }
-  if (isClients) {
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
-    if (empty) empty.hidden = true;
-    loadClientsStats();
-    return;
-  }
-  if (isOutsource) {
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
-    if (empty) empty.hidden = true;
-    loadOutsourceStats();
-    return;
-  }
-  if (isBuffer) {
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
-    if (empty) empty.hidden = true;
-    loadBufferQualityStats();
-    requestAnimationFrame(() => resizeBufferQualityCharts());
-    return;
-  }
-  const hasData = (typeof vyrobotkaSheetsCache !== "undefined" ? vyrobotkaSheetsCache : []).length > 0;
-  if (upsell) upsell.hidden = !(hasData && id === "upsell");
-  if (debt) debt.hidden = !(hasData && id === "debt");
-  if (empty) empty.hidden = hasData;
-  if (id === "debt") {
-    requestAnimationFrame(() => resizeVyrobotkaCharts());
-  }
-}
-
-function initProcessesTabs() {
-  const root = $("#view-processes");
-  if (!root) return;
-  if (!root.dataset.processesTabsReady) {
-    root.dataset.processesTabsReady = "1";
-    root.querySelectorAll(".quality-tab[data-processes-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => setProcessesTab(btn.getAttribute("data-processes-tab")));
-    });
-  }
-  let saved = "upsell";
-  try {
-    saved = localStorage.getItem(PROCESSES_TAB_KEY) || "upsell";
-  } catch {
-    saved = "upsell";
-  }
-  if (
-    saved !== "debt" &&
-    saved !== "branch_kpi" &&
-    saved !== "reviews" &&
-    saved !== "buffer_quality" &&
-    saved !== "outsource" &&
-    saved !== "clients" &&
-    saved !== "diag" &&
-    saved !== "upsell"
-  ) {
-    saved = "upsell";
-  }
-  setProcessesTab(saved);
-}
-
 document.querySelectorAll(".nav-btn[data-view]").forEach((btn) => {
-  btn.addEventListener("click", () => showView(btn.dataset.view));
-});
-document.querySelectorAll(".nav-sub-btn[data-view]").forEach((btn) => {
   btn.addEventListener("click", () =>
-    showView(btn.dataset.view, {
-      processesTab: btn.getAttribute("data-processes-tab"),
-      financeTab: btn.getAttribute("data-finance-tab"),
-    }),
+    showView(btn.dataset.view, { financeTab: btn.getAttribute("data-finance-tab") }),
   );
 });
 document.querySelectorAll("#view-finance .quality-tab[data-finance-tab]").forEach((btn) => {
   btn.addEventListener("click", () => setFinanceTab(btn.getAttribute("data-finance-tab")));
 });
-
-$("#quality-back-btn")?.addEventListener("click", () => showView("chat"));
-$("#vyrobotka-back-btn")?.addEventListener("click", () => showView("chat"));
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -2235,2106 +2055,6 @@ async function loadModules() {
   });
 }
 
-let qualityPollTimer = null;
-
-function fmtDays(v) {
-  if (v == null || v === "") return "—";
-  return String(v);
-}
-
-function dayClass(v, warnAt, badAt) {
-  if (v == null) return "quality-muted";
-  const n = Number(v);
-  if (Number.isNaN(n)) return "";
-  if (badAt != null && n >= badAt) return "quality-bad";
-  if (warnAt != null && n >= warnAt) return "quality-warn";
-  return "";
-}
-
-function formatSyncStatus(sync) {
-  if (!sync) return "—";
-  const st = sync.status || "idle";
-  const msg = sync.message || "";
-  if (st === "running") {
-    const done = sync.done || 0;
-    const total = sync.total || 0;
-    return `Обновление… ${done}/${total}${msg ? " · " + msg : ""}`;
-  }
-  if (st === "error") return `Ошибка: ${msg || "неизвестно"}`;
-  return msg || "Готово (данные из локального кэша)";
-}
-
-const QUALITY_COL_WIDTHS_KEY = "jarvis.quality.colWidths";
-const QUALITY_COL_MIN = 52;
-const QUALITY_COL_MAX = 480;
-/** Базовые ширины — если в localStorage нет ключа или данные битые. */
-const QUALITY_COL_DEFAULTS = {
-  oid: 78,
-  status: 150,
-  engineer: 170,
-  device: 170,
-  total: 78,
-  wait: 88,
-  diag: 82,
-  rework: 68,
-  calls: 68,
-  kpi: 64,
-  mgr: 58,
-  feed: 78,
-};
-let qualityColResizeReady = false;
-let qualityTextMeasureCtx = null;
-
-function qualityColKeys(table) {
-  return [...table.querySelectorAll("colgroup col[data-col]")].map((c) =>
-    c.getAttribute("data-col")
-  );
-}
-
-function sanitizeQualityColWidths(raw, keys) {
-  if (!raw || typeof raw !== "object") return {};
-  const keySet = keys && keys.length ? new Set(keys) : null;
-  const out = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (keySet && !keySet.has(k)) continue;
-    const n = Math.round(Number(v));
-    if (!Number.isFinite(n) || n < QUALITY_COL_MIN) continue;
-    out[k] = Math.min(QUALITY_COL_MAX, n);
-  }
-  // Если почти всё «схлопнуто» — считаем кэш битым (после смены набора колонок).
-  const vals = Object.values(out);
-  if (vals.length >= 3) {
-    const tiny = vals.filter((w) => w <= 64).length;
-    if (tiny >= Math.ceil(vals.length * 0.6)) return {};
-  }
-  return out;
-}
-
-function loadQualityColWidths(keys) {
-  try {
-    const raw = localStorage.getItem(QUALITY_COL_WIDTHS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    const clean = sanitizeQualityColWidths(parsed, keys);
-    // Перезаписать, если вычистили устаревшие/битые ключи.
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      JSON.stringify(parsed) !== JSON.stringify(clean)
-    ) {
-      if (Object.keys(clean).length) saveQualityColWidths(clean);
-      else localStorage.removeItem(QUALITY_COL_WIDTHS_KEY);
-    }
-    return clean;
-  } catch {
-    return {};
-  }
-}
-
-function saveQualityColWidths(map) {
-  try {
-    const table = $("#quality-table");
-    const keys = table ? qualityColKeys(table) : Object.keys(map || {});
-    const clean = sanitizeQualityColWidths(map, keys);
-    if (!Object.keys(clean).length) {
-      localStorage.removeItem(QUALITY_COL_WIDTHS_KEY);
-      return;
-    }
-    localStorage.setItem(QUALITY_COL_WIDTHS_KEY, JSON.stringify(clean));
-  } catch {
-    /* ignore */
-  }
-}
-
-function resolveQualityColWidths(table, override) {
-  const keys = qualityColKeys(table);
-  const saved = loadQualityColWidths(keys);
-  const map = {};
-  keys.forEach((key) => {
-    const fromOverride = override && override[key] != null ? Number(override[key]) : 0;
-    const fromSaved = saved[key] != null ? Number(saved[key]) : 0;
-    const fromDefault = QUALITY_COL_DEFAULTS[key] || 96;
-    const w = fromOverride >= QUALITY_COL_MIN
-      ? fromOverride
-      : fromSaved >= QUALITY_COL_MIN
-        ? fromSaved
-        : fromDefault;
-    map[key] = Math.min(QUALITY_COL_MAX, Math.round(w));
-  });
-  return map;
-}
-
-function measureQualityColWidths(table) {
-  const map = {};
-  table.querySelectorAll("thead th[data-col]").forEach((th) => {
-    const key = th.getAttribute("data-col");
-    const w = Math.round(th.getBoundingClientRect().width);
-    if (key && w >= QUALITY_COL_MIN) map[key] = Math.min(QUALITY_COL_MAX, w);
-  });
-  return map;
-}
-
-function applyQualityColWidths(widths) {
-  const table = $("#quality-table");
-  if (!table) return;
-  const map = resolveQualityColWidths(
-    table,
-    widths && Object.keys(widths).length ? widths : null,
-  );
-  let sum = 0;
-  qualityColKeys(table).forEach((key) => {
-    const col = table.querySelector(`colgroup col[data-col="${key}"]`);
-    const th = table.querySelector(`thead th[data-col="${key}"]`);
-    const w = map[key] || QUALITY_COL_DEFAULTS[key] || 96;
-    if (col) {
-      col.style.width = `${w}px`;
-      col.style.minWidth = `${w}px`;
-    }
-    if (th) {
-      th.style.width = `${w}px`;
-      th.style.minWidth = `${w}px`;
-      th.style.maxWidth = `${w}px`;
-    }
-    sum += w;
-  });
-  table.style.width = sum > 0 ? `${sum}px` : "";
-}
-
-function setQualityColWidth(table, key, widthPx) {
-  const w = Math.max(QUALITY_COL_MIN, Math.min(QUALITY_COL_MAX, Math.round(widthPx)));
-  const col = table.querySelector(`colgroup col[data-col="${key}"]`);
-  const th = table.querySelector(`thead th[data-col="${key}"]`);
-  if (col) {
-    col.style.width = `${w}px`;
-    col.style.minWidth = `${w}px`;
-  }
-  if (th) {
-    th.style.width = `${w}px`;
-    th.style.minWidth = `${w}px`;
-    th.style.maxWidth = `${w}px`;
-  }
-  let sum = 0;
-  qualityColKeys(table).forEach((k) => {
-    const c = table.querySelector(`colgroup col[data-col="${k}"]`);
-    const cw = parseInt(c?.style.width || "0", 10);
-    sum += cw >= QUALITY_COL_MIN ? cw : Math.round(
-      table.querySelector(`thead th[data-col="${k}"]`)?.getBoundingClientRect().width || 80
-    );
-  });
-  table.style.width = `${sum}px`;
-  return w;
-}
-
-function measureQualityTextWidth(text, font) {
-  if (!qualityTextMeasureCtx) {
-    const canvas = document.createElement("canvas");
-    qualityTextMeasureCtx = canvas.getContext("2d");
-  }
-  qualityTextMeasureCtx.font = font;
-  return qualityTextMeasureCtx.measureText(text || "").width;
-}
-
-function collectQualityColWidths(table) {
-  // Только явно заданные style.width — не снимать «схлопнутые» getBoundingClientRect.
-  const prev = loadQualityColWidths(qualityColKeys(table));
-  const map = {};
-  qualityColKeys(table).forEach((k) => {
-    const c = table.querySelector(`colgroup col[data-col="${k}"]`);
-    const cw = parseInt(c?.style.width || "0", 10);
-    if (cw >= QUALITY_COL_MIN) map[k] = Math.min(QUALITY_COL_MAX, cw);
-    else if (prev[k] >= QUALITY_COL_MIN) map[k] = prev[k];
-    else if (QUALITY_COL_DEFAULTS[k]) map[k] = QUALITY_COL_DEFAULTS[k];
-  });
-  return map;
-}
-
-function autoFitQualityCol(table, key) {
-  const keys = qualityColKeys(table);
-  const idx = keys.indexOf(key);
-  const th = table.querySelector(`thead th[data-col="${key}"]`);
-  if (idx < 0 || !th) return;
-  ensureQualityColBaseline(table);
-
-  let maxW = QUALITY_COL_MIN;
-  const inner = th.querySelector(".quality-th-inner") || th;
-  const labelEl = th.querySelector(".quality-th-label") || inner;
-  const thCs = getComputedStyle(inner);
-  const thFont = thCs.font || `${thCs.fontWeight} ${thCs.fontSize} ${thCs.fontFamily}`;
-  const thPad =
-    (parseFloat(thCs.paddingLeft) || 0) + (parseFloat(thCs.paddingRight) || 0);
-  const labelText = (labelEl.textContent || "").replace(/\s+/g, " ").trim();
-  // Запас под маркер сортировки.
-  maxW = Math.max(maxW, Math.ceil(measureQualityTextWidth(labelText, thFont) + thPad + 18));
-
-  table.querySelectorAll(`tbody tr td:nth-child(${idx + 1})`).forEach((td) => {
-    const cs = getComputedStyle(td);
-    const font = cs.font || `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-    const text = (td.innerText || td.textContent || "").replace(/\s+/g, " ").trim();
-    maxW = Math.max(maxW, Math.ceil(measureQualityTextWidth(text, font) + pad + 2));
-  });
-
-  const w = setQualityColWidth(table, key, maxW);
-  const map = collectQualityColWidths(table);
-  map[key] = w;
-  saveQualityColWidths(map);
-  applyQualityColWidths(map);
-}
-
-function ensureQualityColBaseline(table) {
-  const view = $("#view-quality");
-  if (view && !view.classList.contains("active")) return;
-  applyQualityColWidths(loadQualityColWidths(qualityColKeys(table)));
-}
-
-function initQualityColResize() {
-  const table = $("#quality-table");
-  if (!table) return;
-  if (!qualityColResizeReady) {
-    qualityColResizeReady = true;
-    const headers = [...table.querySelectorAll("thead th[data-col]")];
-    headers.forEach((th, idx) => {
-      // У последнего столбца ручка не нужна — иначе пустая полоса справа.
-      if (idx === headers.length - 1) return;
-      const inner = th.querySelector(".quality-th-inner") || th;
-      if (inner.querySelector(".quality-col-grip")) return;
-      const grip = document.createElement("span");
-      grip.className = "quality-col-grip";
-      grip.title = "Перетащите ширину · двойной клик — по содержимому";
-      inner.appendChild(grip);
-
-      const startDrag = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const key = th.getAttribute("data-col");
-        if (!key) return;
-        ensureQualityColBaseline(table);
-        const startX = e.clientX;
-        const startW = th.getBoundingClientRect().width;
-        let moved = false;
-        grip.classList.add("is-active");
-        document.body.classList.add("quality-col-resizing");
-
-        const onMove = (ev) => {
-          if (Math.abs(ev.clientX - startX) > 2) moved = true;
-          setQualityColWidth(table, key, startW + (ev.clientX - startX));
-        };
-        const onUp = () => {
-          grip.classList.remove("is-active");
-          document.body.classList.remove("quality-col-resizing");
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-          window.removeEventListener("mousemove", onMove);
-          window.removeEventListener("mouseup", onUp);
-          if (moved) {
-            qualityIgnoreSortClick = true;
-            setTimeout(() => {
-              qualityIgnoreSortClick = false;
-            }, 0);
-          }
-          const map = collectQualityColWidths(table);
-          saveQualityColWidths(map);
-          applyQualityColWidths(map);
-        };
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", onUp);
-      };
-
-      grip.addEventListener("dblclick", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const key = th.getAttribute("data-col");
-        if (!key) return;
-        qualityIgnoreSortClick = true;
-        setTimeout(() => {
-          qualityIgnoreSortClick = false;
-        }, 0);
-        autoFitQualityCol(table, key);
-      });
-
-      if (window.PointerEvent) grip.addEventListener("pointerdown", startDrag);
-      else grip.addEventListener("mousedown", startDrag);
-    });
-  }
-  ensureQualityColBaseline(table);
-}
-
-$("#quality-cols-reset")?.addEventListener("click", () => {
-  try {
-    localStorage.removeItem(QUALITY_COL_WIDTHS_KEY);
-  } catch {
-    /* ignore */
-  }
-  const table = $("#quality-table");
-  if (!table) return;
-  const defaults = {};
-  qualityColKeys(table).forEach((k) => {
-    defaults[k] = QUALITY_COL_DEFAULTS[k] || 96;
-  });
-  applyQualityColWidths(defaults);
-});
-
-const QUALITY_SORT_KEY = "jarvis.quality.sort";
-const QUALITY_SORT_NUMERIC = new Set([
-  "oid",
-  "total",
-  "wait",
-  "diag",
-  "rework",
-  "calls",
-  "kpi",
-  "mgr",
-  "feed",
-]);
-let qualityOrdersCache = [];
-let qualitySort = null; // { key, dir: 'asc'|'desc' }
-let qualitySortReady = false;
-let qualityIgnoreSortClick = false;
-
-function loadQualitySort() {
-  try {
-    const raw = localStorage.getItem(QUALITY_SORT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed?.key && (parsed.dir === "asc" || parsed.dir === "desc")) return parsed;
-  } catch {
-    /* ignore */
-  }
-  return null;
-}
-
-function saveQualitySort(sort) {
-  try {
-    if (!sort) localStorage.removeItem(QUALITY_SORT_KEY);
-    else localStorage.setItem(QUALITY_SORT_KEY, JSON.stringify(sort));
-  } catch {
-    /* ignore */
-  }
-}
-
-function qualitySortValue(row, key) {
-  switch (key) {
-    case "oid":
-      return Number(row.order_id) || 0;
-    case "status":
-      return String(row.status || "").toLowerCase();
-    case "engineer":
-      return String(row.engineer || row.master_name || "").toLowerCase();
-    case "device":
-      return String(row.device || "").toLowerCase();
-    case "total":
-      return row.total_days == null ? -1 : Number(row.total_days);
-    case "wait":
-      return row.wait_master_days == null ? -1 : Number(row.wait_master_days);
-    case "diag":
-      return row.diag_days == null ? -1 : Number(row.diag_days);
-    case "rework":
-      // Без доработок — лучше любого KPI (101): при desc сверху, при asc внизу.
-      if (row.rework_kpi == null) return 101;
-      return Number(row.rework_kpi);
-    case "calls":
-      return row.calls_kpi == null ? -1 : Number(row.calls_kpi);
-    case "kpi":
-      return row.order_kpi == null ? -1 : Number(row.order_kpi);
-    case "mgr":
-      return row.manager_no_answer_missed ? 1 : 0;
-    case "feed":
-      return row.has_feed ? 1 : 0;
-    default:
-      return "";
-  }
-}
-
-function sortQualityRows(rows, sort) {
-  if (!sort?.key || !rows?.length) return rows || [];
-  const dir = sort.dir === "desc" ? -1 : 1;
-  const key = sort.key;
-  return [...rows].sort((a, b) => {
-    const va = qualitySortValue(a, key);
-    const vb = qualitySortValue(b, key);
-    if (typeof va === "number" && typeof vb === "number") {
-      if (va === vb) return Number(b.order_id) - Number(a.order_id);
-      return (va - vb) * dir;
-    }
-    const cmp = String(va).localeCompare(String(vb), "ru", { sensitivity: "base" });
-    if (cmp === 0) return Number(b.order_id) - Number(a.order_id);
-    return cmp * dir;
-  });
-}
-
-function updateQualitySortIndicators() {
-  document.querySelectorAll("#quality-table thead th[data-col]").forEach((th) => {
-    const key = th.getAttribute("data-col");
-    const mark = th.querySelector(".quality-th-sort");
-    const active = qualitySort && qualitySort.key === key;
-    th.classList.toggle("is-sorted", !!active);
-    if (mark) {
-      mark.textContent = active ? (qualitySort.dir === "asc" ? "▲" : "▼") : "▲";
-    }
-  });
-}
-
-function initQualitySort() {
-  const table = $("#quality-table");
-  if (!table || qualitySortReady) {
-    updateQualitySortIndicators();
-    return;
-  }
-  qualitySortReady = true;
-  qualitySort = loadQualitySort();
-  if (
-    qualitySort?.key &&
-    !table.querySelector(`thead th[data-col="${qualitySort.key}"]`)
-  ) {
-    qualitySort = null;
-    saveQualitySort(null);
-  }
-
-  table.querySelectorAll("thead th[data-col]").forEach((th) => {
-    const inner = th.querySelector(".quality-th-inner");
-    if (!inner) return;
-    if (!inner.querySelector(".quality-th-label")) {
-      const label = document.createElement("span");
-      label.className = "quality-th-label";
-      // Move existing text nodes / content except grip into label
-      const grip = inner.querySelector(".quality-col-grip");
-      const nodes = [...inner.childNodes].filter((n) => n !== grip);
-      nodes.forEach((n) => label.appendChild(n));
-      inner.insertBefore(label, grip || null);
-    }
-    if (!inner.querySelector(".quality-th-sort")) {
-      const mark = document.createElement("span");
-      mark.className = "quality-th-sort";
-      mark.setAttribute("aria-hidden", "true");
-      mark.textContent = "▲";
-      const grip = inner.querySelector(".quality-col-grip");
-      inner.insertBefore(mark, grip || null);
-    }
-    th.addEventListener("click", (e) => {
-      if (e.target?.closest?.(".quality-col-grip")) return;
-      if (document.body.classList.contains("quality-col-resizing")) return;
-      if (qualityIgnoreSortClick) return;
-      const key = th.getAttribute("data-col");
-      if (!key) return;
-      // Цикл: нет → первая → обратная → сброс.
-      if (qualitySort?.key === key) {
-        if (qualitySort.dir === (QUALITY_SORT_NUMERIC.has(key) ? "desc" : "asc")) {
-          qualitySort = {
-            key,
-            dir: qualitySort.dir === "asc" ? "desc" : "asc",
-          };
-        } else {
-          qualitySort = null;
-        }
-      } else {
-        qualitySort = {
-          key,
-          dir: QUALITY_SORT_NUMERIC.has(key) ? "desc" : "asc",
-        };
-      }
-      saveQualitySort(qualitySort);
-      updateQualitySortIndicators();
-      renderQualityOrders();
-    });
-  });
-  updateQualitySortIndicators();
-}
-
-function fmtQualityDate(s) {
-  if (!s) return "—";
-  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
-  return String(s);
-}
-
-function qualityKpiTone(kpi) {
-  if (kpi == null) return "muted";
-  if (kpi >= 70) return "good";
-  if (kpi >= 40) return "mid";
-  return "bad";
-}
-
-/** Фон ячейки по KPI 0–100: красный → жёлтый → зелёный. */
-function qualityKpiHeatStyle(kpi) {
-  if (kpi == null || Number.isNaN(Number(kpi))) return "";
-  // Красная зона до ~55, жёлтая середина узкая, зелёный только у высоких.
-  // t=0 → red, t=1 → green; степень >1 сильнее тянет низкие KPI к красному.
-  const raw = Math.max(0, Math.min(100, Number(kpi))) / 100;
-  const t = Math.pow(raw, 1.65);
-  const hue = Math.round(t * 118); // 0=red … ~118=green
-  const sat = Math.round(58 + 22 * (1 - t)); // насыщеннее на плохих
-  const light = Math.round(44 + 4 * t);
-  const alpha = (0.28 + 0.22 * (1 - t)).toFixed(3); // KPI 30 ≈ заметно красный
-  return `background-color: hsla(${hue}, ${sat}%, ${light}%, ${alpha})`;
-}
-
-function qualityTipLi(text, tone) {
-  return `<li class="${tone ? `is-${tone}` : ""}">${escapeHtml(text)}</li>`;
-}
-
-function buildQualityCallsTipHtml(r) {
-  const inOk = r.calls_inbound_ok ?? r.calls_inbound ?? 0;
-  const inFail = r.calls_inbound_fail ?? 0;
-  const outOk = r.calls_outbound_ok ?? 0;
-  const outFail = r.calls_outbound_fail ?? 0;
-  const missed = r.calls_missed ?? 0;
-  const missUnrec = r.calls_missed_unrecovered ?? 0;
-  const missRec = r.calls_missed_recovered ?? 0;
-  const preOk = r.calls_pre_inbound_ok ?? 0;
-  const preSame = r.calls_pre_miss_same_day ?? 0;
-  const preBefore = r.calls_pre_miss_before_visit ?? 0;
-  const preUntil = r.calls_pre_miss_until_visit ?? 0;
-  const kpi = r.calls_kpi != null ? Number(r.calls_kpi) : null;
-  const tone = qualityKpiTone(kpi);
-
-  const preItems = [];
-  if (preOk) preItems.push(qualityTipLi(`Приняли входящий: ${preOk} — норма, без штрафа`, "good"));
-  if (preSame) {
-    preItems.push(
-      qualityTipLi(
-        `Не взяли, но в тот же день связались (повторный вх. или наш исходящий): ${preSame}`,
-        "mid",
-      ),
-    );
-  }
-  if (preBefore) {
-    preItems.push(
-      qualityTipLi(`Связались позже, но до сдачи устройства: ${preBefore}`, "mid"),
-    );
-  }
-  if (preUntil) {
-    preItems.push(
-      qualityTipLi(`До сдачи так и не связались: ${preUntil} — сильно снижает оценку`, "bad"),
-    );
-  }
-
-  const postItems = [];
-  if (missUnrec) {
-    postItems.push(
-      qualityTipLi(`Пропущенный без перезвона в тот же день: ${missUnrec}`, "bad"),
-    );
-  }
-  if (missRec) {
-    postItems.push(
-      qualityTipLi(`Пропущенный, перезвонили в тот же день: ${missRec}`, "good"),
-    );
-  }
-  if (r.callback_same_day) {
-    postItems.push(
-      qualityTipLi(`Дней, когда был перезвон в тот же день: ${r.callback_same_day}`),
-    );
-  }
-
-  const score =
-    kpi == null
-      ? `<div class="quality-float-tip-score is-muted">Нет данных</div>
-         <p class="quality-float-tip-note">В ленте нет звонков для оценки коммуникации.</p>`
-      : `<div class="quality-float-tip-score is-${tone}"><span>${kpi}</span><small>/ 100</small></div>`;
-
-  return `
-    <div class="quality-float-tip-head">Коммуникация</div>
-    ${score}
-    <div class="quality-float-tip-block">
-      <div class="quality-float-tip-label">Звонки по заказу</div>
-      <ul>
-        <li>Исходящие: <strong>${outOk}</strong> успешных · <strong>${outFail}</strong> неуспешных</li>
-        <li>Входящие: <strong>${inOk}</strong> успешных · <strong>${inFail}</strong> неуспешных${
-          missed ? ` · пропущено <strong>${missed}</strong>` : ""
-        }</li>
-      </ul>
-    </div>
-    ${
-      preItems.length
-        ? `<div class="quality-float-tip-block">
-            <div class="quality-float-tip-label">До создания заказа</div>
-            <ul>${preItems.join("")}</ul>
-          </div>`
-        : ""
-    }
-    ${
-      postItems.length
-        ? `<div class="quality-float-tip-block">
-            <div class="quality-float-tip-label">После создания заказа</div>
-            <ul>${postItems.join("")}</ul>
-          </div>`
-        : ""
-    }
-    ${
-      kpi != null && !preItems.length && !postItems.length
-        ? `<p class="quality-float-tip-note">Особых проблем с дозвоном не зафиксировано — оценка по успешности звонков.</p>`
-        : ""
-    }
-  `;
-}
-
-function buildQualityReworkTipHtml(r) {
-  const rwN = Number(r.rework_count || 0);
-  const rwKpi = r.rework_kpi != null ? Number(r.rework_kpi) : null;
-  if (rwN <= 0 || rwKpi == null) {
-    return `
-      <div class="quality-float-tip-head">Доработки</div>
-      <div class="quality-float-tip-score is-good"><span>—</span></div>
-      <p class="quality-float-tip-note">Приёмов на доработку не было.</p>
-    `;
-  }
-  const tone = qualityKpiTone(rwKpi);
-  const diag = r.rework_diag_days;
-  const repair = r.rework_repair_days;
-  const total = r.rework_total_days;
-  const since = fmtQualityDate(r.last_rework_at);
-  const why = [];
-  if (rwN === 1) why.push(qualityTipLi("Первая доработка: −20 к оценке", "mid"));
-  else why.push(qualityTipLi(`${rwN} приёма на доработку: −20 за первую и −25 за каждую следующую`, "bad"));
-  if (repair == null) {
-    why.push(
-      qualityTipLi(
-        "Ремонт после доработки ещё не начат — долгая диагностика штрафуется сильнее",
-        "bad",
-      ),
-    );
-  } else if (Number(diag) >= 7 || Number(repair) >= 7 || Number(total) >= 10) {
-    why.push(qualityTipLi("Долгий цикл после последней доработки снижает оценку", "mid"));
-  }
-
-  return `
-    <div class="quality-float-tip-head">Доработки</div>
-    <div class="quality-float-tip-score is-${tone}"><span>${rwKpi}</span><small>/ 100</small></div>
-    <div class="quality-float-tip-block">
-      <div class="quality-float-tip-label">Сводка</div>
-      <ul>
-        <li>Приёмов на доработку: <strong>${rwN}</strong></li>
-        <li>Последний приём: <strong>${escapeHtml(since)}</strong></li>
-      </ul>
-    </div>
-    <div class="quality-float-tip-block">
-      <div class="quality-float-tip-label">С последней доработки</div>
-      <ul>
-        <li>Диагностика: <strong>${diag == null ? "—" : `${fmtDays(diag)} дн`}</strong></li>
-        <li>Ремонт: <strong>${
-          repair == null ? "ещё не начат" : `${fmtDays(repair)} дн`
-        }</strong></li>
-        <li>Всего: <strong>${total == null ? "—" : `${fmtDays(total)} дн`}</strong></li>
-      </ul>
-    </div>
-    ${
-      why.length
-        ? `<div class="quality-float-tip-block">
-            <div class="quality-float-tip-label">Что влияет на оценку</div>
-            <ul>${why.join("")}</ul>
-          </div>`
-        : ""
-    }
-  `;
-}
-
-function buildQualityOrderKpiTipHtml(r) {
-  const kpi = r.order_kpi != null ? Number(r.order_kpi) : null;
-  const tone = qualityKpiTone(kpi);
-  const parts = Array.isArray(r.order_kpi_parts) ? r.order_kpi_parts : [];
-  const score =
-    kpi == null
-      ? `<div class="quality-float-tip-score is-muted">Нет данных</div>`
-      : `<div class="quality-float-tip-score is-${tone}"><span>${kpi}</span><small>/ 100</small></div>`;
-  const rows = parts
-    .map((p) => {
-      const pt = qualityKpiTone(p.score);
-      const detail = String(p.detail || "").trim();
-      return `<li class="is-${pt}"><strong>${escapeHtml(p.label)}</strong> → <strong>${
-        p.score
-      }/100</strong>${
-        detail ? ` <span class="quality-float-tip-muted">(${escapeHtml(detail)})</span>` : ""
-      } · вес ${p.weight_pct ?? "—"}%</li>`;
-    })
-    .join("");
-  return `
-    <div class="quality-float-tip-head">Итоговый KPI</div>
-    ${score}
-    <div class="quality-float-tip-block">
-      <div class="quality-float-tip-label">Оценка компонентов (не «количество»)</div>
-      <ul>${
-        rows ||
-        "<li>Недостаточно данных для оценки</li>"
-      }</ul>
-    </div>
-    <p class="quality-float-tip-note">В «Дораб.» и «Звонки» число — это балл 0–100, не счётчик. «Мен.» не входит. Нет звонков — веса перенормируются.</p>
-  `;
-}
-
-let qualityFloatTipEl = null;
-let qualityFloatTipAnchor = null;
-let qualityFloatTipHideTimer = null;
-let qualityTipsReady = false;
-
-function ensureQualityFloatTip() {
-  if (qualityFloatTipEl) return qualityFloatTipEl;
-  qualityFloatTipEl = document.createElement("div");
-  qualityFloatTipEl.className = "quality-float-tip";
-  qualityFloatTipEl.hidden = true;
-  qualityFloatTipEl.setAttribute("role", "tooltip");
-  document.body.appendChild(qualityFloatTipEl);
-  qualityFloatTipEl.addEventListener("mouseenter", () => {
-    if (qualityFloatTipHideTimer) {
-      clearTimeout(qualityFloatTipHideTimer);
-      qualityFloatTipHideTimer = null;
-    }
-  });
-  qualityFloatTipEl.addEventListener("mouseleave", () => hideQualityFloatTipSoon());
-  return qualityFloatTipEl;
-}
-
-function positionQualityFloatTip(anchor) {
-  const tip = ensureQualityFloatTip();
-  const rect = anchor.getBoundingClientRect();
-  const pad = 10;
-  const tipW = tip.offsetWidth || 320;
-  const tipH = tip.offsetHeight || 180;
-  let left = rect.left + rect.width / 2 - tipW / 2;
-  left = Math.max(pad, Math.min(left, window.innerWidth - tipW - pad));
-  let top = rect.bottom + 8;
-  if (top + tipH > window.innerHeight - pad && rect.top > tipH + 16) {
-    top = rect.top - tipH - 8;
-  }
-  tip.style.left = `${Math.round(left)}px`;
-  tip.style.top = `${Math.round(top)}px`;
-}
-
-function showQualityFloatTip(anchor) {
-  const content = anchor.querySelector(".quality-tip-content");
-  if (!content) return;
-  if (qualityFloatTipHideTimer) {
-    clearTimeout(qualityFloatTipHideTimer);
-    qualityFloatTipHideTimer = null;
-  }
-  const tip = ensureQualityFloatTip();
-  tip.innerHTML = content.innerHTML;
-  tip.hidden = false;
-  qualityFloatTipAnchor = anchor;
-  positionQualityFloatTip(anchor);
-}
-
-function hideQualityFloatTipSoon() {
-  if (qualityFloatTipHideTimer) clearTimeout(qualityFloatTipHideTimer);
-  qualityFloatTipHideTimer = setTimeout(() => {
-    if (!qualityFloatTipEl) return;
-    qualityFloatTipEl.hidden = true;
-    qualityFloatTipEl.innerHTML = "";
-    qualityFloatTipAnchor = null;
-    qualityFloatTipHideTimer = null;
-  }, 120);
-}
-
-function hideQualityFloatTipNow() {
-  if (qualityFloatTipHideTimer) {
-    clearTimeout(qualityFloatTipHideTimer);
-    qualityFloatTipHideTimer = null;
-  }
-  if (qualityFloatTipEl) {
-    qualityFloatTipEl.hidden = true;
-    qualityFloatTipEl.innerHTML = "";
-  }
-  qualityFloatTipAnchor = null;
-}
-
-function initQualityTips() {
-  if (qualityTipsReady) return;
-  const table = $("#quality-table");
-  if (!table) return;
-  qualityTipsReady = true;
-  table.addEventListener("mouseover", (e) => {
-    const a = e.target.closest?.(".quality-tip-anchor");
-    if (!a || !table.contains(a)) return;
-    if (qualityFloatTipAnchor === a && qualityFloatTipEl && !qualityFloatTipEl.hidden) return;
-    showQualityFloatTip(a);
-  });
-  table.addEventListener("mouseout", (e) => {
-    const a = e.target.closest?.(".quality-tip-anchor");
-    if (!a) return;
-    const related = e.relatedTarget;
-    if (related && (a.contains(related) || qualityFloatTipEl?.contains(related))) return;
-    hideQualityFloatTipSoon();
-  });
-  table.addEventListener("focusin", (e) => {
-    const a = e.target.closest?.(".quality-tip-anchor");
-    if (a && table.contains(a)) showQualityFloatTip(a);
-  });
-  table.addEventListener("focusout", (e) => {
-    const a = e.target.closest?.(".quality-tip-anchor");
-    if (!a) return;
-    const related = e.relatedTarget;
-    if (related && (a.contains(related) || qualityFloatTipEl?.contains(related))) return;
-    hideQualityFloatTipSoon();
-  });
-  window.addEventListener("scroll", () => hideQualityFloatTipNow(), true);
-  window.addEventListener("resize", () => hideQualityFloatTipNow());
-}
-
-function buildQualityOrderRowHtml(r, { includeEngineer = true } = {}) {
-  const callsKpi = r.calls_kpi != null ? Number(r.calls_kpi) : null;
-  const callsCls =
-    callsKpi == null
-      ? "quality-muted"
-      : callsKpi >= 70
-        ? "is-good"
-        : callsKpi >= 40
-          ? "is-mid"
-          : "is-bad";
-  const callsTip = r.has_feed ? buildQualityCallsTipHtml(r) : "";
-  const calls = r.has_feed
-    ? `<span class="quality-tip-anchor quality-calls ${callsCls}" tabindex="0">${
-        callsKpi == null ? "—" : callsKpi
-      }<span class="quality-tip-content" hidden>${callsTip}</span></span>`
-    : "…";
-  const oid = escapeHtml(r.order_id || "");
-  const feed = r.has_feed
-    ? `<button type="button" class="quality-feed-btn" data-feed-order="${oid}" title="${escapeHtml(r.feed_synced_at || "Открыть ленту")}">открыть</button>`
-    : `<button type="button" class="quality-feed-btn" disabled>нет</button>`;
-  const link = r.url
-    ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${oid}</a>`
-    : oid;
-  const mgr = r.manager_no_answer_missed
-    ? `<span class="quality-mgr-flag" title="После согласования неуспешный исходящий, статус не «На согласовании»/«Не дозвонились»">статус?</span>`
-    : `<span class="quality-muted">—</span>`;
-  const rwN = Number(r.rework_count || 0);
-  const rwKpi = r.rework_kpi != null ? Number(r.rework_kpi) : null;
-  const rwCls =
-    rwKpi == null
-      ? "quality-muted"
-      : rwKpi >= 70
-        ? "is-good"
-        : rwKpi >= 40
-          ? "is-mid"
-          : "is-bad";
-  const rwTip = buildQualityReworkTipHtml(r);
-  const rework =
-    rwN > 0 && rwKpi != null
-      ? `<span class="quality-tip-anchor quality-rework ${rwCls}" tabindex="0">${rwKpi}<span class="quality-tip-content" hidden>${rwTip}</span></span>`
-      : `<span class="quality-tip-anchor quality-muted" tabindex="0">—<span class="quality-tip-content" hidden>${rwTip}</span></span>`;
-  const orderKpi = r.order_kpi != null ? Number(r.order_kpi) : null;
-  const orderCls =
-    orderKpi == null
-      ? "quality-muted"
-      : orderKpi >= 70
-        ? "is-good"
-        : orderKpi >= 40
-          ? "is-mid"
-          : "is-bad";
-  const orderTip = buildQualityOrderKpiTipHtml(r);
-  const orderKpiCell =
-    orderKpi == null
-      ? `<span class="quality-tip-anchor quality-muted" tabindex="0">—<span class="quality-tip-content" hidden>${orderTip}</span></span>`
-      : `<span class="quality-tip-anchor quality-order-kpi ${orderCls}" tabindex="0">${orderKpi}<span class="quality-tip-content" hidden>${orderTip}</span></span>`;
-  const rowCls = r.manager_no_answer_missed ? ' class="quality-row-flag"' : "";
-  const acceptedTip = r.accepted_at
-    ? `Принят: ${fmtQualityDate(r.accepted_at)}`
-    : "Дата приёмки неизвестна";
-  const engineerCell = includeEngineer
-    ? `<td>${escapeHtml(r.engineer || r.master_name || "—")}</td>`
-    : "";
-  return `<tr${rowCls}>
-          <td>${link}</td>
-          <td>${escapeHtml(r.status || "—")}</td>
-          ${engineerCell}
-          <td class="quality-device-cell" title="${escapeHtml(r.device || "")}" style="${qualityKpiHeatStyle(orderKpi)}">${escapeHtml((r.device || "—").slice(0, 28))}</td>
-          <td class="${dayClass(r.total_days, 7, 14)}" title="${escapeHtml(acceptedTip)}">${fmtDays(r.total_days)}</td>
-          <td class="${dayClass(r.wait_master_days, 2, 5)}">${fmtDays(r.wait_master_days)}</td>
-          <td class="${dayClass(r.diag_days, 3, 7)}" title="${escapeHtml(r.agreement_source || "")}">${fmtDays(r.diag_days)}</td>
-          <td>${rework}</td>
-          <td>${calls}</td>
-          <td>${orderKpiCell}</td>
-          <td>${mgr}</td>
-          <td>${feed}</td>
-        </tr>`;
-}
-
-function qualityMasterName(row) {
-  return String(row?.engineer || row?.master_name || "").trim();
-}
-
-function qualityAvg(nums) {
-  const vals = nums.filter((n) => n != null && !Number.isNaN(Number(n))).map(Number);
-  if (!vals.length) return null;
-  return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10;
-}
-
-function qualityMasterStats(name, rows) {
-  const avgKpi = qualityAvg(rows.map((r) => r.order_kpi));
-  return {
-    name,
-    count: rows.length,
-    avgKpi: avgKpi == null ? null : Math.round(avgKpi),
-    avgTotal: qualityAvg(rows.map((r) => r.total_days)),
-    avgWait: qualityAvg(rows.map((r) => r.wait_master_days)),
-    avgDiag: qualityAvg(rows.map((r) => r.diag_days)),
-    avgRework: qualityAvg(rows.filter((r) => r.rework_kpi != null).map((r) => r.rework_kpi)),
-    avgCalls: qualityAvg(rows.map((r) => r.calls_kpi)),
-    rows,
-  };
-}
-
-function groupQualityByMaster(rows) {
-  const map = new Map();
-  for (const r of rows || []) {
-    const key = qualityMasterName(r);
-    // Пустой мастер / «—» — не отдельный мастер, в срезы не включаем.
-    if (!key || key === "—" || key.toLowerCase() === "без мастера") continue;
-    if (!map.has(key)) map.set(key, []);
-    map.get(key).push(r);
-  }
-  return [...map.entries()]
-    .map(([name, list]) => qualityMasterStats(name, list))
-    .sort((a, b) => {
-      const ka = a.avgKpi == null ? -1 : a.avgKpi;
-      const kb = b.avgKpi == null ? -1 : b.avgKpi;
-      if (kb !== ka) return kb - ka;
-      return a.name.localeCompare(b.name, "ru");
-    });
-}
-
-let qualityMastersChart = null;
-
-function renderQualityMastersTab() {
-  const root = $("#quality-masters-root");
-  if (!root) return;
-  initQualityTips();
-  const groups = groupQualityByMaster(qualityOrdersCache);
-  if (!groups.length) {
-    root.innerHTML = `<div class="quality-empty">Нет данных. Нажмите «Обновить из CRM».</div>`;
-    return;
-  }
-  root.innerHTML = groups
-    .map((g) => {
-      const tone = qualityKpiTone(g.avgKpi);
-      const score =
-        g.avgKpi == null
-          ? `<span class="quality-master-kpi is-muted">—</span>`
-          : `<span class="quality-master-kpi is-${tone}"><span>${g.avgKpi}</span><small>/ 100</small></span>`;
-      const body = sortQualityRows(g.rows, { key: "kpi", dir: "desc" })
-        .map((r) => buildQualityOrderRowHtml(r, { includeEngineer: false }))
-        .join("");
-      return `<article class="quality-master-card">
-        <div class="quality-master-card-head">
-          <h3>${escapeHtml(g.name)}</h3>
-          ${score}
-          <span class="quality-master-meta">KPI мастера · ${g.count} заказ${
-            g.count % 10 === 1 && g.count % 100 !== 11
-              ? ""
-              : g.count % 10 >= 2 && g.count % 10 <= 4 && (g.count % 100 < 10 || g.count % 100 >= 20)
-                ? "а"
-                : "ов"
-          }</span>
-        </div>
-        <div class="quality-table-wrap">
-          <table class="quality-table">
-            <thead>
-              <tr>
-                <th>№</th><th>Статус</th><th>Устройство</th><th>Всего дн</th>
-                <th>До мастера</th><th>До диагн.</th><th>Дораб.</th><th>Звонки</th>
-                <th>KPI</th><th>Мен.</th><th>Лента</th>
-              </tr>
-            </thead>
-            <tbody>${body}</tbody>
-          </table>
-        </div>
-      </article>`;
-    })
-    .join("");
-  root.querySelectorAll("[data-feed-order]").forEach((btn) => {
-    btn.addEventListener("click", () => openQualityFeed(btn.getAttribute("data-feed-order")));
-  });
-}
-
-function renderQualitySummaryTab() {
-  const tbody = $("#quality-summary-tbody");
-  const canvas = $("#quality-masters-chart");
-  if (!tbody) return;
-  const groups = groupQualityByMaster(qualityOrdersCache);
-  if (!groups.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="quality-empty">Нет данных</td></tr>`;
-    if (qualityMastersChart) {
-      qualityMastersChart.destroy();
-      qualityMastersChart = null;
-    }
-    return;
-  }
-  tbody.innerHTML = groups
-    .map((g) => {
-      const tone = qualityKpiTone(g.avgKpi);
-      const kpiCls =
-        g.avgKpi == null ? "quality-muted" : `quality-order-kpi is-${tone}`;
-      return `<tr>
-        <td>${escapeHtml(g.name)}</td>
-        <td>${g.count}</td>
-        <td class="${kpiCls}" style="${qualityKpiHeatStyle(g.avgKpi)}">${
-          g.avgKpi == null ? "—" : g.avgKpi
-        }</td>
-        <td class="${dayClass(g.avgTotal, 7, 14)}">${fmtDays(g.avgTotal)}</td>
-        <td class="${dayClass(g.avgWait, 2, 5)}">${fmtDays(g.avgWait)}</td>
-        <td class="${dayClass(g.avgDiag, 3, 7)}">${fmtDays(g.avgDiag)}</td>
-        <td>${g.avgRework == null ? "—" : Math.round(g.avgRework)}</td>
-        <td>${g.avgCalls == null ? "—" : Math.round(g.avgCalls)}</td>
-      </tr>`;
-    })
-    .join("");
-
-  if (!canvas || typeof Chart === "undefined") return;
-  const wrap = canvas.parentElement;
-  if (wrap) {
-    wrap.style.height = `${Math.max(280, Math.min(640, 48 + groups.length * 34))}px`;
-  }
-  const labels = groups.map((g) => {
-    const parts = g.name.split(/\s+/);
-    if (parts.length >= 2) return `${parts[0]} ${parts[1][0]}.`;
-    return g.name.length > 18 ? `${g.name.slice(0, 16)}…` : g.name;
-  });
-  const values = groups.map((g) => (g.avgKpi == null ? 0 : g.avgKpi));
-  const colors = values.map((v) => {
-    const t = Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.65);
-    const hue = Math.round(t * 118);
-    return `hsla(${hue}, 58%, 42%, 0.85)`;
-  });
-  if (qualityMastersChart) {
-    qualityMastersChart.destroy();
-    qualityMastersChart = null;
-  }
-  qualityMastersChart = new Chart(canvas, {
-    type: "bar",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Средний KPI",
-          data: values,
-          backgroundColor: colors,
-          borderColor: colors,
-          borderWidth: 0,
-          borderRadius: 6,
-        },
-      ],
-    },
-    options: {
-      indexAxis: "y",
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            title(items) {
-              const i = items[0]?.dataIndex;
-              return i == null ? "" : groups[i].name;
-            },
-            label(ctx) {
-              const g = groups[ctx.dataIndex];
-              return `KPI ${g.avgKpi ?? "—"} · заказов ${g.count}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          min: 0,
-          max: 100,
-          ticks: { stepSize: 20 },
-          grid: { color: "rgba(28,36,48,0.06)" },
-        },
-        y: {
-          grid: { display: false },
-          ticks: { font: { size: 11 } },
-        },
-      },
-    },
-  });
-}
-
-function renderQualityOrders() {
-  const tbody = $("#quality-tbody");
-  if (!tbody) return;
-  hideQualityFloatTipNow();
-  initQualityTips();
-  const rows = sortQualityRows(qualityOrdersCache, qualitySort);
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="12" class="quality-empty">Нет данных. Нажмите «Обновить из CRM».</td></tr>`;
-    renderQualityMastersTab();
-    renderQualitySummaryTab();
-    return;
-  }
-  tbody.innerHTML = rows.map((r) => buildQualityOrderRowHtml(r, { includeEngineer: true })).join("");
-  tbody.querySelectorAll("[data-feed-order]").forEach((btn) => {
-    btn.addEventListener("click", () => openQualityFeed(btn.getAttribute("data-feed-order")));
-  });
-  const table = $("#quality-table");
-  if (table) applyQualityColWidths(loadQualityColWidths(qualityColKeys(table)));
-  renderQualityMastersTab();
-  renderQualitySummaryTab();
-}
-
-const QUALITY_TAB_KEY = "jarvis.quality.tab";
-
-let qualityDailyStatsCache = [];
-let qualityAnalysisCache = null;
-let qualityDynamicsKpiChart = null;
-let qualityDynamicsDaysChart = null;
-
-function qualityAnalysisSeverityLabel(sev) {
-  if (sev === "critical") return "критично";
-  if (sev === "high") return "высокий";
-  if (sev === "medium") return "средний";
-  if (sev === "watch") return "наблюдение";
-  return sev || "—";
-}
-
-function qualityFmtDelta(key, v) {
-  if (v == null || Number.isNaN(Number(v))) return "—";
-  const n = Number(v);
-  const isDays = String(key).includes("days");
-  const sign = n > 0 ? "+" : "";
-  const unit = isDays ? " дн" : "";
-  let tone = "is-flat";
-  if (isDays) {
-    if (n <= -1) tone = "is-up";
-    else if (n >= 1) tone = "is-down";
-  } else if (n >= 2) tone = "is-up";
-  else if (n <= -2) tone = "is-down";
-  return `<span class="quality-delta ${tone}">${sign}${n.toFixed(1)}${unit}</span>`;
-}
-
-function renderQualityAnalysisTab() {
-  const empty = $("#quality-analysis-empty");
-  const root = $("#quality-analysis-root");
-  if (!root) return;
-  const a = qualityAnalysisCache;
-  if (!a || !a.orders_count) {
-    if (empty) empty.hidden = false;
-    root.hidden = true;
-    root.innerHTML = "";
-    return;
-  }
-  if (empty) empty.hidden = true;
-  root.hidden = false;
-
-  const health = a.health || {};
-  const portfolio = a.portfolio || {};
-  const bands = portfolio.kpi_bands || {};
-  const dyn = a.dynamics || {};
-  const deltas = dyn.deltas || {};
-  const masters = a.masters || {};
-  const score = health.score;
-  const scoreTone =
-    score == null ? "unknown" : score >= 75 ? "good" : score >= 55 ? "mid" : score >= 40 ? "tense" : "bad";
-
-  const metric = (label, value, hint) => `
-    <div class="quality-analysis-metric" title="${escapeHtml(hint || "")}">
-      <span class="quality-analysis-metric-label">${escapeHtml(label)}</span>
-      <strong>${value == null || value === "" ? "—" : escapeHtml(String(value))}</strong>
-    </div>`;
-
-  const fmtNum = (v, digits = 1) =>
-    v == null || Number.isNaN(Number(v)) ? "—" : Number(v).toFixed(digits);
-
-  const narrativeHtml = (dyn.narrative || [])
-    .map((t) => `<li>${escapeHtml(t)}</li>`)
-    .join("");
-
-  const deltaRows = [
-    ["avg_order_kpi", "Средний KPI"],
-    ["avg_calls_kpi", "Звонки"],
-    ["avg_rework_kpi", "Дораб."],
-    ["avg_total_days", "Всего дн"],
-    ["avg_wait_master_days", "До мастера"],
-    ["avg_diag_days", "До диагн."],
-  ]
-    .map(
-      ([key, title]) =>
-        `<div class="quality-analysis-delta-row"><span>${escapeHtml(title)}</span>${qualityFmtDelta(
-          key,
-          deltas[key],
-        )}</div>`,
-    )
-    .join("");
-
-  const focusHtml = (a.focus_areas || [])
-    .map((f) => {
-      const acts = (f.actions || [])
-        .map((x) => `<li>${escapeHtml(x)}</li>`)
-        .join("");
-      return `
-        <article class="quality-analysis-focus is-${escapeHtml(f.severity || "medium")}">
-          <header>
-            <h4>${escapeHtml(f.title || "Фокус")}</h4>
-            <span class="quality-sev is-${escapeHtml(f.severity || "medium")}">${escapeHtml(
-              qualityAnalysisSeverityLabel(f.severity),
-            )}</span>
-          </header>
-          <p>${escapeHtml(f.detail || "")}</p>
-          ${acts ? `<ul class="quality-analysis-actions">${acts}</ul>` : ""}
-        </article>`;
-    })
-    .join("");
-
-  const positivesHtml = (a.positives || [])
-    .map((t) => `<li>${escapeHtml(t)}</li>`)
-    .join("");
-
-  const masterList = (rows, emptyText) => {
-    if (!rows?.length) return `<p class="quality-muted">${escapeHtml(emptyText)}</p>`;
-    return `<ul class="quality-analysis-masters">${rows
-      .map(
-        (m) => `<li>
-          <strong>${escapeHtml(m.name || "—")}</strong>
-          <span>KPI ${m.avg_kpi == null ? "—" : m.avg_kpi}</span>
-          <span>${m.count || 0} зак.</span>
-          <span>дораб. ${m.rework_orders || 0}</span>
-          <span>${
-            m.avg_total_days == null ? "—" : `${Number(m.avg_total_days).toFixed(1)} дн`
-          }</span>
-        </li>`,
-      )
-      .join("")}</ul>`;
-  };
-
-  const urgentHtml = (a.urgent || [])
-    .map((u, idx) => {
-      const oid = escapeHtml(u.order_id || "");
-      const link = u.url
-        ? `<a href="${escapeHtml(u.url)}" target="_blank" rel="noopener">№${oid}</a>`
-        : `№${oid}`;
-      const reasons = (u.reasons || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
-      const acts = (u.actions || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
-      const kpiTone = qualityKpiTone(u.order_kpi);
-      return `
-        <article class="quality-urgent-card is-${escapeHtml(u.severity || "medium")}">
-          <header class="quality-urgent-head">
-            <div class="quality-urgent-title">
-              <span class="quality-urgent-rank">${idx + 1}</span>
-              ${link}
-              <span class="quality-sev is-${escapeHtml(u.severity || "medium")}">${escapeHtml(
-                qualityAnalysisSeverityLabel(u.severity),
-              )}</span>
-              <span class="quality-urgent-score" title="Балл срочности">срочн. ${escapeHtml(
-                String(u.urgency ?? "—"),
-              )}</span>
-            </div>
-            <div class="quality-urgent-meta">
-              <span class="quality-kpi-chip is-${kpiTone}">KPI ${
-                u.order_kpi == null ? "—" : u.order_kpi
-              }</span>
-              <span>${escapeHtml(u.status || "—")}</span>
-              <span>${escapeHtml(u.engineer || "—")}</span>
-              <span>${escapeHtml(u.device || "—")}</span>
-              <span>${u.total_days == null ? "—" : `${u.total_days} дн`}</span>
-              ${u.rework_count ? `<span>дораб. ×${u.rework_count}</span>` : ""}
-            </div>
-          </header>
-          <div class="quality-urgent-cols">
-            <div>
-              <h5>Почему срочно</h5>
-              <ul>${reasons || "<li>—</li>"}</ul>
-            </div>
-            <div>
-              <h5>Что сделать сейчас</h5>
-              <ul class="quality-analysis-actions">${acts || "<li>—</li>"}</ul>
-            </div>
-          </div>
-        </article>`;
-    })
-    .join("");
-
-  const generated = fmtQualityDate(a.generated_at) || a.generated_at || "—";
-  const dynLabel =
-    dyn.points > 0
-      ? `снимков: ${dyn.points}${dyn.prev_day ? ` · Δ к ${fmtQualityDate(dyn.prev_day) || dyn.prev_day}` : ""}${
-          dyn.curr_day ? ` · текущий ${fmtQualityDate(dyn.curr_day) || dyn.curr_day}` : ""
-        }`
-      : "снимков динамики пока нет";
-
-  root.innerHTML = `
-    <section class="quality-analysis-hero is-${scoreTone}">
-      <div class="quality-analysis-score">
-        <span class="quality-analysis-score-num">${score == null ? "—" : score}</span>
-        <span class="quality-analysis-score-den">/100</span>
-        <span class="quality-analysis-score-label">${escapeHtml(health.label || "—")}</span>
-      </div>
-      <div class="quality-analysis-hero-text">
-        <h3>Текущий анализ</h3>
-        <p class="quality-analysis-headline">${escapeHtml(a.headline || "")}</p>
-        <p class="quality-analysis-summary">${escapeHtml(health.summary || "")}</p>
-        <p class="quality-analysis-meta">Собран: ${escapeHtml(String(generated))} · заказов ${
-          a.orders_count
-        } · срочных в разборе ${a.urgent_total ?? (a.urgent || []).length} · ${escapeHtml(dynLabel)}</p>
-      </div>
-    </section>
-
-    <section class="quality-analysis-section">
-      <h3>Портфель сейчас</h3>
-      <div class="quality-analysis-metrics">
-        ${metric("Средний KPI", fmtNum(portfolio.avg_order_kpi, 1))}
-        ${metric("Звонки", fmtNum(portfolio.avg_calls_kpi, 1))}
-        ${metric("Дораб.", fmtNum(portfolio.avg_rework_kpi, 1), "Без доработок = 100")}
-        ${metric("Всего дн", fmtNum(portfolio.avg_total_days, 1))}
-        ${metric("До мастера", fmtNum(portfolio.avg_wait_master_days, 1))}
-        ${metric("До диагн.", fmtNum(portfolio.avg_diag_days, 1))}
-        ${metric("KPI ≥70", bands.good ?? 0)}
-        ${metric("KPI 40–69", bands.mid ?? 0)}
-        ${metric("KPI <40", bands.bad ?? 0)}
-        ${metric("Доработок", portfolio.rework_orders ?? 0)}
-        ${metric("≥45 дн", portfolio.long_orders_45d ?? 0)}
-        ${metric("Флаги мен.", portfolio.manager_flags ?? 0)}
-        ${metric("Слабые звонки", portfolio.weak_calls ?? 0)}
-        ${metric("Без мастера", portfolio.no_master_count ?? 0)}
-      </div>
-    </section>
-
-    <section class="quality-analysis-section">
-      <h3>Динамика к прошлому снимку</h3>
-      <div class="quality-analysis-dynamics-grid">
-        <div class="quality-analysis-deltas">${deltaRows}</div>
-        <ul class="quality-analysis-narrative">${
-          narrativeHtml || "<li>Нет изменений для комментария</li>"
-        }</ul>
-      </div>
-    </section>
-
-    <div class="quality-analysis-split">
-      <section class="quality-analysis-section">
-        <h3>Зоны внимания</h3>
-        <div class="quality-analysis-focus-list">${
-          focusHtml || `<p class="quality-muted">Явных зон внимания не выделено.</p>`
-        }</div>
-      </section>
-      <section class="quality-analysis-section">
-        <h3>Что уже хорошо</h3>
-        <ul class="quality-analysis-positives">${positivesHtml || "<li>—</li>"}</ul>
-        <h3 class="quality-analysis-subh">Мастера · лидеры</h3>
-        ${masterList(masters.best, "Нет данных")}
-        <h3 class="quality-analysis-subh">Мастера · слабее (от 3+ заказов)</h3>
-        ${masterList(masters.worst, "Нет мастеров с 3+ заказами и KPI")}
-      </section>
-    </div>
-
-    <section class="quality-analysis-section quality-analysis-urgent-section">
-      <h3>Квитанции, требующие срочного внимания
-        <span class="quality-analysis-count">${a.urgent_total ?? (a.urgent || []).length}</span>
-      </h3>
-      <p class="quality-tab-lead quality-analysis-urgent-lead">
-        Топ до 30 по баллу срочности: низкий KPI, долгий цикл, доработки, флаги менеджера, слабая коммуникация.
-        Для каждой — причины и конкретные действия.
-      </p>
-      <div class="quality-urgent-list">${
-        urgentHtml || `<p class="quality-muted">Срочных квитанций сейчас нет.</p>`
-      }</div>
-    </section>
-  `;
-}
-
-async function loadQualityAnalysis() {
-  try {
-    const res = await fetch("/api/quality/analysis");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    qualityAnalysisCache = data.analysis || null;
-  } catch {
-    qualityAnalysisCache = null;
-  }
-  const active = document.querySelector(".quality-tab.is-active")?.getAttribute("data-quality-tab");
-  if (active === "analysis") renderQualityAnalysisTab();
-}
-
-async function sendQualityAnalysisToTelegram() {
-  const btn = $("#quality-tg-btn");
-  const status = $("#quality-tg-status");
-  if (btn) btn.disabled = true;
-  if (status) {
-    status.hidden = false;
-    status.textContent = "Отправка…";
-    status.classList.remove("is-error", "is-ok");
-  }
-  try {
-    const res = await fetch("/api/quality/analysis/telegram", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const detail = data.detail || data.error || res.statusText;
-      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
-    }
-    if (status) {
-      status.textContent = `Отправлено ${data.sent ?? "—"} сообщ.`;
-      status.classList.add("is-ok");
-    }
-  } catch (err) {
-    if (status) {
-      status.textContent = err.message || String(err);
-      status.classList.add("is-error");
-    }
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-$("#quality-tg-btn")?.addEventListener("click", () => sendQualityAnalysisToTelegram());
-
-function fmtQualityChartDay(iso) {
-  if (!iso) return "";
-  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return String(iso);
-  return `${m[3]}.${m[2]}`;
-}
-
-function destroyQualityDynamicsCharts() {
-  if (qualityDynamicsKpiChart) {
-    qualityDynamicsKpiChart.destroy();
-    qualityDynamicsKpiChart = null;
-  }
-  if (qualityDynamicsDaysChart) {
-    qualityDynamicsDaysChart.destroy();
-    qualityDynamicsDaysChart = null;
-  }
-}
-
-function renderQualityDynamicsTab() {
-  const empty = $("#quality-dynamics-empty");
-  const body = $("#quality-dynamics-body");
-  const meta = $("#quality-dynamics-meta");
-  const days = qualityDailyStatsCache || [];
-  if (!days.length) {
-    destroyQualityDynamicsCharts();
-    if (empty) empty.hidden = false;
-    if (body) body.hidden = true;
-    return;
-  }
-  if (empty) empty.hidden = true;
-  if (body) body.hidden = false;
-  if (meta) {
-    const first = days[0]?.day;
-    const last = days[days.length - 1]?.day;
-    meta.textContent = `Точек: ${days.length} · с ${fmtQualityDate(first)} по ${fmtQualityDate(last)} · заказов в последнем снимке: ${
-      days[days.length - 1]?.orders_count ?? "—"
-    }`;
-  }
-  if (typeof Chart === "undefined") return;
-  const labels = days.map((d) => fmtQualityChartDay(d.day));
-  const series = (key) => days.map((d) => (d[key] == null ? null : Number(d[key])));
-
-  destroyQualityDynamicsCharts();
-  const kpiCanvas = $("#quality-dynamics-kpi-chart");
-  const daysCanvas = $("#quality-dynamics-days-chart");
-  const lineOpts = {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: "index", intersect: false },
-    plugins: {
-      legend: { position: "bottom" },
-      tooltip: {
-        callbacks: {
-          title(items) {
-            const i = items[0]?.dataIndex;
-            return i == null ? "" : fmtQualityDate(days[i]?.day);
-          },
-        },
-      },
-    },
-    scales: {
-      x: {
-        ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 },
-        grid: { color: "rgba(28,36,48,0.05)" },
-      },
-      y: {
-        beginAtZero: true,
-        grid: { color: "rgba(28,36,48,0.06)" },
-      },
-    },
-  };
-
-  if (kpiCanvas) {
-    qualityDynamicsKpiChart = new Chart(kpiCanvas, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          {
-            label: "KPI",
-            data: series("avg_order_kpi"),
-            borderColor: "#0f6e56",
-            backgroundColor: "rgba(15,110,86,0.12)",
-            tension: 0.25,
-            spanGaps: true,
-            pointRadius: 3,
-          },
-          {
-            label: "Звонки",
-            data: series("avg_calls_kpi"),
-            borderColor: "#1a5f8a",
-            backgroundColor: "transparent",
-            tension: 0.25,
-            spanGaps: true,
-            pointRadius: 3,
-          },
-          {
-            label: "Дораб.",
-            data: series("avg_rework_kpi"),
-            borderColor: "#c45c26",
-            backgroundColor: "transparent",
-            tension: 0.25,
-            spanGaps: true,
-            pointRadius: 3,
-          },
-        ],
-      },
-      options: {
-        ...lineOpts,
-        scales: {
-          ...lineOpts.scales,
-          y: { ...lineOpts.scales.y, min: 0, max: 100 },
-        },
-      },
-    });
-  }
-  if (daysCanvas) {
-    qualityDynamicsDaysChart = new Chart(daysCanvas, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          {
-            label: "Всего дн",
-            data: series("avg_total_days"),
-            borderColor: "#a12828",
-            backgroundColor: "transparent",
-            tension: 0.25,
-            spanGaps: true,
-            pointRadius: 3,
-          },
-          {
-            label: "До мастера",
-            data: series("avg_wait_master_days"),
-            borderColor: "#a15c12",
-            backgroundColor: "transparent",
-            tension: 0.25,
-            spanGaps: true,
-            pointRadius: 3,
-          },
-          {
-            label: "До диагн.",
-            data: series("avg_diag_days"),
-            borderColor: "#5d6b7c",
-            backgroundColor: "transparent",
-            tension: 0.25,
-            spanGaps: true,
-            pointRadius: 3,
-          },
-        ],
-      },
-      options: lineOpts,
-    });
-  }
-}
-
-async function loadQualityDailyStats() {
-  try {
-    const res = await fetch("/api/quality/daily-stats");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    qualityDailyStatsCache = data.days || [];
-  } catch {
-    qualityDailyStatsCache = [];
-  }
-  const active = document.querySelector(".quality-tab.is-active")?.getAttribute("data-quality-tab");
-  if (active === "dynamics") renderQualityDynamicsTab();
-}
-
-function setQualityTab(tab) {
-  const root = $("#view-quality");
-  if (!root) return;
-  const id = ["overview", "masters", "summary", "dynamics", "analysis"].includes(tab)
-    ? tab
-    : "overview";
-  // Только вкладки Качества — не трогаем панели Выработки (общий класс .quality-tab*).
-  root.querySelectorAll(".quality-tab").forEach((btn) => {
-    const on = btn.getAttribute("data-quality-tab") === id;
-    btn.classList.toggle("is-active", on);
-    btn.setAttribute("aria-selected", on ? "true" : "false");
-  });
-  root.querySelectorAll(".quality-tab-panel").forEach((panel) => {
-    const on = panel.id === `quality-tab-${id}`;
-    panel.classList.toggle("is-active", on);
-    panel.hidden = !on;
-  });
-  try {
-    localStorage.setItem(QUALITY_TAB_KEY, id);
-  } catch {
-    /* ignore */
-  }
-  if (id === "masters") renderQualityMastersTab();
-  if (id === "summary") renderQualitySummaryTab();
-  if (id === "dynamics") {
-    loadQualityDailyStats().then(() => renderQualityDynamicsTab());
-  }
-  if (id === "analysis") {
-    loadQualityAnalysis().then(() => renderQualityAnalysisTab());
-  }
-}
-
-function initQualityTabs() {
-  const root = $("#view-quality");
-  if (!root) return;
-  const tabs = root.querySelectorAll(".quality-tab");
-  if (!tabs.length || tabs[0].dataset.ready) return;
-  tabs.forEach((btn) => {
-    btn.dataset.ready = "1";
-    btn.addEventListener("click", () => setQualityTab(btn.getAttribute("data-quality-tab")));
-  });
-  let saved = "overview";
-  try {
-    saved = localStorage.getItem(QUALITY_TAB_KEY) || "overview";
-  } catch {
-    saved = "overview";
-  }
-  setQualityTab(saved);
-}
-
-async function loadQualityOrders() {
-  const tbody = $("#quality-tbody");
-  const statusEl = $("#quality-sync-status");
-  if (!tbody) return null;
-  initQualityColResize();
-  initQualitySort();
-  try {
-    const res = await fetch("/api/quality/orders");
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = formatSyncStatus(data.sync);
-    qualityOrdersCache = data.orders || [];
-    if (!qualityOrdersCache.length) {
-      tbody.innerHTML = `<tr><td colspan="12" class="quality-empty">Нет данных. Нажмите «Обновить из CRM».</td></tr>`;
-      renderQualityMastersTab();
-      renderQualitySummaryTab();
-      return data.sync || null;
-    }
-    renderQualityOrders();
-    return data.sync || null;
-  } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="12" class="quality-empty">Ошибка: ${escapeHtml(err.message || err)}</td></tr>`;
-    return null;
-  }
-}
-
-function qualityFeedKindLabel(ev) {
-  const kind = ev.kind || "";
-  if (kind === "call") {
-    const ok = ev.call_ok;
-    const mark = ok === true ? "✓" : ok === false ? "✗" : "";
-    const cls =
-      ok === true ? "is-call-ok" : ok === false ? "is-call-fail" : "is-call";
-    if (ev.call_dir === "inbound") return { label: `вх.${mark}`, cls };
-    if (ev.call_dir === "outbound") return { label: `исх.${mark}`, cls };
-    if (ev.call_dir === "missed") return { label: "проп.✗", cls: "is-call-fail" };
-    return { label: `звонок${mark}`, cls };
-  }
-  if (kind === "master_changed") return { label: "мастер", cls: "is-master" };
-  if (kind === "status_changed") return { label: "статус", cls: "is-status" };
-  return { label: "комм.", cls: "" };
-}
-
-function closeQualityFeedModal() {
-  document.getElementById("quality-feed-modal")?.remove();
-}
-
-async function openQualityFeed(orderId) {
-  if (!orderId) return;
-  closeQualityFeedModal();
-  const overlay = document.createElement("div");
-  overlay.id = "quality-feed-modal";
-  overlay.className = "cj-import-overlay quality-feed-overlay";
-  const card = document.createElement("div");
-  card.className = "cj-import-card";
-  card.innerHTML = `<div class="cj-import-loading">Загрузка ленты №${escapeHtml(orderId)}…</div>`;
-  overlay.appendChild(card);
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) closeQualityFeedModal();
-  });
-  document.body.appendChild(overlay);
-  try {
-    const res = await fetch(`/api/quality/orders/${encodeURIComponent(orderId)}`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    const o = data.order || {};
-    const feed = o.feed || [];
-    const feedHtml = feed.length
-      ? feed
-          .map((f) => {
-            const k = qualityFeedKindLabel(f);
-            return `<div class="cj-feed-row">
-              <span class="cj-feed-date">${escapeHtml(f.date || f.date_iso || "")}</span>
-              <span class="quality-feed-kind ${k.cls}">${escapeHtml(k.label)}</span>
-              <span class="cj-feed-author">${escapeHtml(f.author || "")}</span>
-              <span class="cj-feed-text">${escapeHtml(f.text || "")}</span>
-            </div>`;
-          })
-          .join("")
-      : "<em>Лента пуста</em>";
-    const crm = o.url
-      ? `<a href="${escapeHtml(o.url)}" target="_blank" rel="noopener">открыть в CRM</a>`
-      : "";
-    const m = o.metrics || {};
-    const mgrFlag = m.manager_no_answer_missed
-      ? `<span class="quality-mgr-flag" title="После согласования неуспешный исходящий, статус не «На согласовании»/«Не дозвонились»">статус?</span>`
-      : "";
-    const reworkMeta =
-      Number(m.rework_count || 0) > 0
-        ? `<span>Дораб.: <strong>${m.rework_kpi ?? "—"}/100</strong> · ${m.rework_count}× с ${escapeHtml(m.last_rework_at || "—")} · диаг ${fmtDays(m.rework_diag_days)} / рем ${fmtDays(m.rework_repair_days)} / всего ${fmtDays(m.rework_total_days)}</span>`
-        : "";
-    card.innerHTML = `
-      <div class="cj-import-head">
-        <strong>Лента · №${escapeHtml(o.order_id || orderId)}</strong>
-        <button type="button" class="quality-back-btn" data-close>Закрыть</button>
-      </div>
-      <div class="quality-feed-meta">
-        <span>Статус: <strong>${escapeHtml(o.status || "—")}</strong></span>
-        <span>Мастер: <strong>${escapeHtml(o.engineer || "—")}</strong></span>
-        <span>Устройство: <strong>${escapeHtml(o.device || "—")}</strong></span>
-        <span>Принят: <strong>${escapeHtml(o.accepted_at || "—")}</strong></span>
-        <span>Событий: <strong>${feed.length}</strong></span>
-        <span>Кэш: <strong>${escapeHtml(o.feed_synced_at || "—")}</strong></span>
-        <span>KPI: <strong>${m.order_kpi != null ? `${m.order_kpi}/100` : "—"}</strong></span>
-        ${reworkMeta}
-        ${mgrFlag}
-        ${crm}
-      </div>
-      <div class="quality-feed-body"><div class="cj-feed">${feedHtml}</div></div>
-    `;
-    card.querySelector("[data-close]")?.addEventListener("click", closeQualityFeedModal);
-  } catch (err) {
-    card.innerHTML = `<div class="cj-import-error">Ошибка: ${escapeHtml(err.message || err)}</div>
-      <div class="cj-import-actions"></div>`;
-    const actions = card.querySelector(".cj-import-actions");
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "cj-import-btn is-muted";
-    b.textContent = "Закрыть";
-    b.addEventListener("click", closeQualityFeedModal);
-    actions?.appendChild(b);
-  }
-}
-
-function stopQualityPoll() {
-  if (qualityPollTimer) {
-    clearTimeout(qualityPollTimer);
-    qualityPollTimer = null;
-  }
-}
-
-/** Poll only while sync is running; stops itself when idle/error. */
-function startQualityPoll() {
-  stopQualityPoll();
-  const tick = async () => {
-    qualityPollTimer = null;
-    const sync = await loadQualityOrders();
-    if (sync?.status === "running") {
-      qualityPollTimer = setTimeout(tick, 2000);
-      return;
-    }
-    const btn = $("#quality-sync-btn");
-    const forceBtn = $("#quality-force-btn");
-    if (btn) btn.disabled = false;
-    if (forceBtn) forceBtn.disabled = false;
-    // После sync обновить динамику и анализ (пересобраны на сервере).
-    loadQualityDailyStats();
-    loadQualityAnalysis();
-    const statusEl = $("#quality-sync-status");
-    const msg = String(sync?.message || "");
-    if (statusEl && /pages\s+\d+/i.test(msg)) {
-      statusEl.textContent = `${msg} · витрина: git add/commit/push docs/quality/data.json`;
-    }
-  };
-  qualityPollTimer = setTimeout(tick, 500);
-}
-
-async function runQualitySync(force = false) {
-  const statusEl = $("#quality-sync-status");
-  const btn = $("#quality-sync-btn");
-  const forceBtn = $("#quality-force-btn");
-  if (btn) btn.disabled = true;
-  if (forceBtn) forceBtn.disabled = true;
-  if (statusEl) statusEl.textContent = force ? "Полный пересбор…" : "Старт обновления…";
-  try {
-    const res = await fetch("/api/quality/sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ force: !!force }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    startQualityPoll();
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-    if (btn) btn.disabled = false;
-    if (forceBtn) forceBtn.disabled = false;
-  }
-}
-
-$("#quality-sync-btn")?.addEventListener("click", () => runQualitySync(false));
-$("#quality-force-btn")?.addEventListener("click", () => {
-  if (confirm("Перекачать ленту по всем заказам из списка? Это ~300 запросов к CRM (несколько минут).")) {
-    runQualitySync(true);
-  }
-});
-
-async function exportQualityPages() {
-  const statusEl = $("#quality-sync-status");
-  const btn = $("#quality-export-pages-btn");
-  if (btn) btn.disabled = true;
-  if (statusEl) statusEl.textContent = "Экспорт data.json…";
-  try {
-    const res = await fetch("/api/quality/export-pages", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) {
-      statusEl.textContent = `Pages: ${data.orders ?? "—"} зак. → docs/quality/data.json (сделайте git push)`;
-    }
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Экспорт: ${err.message || err}`;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-$("#quality-export-pages-btn")?.addEventListener("click", () => exportQualityPages());
-
-function renderQualityCalcResult(order) {
-  const box = $("#quality-calc-result");
-  if (!box) return;
-  const m = order.metrics || {};
-  const kpi = m.order_kpi != null ? Number(m.order_kpi) : null;
-  const tone = qualityKpiTone(kpi);
-  const parts = Array.isArray(m.order_kpi_parts) ? m.order_kpi_parts : [];
-  const partsHtml = parts.length
-    ? parts
-        .map((p) => {
-          const pt = qualityKpiTone(p.score);
-          return `<li class="is-${pt}"><strong>${escapeHtml(p.label)}</strong> → ${
-            p.score
-          }/100 · вес ${p.weight_pct ?? "—"}%<br /><span class="quality-muted">${escapeHtml(
-            String(p.detail || ""),
-          )}</span></li>`;
-        })
-        .join("")
-    : "<li>Нет компонентов</li>";
-
-  const rwN = Number(m.rework_count || 0);
-  const crm = order.url
-    ? `<a href="${escapeHtml(order.url)}" target="_blank" rel="noopener">открыть в CRM</a>`
-    : "";
-  const oid = escapeHtml(order.order_id || "");
-
-  box.hidden = false;
-  if (kpi != null) {
-    const t = Math.pow(Math.max(0, Math.min(100, kpi)) / 100, 1.65);
-    const hue = Math.round(t * 118);
-    box.style.background = `linear-gradient(135deg, hsla(${hue}, 55%, 96%, 0.95), rgba(255,255,255,0.85))`;
-  } else {
-    box.style.background = "";
-  }
-
-  box.innerHTML = `
-    <div class="quality-calc-head">
-      <strong>KPI · №${oid}</strong>
-      <span class="quality-calc-score is-${tone}">${
-        kpi == null ? "—" : `<span>${kpi}</span><small>/ 100</small>`
-      }</span>
-    </div>
-    <div class="quality-calc-meta">
-      <span>Статус: <strong>${escapeHtml(order.status || "—")}</strong></span>
-      <span>Мастер: <strong>${escapeHtml(order.engineer || "—")}</strong></span>
-      <span>Устройство: <strong>${escapeHtml(order.device || "—")}</strong></span>
-      <span>Принят: <strong>${escapeHtml(fmtQualityDate(order.accepted_at) || "—")}</strong></span>
-      <span>Расчёт до: <strong>${
-        m.is_closed
-          ? `выдачи ${escapeHtml(fmtQualityDate(m.closed_at) || m.as_of || "—")}`
-          : m.is_ready
-            ? `готовности ${escapeHtml(fmtQualityDate(m.ready_at || m.as_of) || "—")}`
-            : escapeHtml(fmtQualityDate(m.as_of) || "сегодня")
-      }</strong></span>
-      <span>Событий в ленте: <strong>${order.feed_count ?? (order.feed || []).length}</strong></span>
-      <span>Обновлено из CRM: <strong>${escapeHtml(order.feed_synced_at || "—")}</strong></span>
-      ${
-        m.manager_no_answer_missed
-          ? `<span class="quality-mgr-flag">Мен.: статус?</span>`
-          : ""
-      }
-      ${crm}
-    </div>
-    <div class="quality-calc-grid">
-      <div class="quality-calc-card">
-        <h4>Итоговый KPI</h4>
-        <ul>${partsHtml}</ul>
-      </div>
-      <div class="quality-calc-card">
-        <h4>Сроки</h4>
-        <ul>
-          <li>Всего в ремонте: <strong>${fmtDays(m.total_days)}</strong> дн</li>
-          <li>До мастера: <strong>${fmtDays(m.wait_master_days)}</strong> дн${
-            m.master_assigned_at
-              ? ` <span class="quality-muted">(с ${escapeHtml(fmtQualityDate(m.master_assigned_at))})</span>`
-              : ""
-          }</li>
-          <li>До диагн./согласования: <strong>${fmtDays(m.diag_days)}</strong> дн${
-            m.agreement_at
-              ? ` <span class="quality-muted">(до ${escapeHtml(fmtQualityDate(m.agreement_at))})</span>`
-              : ""
-          }</li>
-          ${
-            m.agreement_source
-              ? `<li class="quality-muted">Источник согласования: ${escapeHtml(m.agreement_source)}</li>`
-              : ""
-          }
-        </ul>
-      </div>
-      <div class="quality-calc-card">
-        <h4>Доработки</h4>
-        <ul>
-          <li>Приёмов: <strong>${rwN}</strong></li>
-          <li>KPI доработок: <strong>${
-            m.rework_kpi == null ? "— (не было)" : `${m.rework_kpi}/100`
-          }</strong></li>
-          <li>Последний приём: <strong>${escapeHtml(fmtQualityDate(m.last_rework_at) || "—")}</strong></li>
-          <li>С последней — диаг: <strong>${fmtDays(m.rework_diag_days)}</strong> дн</li>
-          <li>С последней — ремонт: <strong>${
-            m.rework_repair_days == null && rwN > 0
-              ? "ещё не начат"
-              : `${fmtDays(m.rework_repair_days)} дн`
-          }</strong></li>
-          <li>С последней — всего: <strong>${fmtDays(m.rework_total_days)}</strong> дн</li>
-        </ul>
-      </div>
-      <div class="quality-calc-card">
-        <h4>Звонки / коммуникация</h4>
-        <ul>
-          <li>KPI: <strong>${m.calls_kpi == null ? "—" : `${m.calls_kpi}/100`}</strong></li>
-          <li>Исходящие: <strong>${m.calls_outbound_ok ?? 0}</strong> ✓ · <strong>${
-            m.calls_outbound_fail ?? 0
-          }</strong> ✗</li>
-          <li>Входящие: <strong>${m.calls_inbound_ok ?? 0}</strong> ✓ · <strong>${
-            m.calls_inbound_fail ?? 0
-          }</strong> ✗ · проп. <strong>${m.calls_missed ?? 0}</strong></li>
-          <li>До заказа принятые вх.: <strong>${m.calls_pre_inbound_ok ?? 0}</strong></li>
-          <li>До заказа: связались в тот же день: <strong>${m.calls_pre_miss_same_day ?? 0}</strong></li>
-          <li>До заказа: связались до сдачи: <strong>${m.calls_pre_miss_before_visit ?? 0}</strong></li>
-          <li>До заказа: не связались до сдачи: <strong>${m.calls_pre_miss_until_visit ?? 0}</strong></li>
-          <li>После: без перезвона в тот же день: <strong>${m.calls_missed_unrecovered ?? 0}</strong></li>
-          <li>После: перезвонили в тот же день: <strong>${m.calls_missed_recovered ?? 0}</strong></li>
-        </ul>
-      </div>
-    </div>
-    <div class="quality-calc-actions">
-      <button type="button" class="cj-import-btn is-muted" data-calc-feed="${oid}">Открыть ленту</button>
-      <button type="button" class="cj-import-btn is-muted" data-calc-close>Скрыть</button>
-    </div>
-  `;
-  box.querySelector("[data-calc-feed]")?.addEventListener("click", () => {
-    openQualityFeed(order.order_id);
-  });
-  box.querySelector("[data-calc-close]")?.addEventListener("click", () => {
-    box.hidden = true;
-    box.innerHTML = "";
-  });
-}
-
-async function runQualityCalc() {
-  const input = $("#quality-calc-input");
-  const status = $("#quality-calc-status");
-  const btn = $("#quality-calc-btn");
-  const box = $("#quality-calc-result");
-  const raw = String(input?.value || "").trim().replace(/[^\d]/g, "");
-  if (!raw) {
-    if (status) {
-      status.textContent = "Введите номер квитанции";
-      status.classList.add("is-error");
-    }
-    input?.focus();
-    return;
-  }
-  if (input) input.value = raw;
-  if (status) {
-    status.textContent = "Загружаю из CRM…";
-    status.classList.remove("is-error");
-  }
-  if (btn) btn.disabled = true;
-  try {
-    const res = await fetch(`/api/quality/calc/${encodeURIComponent(raw)}`, {
-      method: "POST",
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const detail = data.detail || data.error || res.statusText;
-      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
-    }
-    const order = data.order || {};
-    if (!order.feed_count && !(order.feed || []).length && !order.accepted_at) {
-      throw new Error(`По №${raw} CRM не вернул данных для расчёта`);
-    }
-    renderQualityCalcResult(order);
-    const m = order.metrics || {};
-    const asOf = m.closed_at
-      ? `выдана ${fmtQualityDate(m.closed_at)}`
-      : m.ready_at
-        ? `готова ${fmtQualityDate(m.ready_at)}`
-        : `на дату ${fmtQualityDate(m.as_of) || "сегодня"}`;
-    if (status) status.textContent = `Готово · №${raw} · ${asOf}`;
-  } catch (err) {
-    if (box) {
-      box.hidden = true;
-      box.innerHTML = "";
-    }
-    if (status) {
-      status.textContent = err.message || String(err);
-      status.classList.add("is-error");
-    }
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-$("#quality-calc-btn")?.addEventListener("click", () => runQualityCalc());
-$("#quality-calc-input")?.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    runQualityCalc();
-  }
-});
-
-const QUALITY_PANEL_KEY = "jarvis.quality.panelCollapsed";
-
-function applyQualityPanelCollapsed(collapsed) {
-  const view = $("#view-quality");
-  const btn = $("#quality-panel-toggle");
-  if (!view || !btn) return;
-  view.classList.toggle("is-panel-collapsed", !!collapsed);
-  btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-  btn.textContent = collapsed ? "Развернуть" : "Свернуть";
-  try {
-    localStorage.setItem(QUALITY_PANEL_KEY, collapsed ? "1" : "0");
-  } catch {
-    /* ignore */
-  }
-}
-
-function initQualityPanelToggle() {
-  const btn = $("#quality-panel-toggle");
-  if (!btn || btn.dataset.ready) return;
-  btn.dataset.ready = "1";
-  let collapsed = false;
-  try {
-    collapsed = localStorage.getItem(QUALITY_PANEL_KEY) === "1";
-  } catch {
-    collapsed = false;
-  }
-  applyQualityPanelCollapsed(collapsed);
-  btn.addEventListener("click", () => {
-    const view = $("#view-quality");
-    applyQualityPanelCollapsed(!view?.classList.contains("is-panel-collapsed"));
-  });
-}
-
 /* —— Выработка —— */
 let vyrobotkaSheetsCache = [];
 let vyrobotkaDebtCache = {
@@ -4352,7 +2072,6 @@ let vyrobotkaDebtCache = {
 let vyrobotkaMoneyChart = null;
 let vyrobotkaVolumeChart = null;
 let vyrobotkaDebtChart = null;
-let vyrobotkaPollTimer = null;
 let vyrobotkaVerifyPollTimer = null;
 let vyrobotkaWindowResizeBound = false;
 
@@ -4370,23 +2089,18 @@ function formatVyrobotkaSync(sync) {
   return "Готово";
 }
 
+function fmtQualityDate(s) {
+  if (!s) return "—";
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
+  return String(s);
+}
+
 function fmtMoneyUa(n) {
   if (n == null || Number.isNaN(Number(n))) return "—";
   return new Intl.NumberFormat("uk-UA", {
     maximumFractionDigits: 0,
   }).format(Number(n));
-}
-
-function fmtPct(ratio) {
-  if (ratio == null || Number.isNaN(Number(ratio))) return "—";
-  return `${(Number(ratio) * 100).toFixed(1)}%`;
-}
-
-function stopVyrobotkaPoll() {
-  if (vyrobotkaPollTimer) {
-    clearInterval(vyrobotkaPollTimer);
-    vyrobotkaPollTimer = null;
-  }
 }
 
 function stopVyrobotkaVerifyPoll() {
@@ -4408,33 +2122,6 @@ function formatVyrobotkaVerify(verify) {
   if (st === "error") return `Ошибка сверки: ${verify.message || "неизвестно"}`;
   if (verify.message) return verify.message;
   return "Сверка не запускалась";
-}
-
-function vyrobotkaVerdictMeta(verdict) {
-  if (verdict === "ok") return { cls: "is-verify-ok", chip: "is-ok", label: "ок" };
-  if (verdict === "norm") return { cls: "is-verify-norm", chip: "is-norm", label: "норма" };
-  if (verdict === "mismatch") return { cls: "is-verify-bad", chip: "is-bad", label: "расхождение" };
-  if (verdict === "missing") return { cls: "is-verify-miss", chip: "is-miss", label: "нет в CRM" };
-  if (verdict === "error") return { cls: "is-verify-error", chip: "is-error", label: "ошибка" };
-  return { cls: "", chip: "", label: "—" };
-}
-
-/** CRM «Выдан» + долга нет → норма (таблица устарела). Работает и без перезапуска API. */
-function resolveVyrobotkaDisplayVerdict(verify) {
-  if (!verify) return null;
-  const raw = verify.verdict || null;
-  if (raw === "norm" || raw === "ok" || raw === "missing" || raw === "error") return raw;
-  if (raw !== "mismatch") return raw;
-  const crmStatus = String(
-    verify.crm_status || verify.field_diffs?.status?.crm || ""
-  )
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, " ");
-  if (crmStatus !== "выдан") return raw;
-  const debt = verify.crm_debt;
-  if (debt == null || debt === "" || Number(debt) <= 1) return "norm";
-  return raw;
 }
 
 let vyrobotkaDebtSort = { key: "closed_at", dir: -1 };
@@ -4491,23 +2178,6 @@ let debtModerateQueue = null;
 const debtSessionSkipped = new Set();
 let debtModalMode = "browse";
 
-let vyrobotkaUpsellSort = { key: "sheet", dir: 1 };
-
-function vyrobotkaSheetOrder(title) {
-  const i = (vyrobotkaSheetsCache || []).findIndex((s) => s.sheet_title === title);
-  return i < 0 ? 99999 : i;
-}
-
-function vyrobotkaVerdictRank(verdict) {
-  if (verdict === "mismatch") return 0;
-  if (verdict === "missing") return 1;
-  if (verdict === "error") return 2;
-  if (!verdict) return 3;
-  if (verdict === "norm") return 4;
-  if (verdict === "ok") return 5;
-  return 6;
-}
-
 function updateVyrobotkaSortHeaders(tableId, sortState, attr) {
   const table = document.getElementById(tableId);
   if (!table) return;
@@ -4536,40 +2206,6 @@ function initVyrobotkaTableSort() {
       });
     });
   }
-  const upsellTable = $("#vyrobotka-upsell-table");
-  if (upsellTable && !upsellTable.dataset.sortReady) {
-    upsellTable.dataset.sortReady = "1";
-    upsellTable.querySelectorAll("th[data-upsell-sort]").forEach((th) => {
-      th.querySelector(".vyrobotka-th-btn")?.addEventListener("click", () => {
-        const key = th.getAttribute("data-upsell-sort");
-        if (vyrobotkaUpsellSort.key === key) vyrobotkaUpsellSort.dir *= -1;
-        else {
-          vyrobotkaUpsellSort.key = key;
-          vyrobotkaUpsellSort.dir = 1;
-        }
-        renderVyrobotkaUpsell();
-      });
-    });
-  }
-}
-
-function startVyrobotkaPoll() {
-  stopVyrobotkaPoll();
-  vyrobotkaPollTimer = setInterval(async () => {
-    try {
-      const res = await fetch("/api/vyrobotka/sync");
-      const data = await res.json().catch(() => ({}));
-      const sync = data.sync;
-      const statusEl = $("#vyrobotka-sync-status");
-      if (statusEl) statusEl.textContent = formatVyrobotkaSync(sync);
-      if (sync?.status !== "running") {
-        stopVyrobotkaPoll();
-        await loadVyrobotkaStats();
-      }
-    } catch {
-      /* ignore */
-    }
-  }, 900);
 }
 
 function destroyVyrobotkaCharts() {
@@ -4587,10 +2223,6 @@ function destroyVyrobotkaCharts() {
   }
 }
 
-const VYROBOTKA_SPLIT_DEFAULT = 66.666;
-const VYROBOTKA_SPLIT_MIN = 35;
-const VYROBOTKA_SPLIT_MAX = 80;
-
 function resizeVyrobotkaCharts() {
   requestAnimationFrame(() => {
     try {
@@ -4603,108 +2235,13 @@ function resizeVyrobotkaCharts() {
   });
 }
 
-function setVyrobotkaSplit(splitEl, storageKey, pct) {
-  if (!splitEl) return;
-  const clamped = Math.min(
-    VYROBOTKA_SPLIT_MAX,
-    Math.max(VYROBOTKA_SPLIT_MIN, Number(pct) || VYROBOTKA_SPLIT_DEFAULT)
-  );
-  splitEl.style.setProperty("--vyrobotka-split", `${clamped}%`);
-  try {
-    localStorage.setItem(storageKey, String(clamped));
-  } catch {
-    /* ignore */
-  }
-  resizeVyrobotkaCharts();
-}
-
-function bindVyrobotkaSplit(splitId, handleId, storageKey) {
-  const split = document.getElementById(splitId);
-  const handle = document.getElementById(handleId);
-  if (!split || !handle) return;
-
-  let saved = VYROBOTKA_SPLIT_DEFAULT;
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (raw != null && raw !== "") saved = Number(raw);
-  } catch {
-    saved = VYROBOTKA_SPLIT_DEFAULT;
-  }
-  setVyrobotkaSplit(split, storageKey, saved);
-
-  if (handle.dataset.ready) return;
-  handle.dataset.ready = "1";
-
-  const apply = (pct) => setVyrobotkaSplit(split, storageKey, pct);
-
-  const onPointerMove = (e) => {
-    const rect = split.getBoundingClientRect();
-    if (rect.width < 40) return;
-    apply(((e.clientX - rect.left) / rect.width) * 100);
-  };
-  const onPointerUp = (e) => {
-    handle.releasePointerCapture?.(e.pointerId);
-    document.body.classList.remove("vyrobotka-resizing");
-    window.removeEventListener("pointermove", onPointerMove);
-    window.removeEventListener("pointerup", onPointerUp);
-    resizeVyrobotkaCharts();
-  };
-
-  handle.addEventListener("pointerdown", (e) => {
-    if (e.button != null && e.button !== 0) return;
-    e.preventDefault();
-    handle.setPointerCapture?.(e.pointerId);
-    document.body.classList.add("vyrobotka-resizing");
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-  });
-
-  handle.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 5 : 2;
-    let cur = VYROBOTKA_SPLIT_DEFAULT;
-    try {
-      cur = parseFloat(getComputedStyle(split).getPropertyValue("--vyrobotka-split")) || cur;
-    } catch {
-      /* ignore */
-    }
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      apply(cur - step);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      apply(cur + step);
-    } else if (e.key === "Home") {
-      e.preventDefault();
-      apply(VYROBOTKA_SPLIT_DEFAULT);
-    }
-  });
-}
-
 function initVyrobotkaSplits() {
-  bindVyrobotkaSplit(
-    "vyrobotka-upsell-split",
-    "vyrobotka-upsell-resizer",
-    "jarvis.vyrobotka.upsellSplit"
-  );
   if (!vyrobotkaWindowResizeBound) {
     vyrobotkaWindowResizeBound = true;
     window.addEventListener("resize", () => {
-      if ($("#view-processes")?.classList.contains("active")) resizeVyrobotkaCharts();
+      if ($("#view-debt")?.classList.contains("active")) resizeVyrobotkaCharts();
     });
   }
-}
-
-function shortVyrobotkaLabel(title) {
-  const t = String(title || "").replace(/^!/, "");
-  const m = t.match(/^(\d{6,8})\((\d{2}-\d{2})\)$/);
-  if (!m) return t;
-  const head = m[1];
-  const range = m[2];
-  if (head.length >= 8) {
-    return `${head.slice(4, 6)}.${head.slice(6, 8)}`;
-  }
-  // 202609(16-23) → 09/26 · 16-23
-  return `${head.slice(4, 6)}/${head.slice(2, 4)} · ${range}`;
 }
 
 function vyrobotkaLineDefaults() {
@@ -4733,266 +2270,6 @@ function vyrobotkaLineDefaults() {
       },
     },
   };
-}
-
-function renderVyrobotkaUpsell() {
-  const body = $("#vyrobotka-upsell-body");
-  const meta = $("#vyrobotka-upsell-meta");
-  const kpis = $("#vyrobotka-upsell-kpis");
-  const tbody = $("#vyrobotka-upsell-tbody");
-  const moneyCanvas = $("#vyrobotka-chart-money");
-  const volumeCanvas = $("#vyrobotka-chart-volume");
-  const sheets = vyrobotkaSheetsCache || [];
-
-  if (!sheets.length) {
-    if (vyrobotkaMoneyChart) {
-      vyrobotkaMoneyChart.destroy();
-      vyrobotkaMoneyChart = null;
-    }
-    if (vyrobotkaVolumeChart) {
-      vyrobotkaVolumeChart.destroy();
-      vyrobotkaVolumeChart = null;
-    }
-    return;
-  }
-  initVyrobotkaSplits();
-  initVyrobotkaTableSort();
-
-  const last = sheets[sheets.length - 1];
-  const totalTickets = sheets.reduce((a, s) => a + (Number(s.tickets_count) || 0), 0);
-  const totalUpsell = sheets.reduce((a, s) => a + (Number(s.upsell_sum) || 0), 0);
-  const totalUpsellN = sheets.reduce((a, s) => a + (Number(s.upsell_count) || 0), 0);
-  const totalReport = sheets.reduce((a, s) => a + (Number(s.report_sum) || 0), 0);
-
-  if (kpis) {
-    kpis.innerHTML = [
-      ["Листов", String(sheets.length), `посл. ${last?.sheet_title || "—"}`],
-      ["Квитанций", fmtMoneyUa(totalTickets), "все недели"],
-      ["Σ досогл.", fmtMoneyUa(totalUpsell), `${totalUpsellN} шт.`],
-      ["Σ в отчёте", fmtMoneyUa(totalReport), "мастера"],
-      ["Посл. ср. досогл.", fmtMoneyUa(last?.avg_upsell), last?.sheet_title || ""],
-      ["Посл. доля", fmtPct(last?.upsell_ratio), `${last?.upsell_count ?? 0} / ${last?.tickets_count ?? 0}`],
-    ]
-      .map(
-        ([label, value, hint]) => `<div class="vyrobotka-kpi">
-          <span class="vyrobotka-kpi-label">${escapeHtml(label)}</span>
-          <span class="vyrobotka-kpi-value">${escapeHtml(value)}</span>
-          <span class="vyrobotka-kpi-hint">${escapeHtml(hint)}</span>
-        </div>`
-      )
-      .join("");
-  }
-
-  if (meta) {
-    meta.textContent = `${sheets.length} недельных листов · от ${sheets[0]?.sheet_title || "—"} до ${last?.sheet_title || "—"}`;
-  }
-
-  if (tbody) {
-    const tableSheets = [...sheets].sort((a, b) => {
-      if (vyrobotkaUpsellSort.key === "sheet") {
-        return vyrobotkaUpsellSort.dir * (vyrobotkaSheetOrder(a.sheet_title) - vyrobotkaSheetOrder(b.sheet_title));
-      }
-      return 0;
-    });
-    updateVyrobotkaSortHeaders("vyrobotka-upsell-table", vyrobotkaUpsellSort, "data-upsell-sort");
-    tbody.innerHTML = tableSheets
-      .map(
-        (s) => `<tr>
-          <td>${escapeHtml(s.sheet_title)}</td>
-          <td>${fmtMoneyUa(s.avg_upsell)}</td>
-          <td>${fmtMoneyUa(s.upsell_sum)}</td>
-          <td>${s.upsell_count ?? 0}</td>
-          <td>${fmtPct(s.upsell_ratio)}</td>
-          <td>${s.tickets_count ?? 0}</td>
-          <td>${fmtMoneyUa(s.report_sum)}</td>
-        </tr>`
-      )
-      .join("");
-  }
-
-  if (typeof Chart === "undefined") return;
-  destroyVyrobotkaCharts();
-  const labels = sheets.map((s) => shortVyrobotkaLabel(s.sheet_title));
-  const base = vyrobotkaLineDefaults();
-  const line = {
-    tension: 0.3,
-    spanGaps: true,
-    pointRadius: 2,
-    pointHoverRadius: 4,
-    borderWidth: 2.25,
-    backgroundColor: "transparent",
-  };
-
-  if (moneyCanvas) {
-    vyrobotkaMoneyChart = new Chart(moneyCanvas, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          {
-            ...line,
-            label: "Ср. досогласование",
-            data: sheets.map((s) => s.avg_upsell),
-            borderColor: "#0f6e56",
-            yAxisID: "yAvg",
-          },
-          {
-            ...line,
-            label: "Σ досогласований",
-            data: sheets.map((s) => s.upsell_sum),
-            borderColor: "#c45c26",
-            yAxisID: "y",
-          },
-          {
-            ...line,
-            label: "Σ в отчёте",
-            data: sheets.map((s) => s.report_sum),
-            borderColor: "#1a5f8a",
-            yAxisID: "y",
-          },
-        ],
-      },
-      options: {
-        ...base,
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            callbacks: {
-              title: (items) => sheets[items[0]?.dataIndex]?.sheet_title || "",
-              label(ctx) {
-                const v = ctx.parsed.y;
-                return v == null ? `${ctx.dataset.label}: —` : `${ctx.dataset.label}: ${fmtMoneyUa(v)}`;
-              },
-            },
-          },
-        },
-        scales: {
-          ...base.scales,
-          y: {
-            beginAtZero: true,
-            position: "left",
-            title: { display: true, text: "Σ", color: "#5d6b7c", font: { size: 11 } },
-            grid: { color: "rgba(28,36,48,0.07)" },
-            ticks: {
-              color: "#5d6b7c",
-              callback: (v) => fmtMoneyUa(v),
-              font: { size: 10 },
-            },
-          },
-          yAvg: {
-            beginAtZero: true,
-            position: "right",
-            title: { display: true, text: "Ср.", color: "#0f6e56", font: { size: 11 } },
-            grid: { drawOnChartArea: false },
-            ticks: {
-              color: "#0f6e56",
-              callback: (v) => fmtMoneyUa(v),
-              font: { size: 10 },
-            },
-          },
-        },
-      },
-    });
-  }
-
-  if (volumeCanvas) {
-    vyrobotkaVolumeChart = new Chart(volumeCanvas, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          {
-            ...line,
-            label: "Кол-во досогл.",
-            data: sheets.map((s) => s.upsell_count),
-            borderColor: "#6b4f9a",
-            yAxisID: "y",
-          },
-          {
-            ...line,
-            label: "Квитанций",
-            data: sheets.map((s) => s.tickets_count),
-            borderColor: "#5d6b7c",
-            yAxisID: "y",
-          },
-          {
-            ...line,
-            label: "Доля, %",
-            data: sheets.map((s) =>
-              s.upsell_ratio == null ? null : Number(s.upsell_ratio) * 100
-            ),
-            borderColor: "#a12828",
-            borderDash: [5, 4],
-            yAxisID: "y1",
-          },
-        ],
-      },
-      options: {
-        ...base,
-        plugins: {
-          ...base.plugins,
-          tooltip: {
-            callbacks: {
-              title: (items) => sheets[items[0]?.dataIndex]?.sheet_title || "",
-              label(ctx) {
-                const v = ctx.parsed.y;
-                if (v == null) return `${ctx.dataset.label}: —`;
-                if (ctx.dataset.yAxisID === "y1") return `${ctx.dataset.label}: ${v.toFixed(1)}%`;
-                return `${ctx.dataset.label}: ${v}`;
-              },
-            },
-          },
-        },
-        scales: {
-          ...base.scales,
-          y: {
-            beginAtZero: true,
-            position: "left",
-            title: { display: true, text: "шт", color: "#5d6b7c", font: { size: 11 } },
-            grid: { color: "rgba(28,36,48,0.07)" },
-            ticks: { color: "#5d6b7c", font: { size: 10 } },
-          },
-          y1: {
-            beginAtZero: true,
-            max: 100,
-            position: "right",
-            title: { display: true, text: "%", color: "#5d6b7c", font: { size: 11 } },
-            grid: { drawOnChartArea: false },
-            ticks: {
-              color: "#5d6b7c",
-              font: { size: 10 },
-              callback: (v) => `${v}%`,
-            },
-          },
-        },
-      },
-    });
-  }
-
-  resizeVyrobotkaCharts();
-}
-
-function fmtVyrobotkaCellTip(diff) {
-  if (!diff) return "";
-  const label = diff.label || "поле";
-  const sheetV =
-    typeof diff.sheet === "number" ? fmtMoneyUa(diff.sheet) : String(diff.sheet ?? "—");
-  const crmV =
-    typeof diff.crm === "number"
-      ? fmtMoneyUa(diff.crm)
-      : diff.crm == null || diff.crm === ""
-        ? "—"
-        : String(diff.crm);
-  return `${label}: в таблице ${sheetV} · в Gincore ${crmV}`;
-}
-
-function vyrobotkaDebtTd(displayHtml, field, verify, { strong = false } = {}) {
-  const diffs = verify?.field_diffs || {};
-  const diff = diffs[field];
-  const inner = strong ? `<strong>${displayHtml}</strong>` : displayHtml;
-  if (!diff) return `<td>${inner}</td>`;
-  const tip = fmtVyrobotkaCellTip(diff);
-  return `<td class="is-cell-mismatch" title="${escapeHtml(tip)}">${inner}</td>`;
 }
 
 function applyVyrobotkaVerifyUi(verify) {
@@ -5612,20 +2889,21 @@ function renderVyrobotkaDebt() {
 }
 
 function renderVyrobotkaAll() {
+  const debt = vyrobotkaDebtCache || {};
+  const hasData =
+    (vyrobotkaSheetsCache || []).length > 0 ||
+    (debt.table || []).length > 0 ||
+    (debt.closed || []).length > 0 ||
+    (debt.closed_hidden_rows || []).length > 0;
   const empty = $("#vyrobotka-empty");
-  const hasData = (vyrobotkaSheetsCache || []).length > 0;
+  const body = $("#vyrobotka-debt-body");
   if (empty) empty.hidden = hasData;
+  if (body) body.hidden = !hasData;
   if (!hasData) {
     destroyVyrobotkaCharts();
-    const upsell = $("#vyrobotka-upsell-body");
-    const debt = $("#vyrobotka-debt-body");
-    if (upsell) upsell.hidden = true;
-    if (debt) debt.hidden = true;
     return;
   }
-  renderVyrobotkaUpsell();
   renderVyrobotkaDebt();
-  setProcessesTab(processesTab);
 }
 
 async function ingestDebtInboxQuiet() {
@@ -5744,79 +3022,6 @@ async function cancelVyrobotkaDebtVerify() {
   }
 }
 
-async function startVyrobotkaSync() {
-  const statusEl = $("#vyrobotka-sync-status");
-  const btn = $("#vyrobotka-sync-btn");
-  if (btn) btn.disabled = true;
-  try {
-    const res = await fetch("/api/vyrobotka/sync", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = formatVyrobotkaSync(data.sync);
-    startVyrobotkaPoll();
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-const VYROBOTKA_PANEL_KEY = "jarvis.vyrobotka.panelCollapsed";
-
-function applyVyrobotkaPanelCollapsed(collapsed) {
-  const view = $("#view-processes");
-  const btn = $("#vyrobotka-panel-toggle");
-  if (!view || !btn) return;
-  view.classList.toggle("is-panel-collapsed", !!collapsed);
-  btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-  btn.textContent = collapsed ? "Развернуть" : "Свернуть";
-  try {
-    localStorage.setItem(VYROBOTKA_PANEL_KEY, collapsed ? "1" : "0");
-  } catch {
-    /* ignore */
-  }
-  resizeVyrobotkaCharts();
-}
-
-function initVyrobotkaPanelToggle() {
-  const btn = $("#vyrobotka-panel-toggle");
-  if (!btn || btn.dataset.ready) return;
-  btn.dataset.ready = "1";
-  let collapsed = false;
-  try {
-    collapsed = localStorage.getItem(VYROBOTKA_PANEL_KEY) === "1";
-  } catch {
-    collapsed = false;
-  }
-  applyVyrobotkaPanelCollapsed(collapsed);
-  btn.addEventListener("click", () => {
-    const view = $("#view-processes");
-    applyVyrobotkaPanelCollapsed(!view?.classList.contains("is-panel-collapsed"));
-  });
-}
-
-async function exportVyrobotkaPages() {
-  const btn = $("#vyrobotka-export-pages-btn");
-  const statusEl = $("#vyrobotka-sync-status");
-  if (btn) btn.disabled = true;
-  try {
-    const res = await fetch("/api/vyrobotka/export-pages", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) {
-      statusEl.textContent = `Pages: ${data.upsell_sheets ?? "—"} листов, ${
-        data.debt_table ?? data.debt_tickets ?? "—"
-      } долгов → docs/vyrobotka/data.json (сделайте git push)`;
-    }
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Pages: ${err.message || err}`;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-$("#vyrobotka-sync-btn")?.addEventListener("click", () => startVyrobotkaSync());
-$("#vyrobotka-export-pages-btn")?.addEventListener("click", () => exportVyrobotkaPages());
 $("#vyrobotka-debt-verify-btn")?.addEventListener("click", () => startVyrobotkaDebtVerify("all"));
 $("#vyrobotka-debt-verify-new-btn")?.addEventListener("click", () =>
   startVyrobotkaDebtVerify("new")
@@ -6106,564 +3311,364 @@ $("#vitrine-users-export-btn")?.addEventListener("click", async () => {
   }
 });
 
-/* —— КПД филиалов —— */
-let branchKpiCache = null;
-let branchKpiCharts = {};
-let branchKpiPollTimer = null;
+/* —— Пульт системы: общие помощники —— */
+const SYS_STATES = {
+  ok: { label: "готово", cls: "is-ok" },
+  running: { label: "идёт", cls: "is-run" },
+  error: { label: "сбой", cls: "is-err" },
+  stale: { label: "устарел", cls: "is-warn" },
+};
 
-function destroyBranchKpiCharts() {
-  Object.values(branchKpiCharts).forEach((c) => {
-    try {
-      c.destroy();
-    } catch {
-      /* ignore */
-    }
+function sysChip(state, label) {
+  const s = SYS_STATES[state] || SYS_STATES.ok;
+  return `<span class="sys-chip ${s.cls}">${escapeHtml(label || s.label)}</span>`;
+}
+
+function sysWhen(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso).slice(0, 16).replace("T", " ");
+  const hm = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  const today = new Date();
+  const y = new Date();
+  y.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return `сегодня, ${hm}`;
+  if (d.toDateString() === y.toDateString()) return `вчера, ${hm}`;
+  return `${d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" })}, ${hm}`;
+}
+
+function sysDuration(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 60) return `${s} с`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} мин`;
+  return `${Math.floor(m / 60)} ч ${String(m % 60).padStart(2, "0")} мин`;
+}
+
+function sysEmpty(text) {
+  return `<p class="sys-empty">${escapeHtml(text)}</p>`;
+}
+
+/* —— Запуск прогона кнопкой (scripts/rebuild.py -y на сервере) —— */
+let rebuildPollTimer = null;
+
+function renderRebuildLine(rb, tail) {
+  const last = (tail || []).filter((l) => l.trim()).slice(-1)[0] || "";
+  let text = "";
+  if (rb?.running) text = `Прогон идёт с ${sysWhen(rb.started_at)}${last ? " · " + last.slice(0, 160) : ""}`;
+  else if (rb?.started_at) {
+    text =
+      rb.exit_code === 0
+        ? `Прогон, запущенный ${sysWhen(rb.started_at)}, завершён без ошибок.`
+        : `Прогон, запущенный ${sysWhen(rb.started_at)}, завершён с ошибками (код ${rb.exit_code}) — см. «Сбои и журнал».`;
+  }
+  document.querySelectorAll(".sys-rebuild-line").forEach((el) => {
+    el.hidden = !text;
+    el.textContent = text;
   });
-  branchKpiCharts = {};
-}
-
-function resizeBranchKpiCharts() {
-  Object.values(branchKpiCharts).forEach((c) => {
-    try {
-      c.resize();
-    } catch {
-      /* ignore */
-    }
-  });
-}
-
-function fmtBranchKpiMonth(y, m) {
-  return `${String(m).padStart(2, "0")}.${String(y).slice(2)}`;
-}
-
-function branchKpiLineChart(canvas, title, series, labels, { pct = false } = {}) {
-  if (!canvas || typeof Chart === "undefined") return null;
-  const line = {
-    tension: 0.3,
-    spanGaps: true,
-    pointRadius: 2,
-    pointHoverRadius: 4,
-    borderWidth: 2.25,
-    backgroundColor: "transparent",
-  };
-  return new Chart(canvas, {
-    type: "line",
-    data: {
-      labels,
-      datasets: (series || []).map((s) => ({
-        ...line,
-        label: s.label,
-        data: s.data,
-        borderColor: s.color || "#0f6e56",
-      })),
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: "index", intersect: false },
-      plugins: {
-        legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } },
-        title: { display: false, text: title },
-        tooltip: {
-          callbacks: {
-            label(ctx) {
-              const v = ctx.parsed.y;
-              if (v == null) return `${ctx.dataset.label}: —`;
-              if (pct) return `${ctx.dataset.label}: ${Number(v).toFixed(1)}%`;
-              if (Math.abs(v) >= 1000) return `${ctx.dataset.label}: ${fmtMoneyUa(v)}`;
-              return `${ctx.dataset.label}: ${v}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: { ticks: { maxRotation: 0, font: { size: 10 } } },
-        y: {
-          ticks: {
-            font: { size: 10 },
-            callback: (v) => (pct ? `${v}%` : fmtMoneyUa(v)),
-          },
-        },
-      },
-    },
+  document.querySelectorAll(".js-rebuild-btn").forEach((b) => {
+    b.disabled = !!rb?.running;
+    b.textContent = rb?.running ? "Прогон идёт…" : "Запустить прогон";
   });
 }
 
-function renderBranchKpiStats(data) {
-  branchKpiCache = data;
-  const months = data?.months || [];
-  const branches = data?.branches || [];
-  const charts = data?.charts || {};
-  const titleById = Object.fromEntries(branches.map((b) => [b.id, b.title]));
-  const meta = $("#branch-kpi-meta");
-  const sync = data?.sync || {};
-  if (meta) {
-    const nMonths = new Set(months.map((r) => `${r.year}-${r.month}`)).size;
-    meta.textContent = months.length
-      ? `${nMonths} мес. · ${branches.map((b) => b.title).join(", ")}` +
-        (sync.finished_at ? ` · обновлено ${fmtUpdatesWhen(sync.finished_at)}` : "")
-      : "Каретный, Сегедская, Левитан — приёмки, вал/чист. прибыль, коэффициент возврата. С января текущего года.";
-  }
-  const statusEl = $("#branch-kpi-sync-status");
-  if (statusEl) {
-    if (sync.status === "running") {
-      statusEl.textContent = `Идёт: ${sync.message || "…"} (${sync.done || 0}/${sync.total || "—"})`;
-    } else if (sync.status === "error") {
-      statusEl.textContent = `Ошибка: ${sync.message || "—"}`;
-    } else {
-      statusEl.textContent = sync.message || "—";
+async function pollRebuild() {
+  try {
+    const res = await fetch("/api/system/rebuild?tail=60");
+    const data = await res.json().catch(() => ({}));
+    renderRebuildLine(data.rebuild, data.tail);
+    const logEl = $("#journal-log");
+    if (logEl && data.tail?.length) logEl.textContent = data.tail.join("\n");
+    if (!data.rebuild?.running && rebuildPollTimer) {
+      clearInterval(rebuildPollTimer);
+      rebuildPollTimer = null;
+      if ($("#view-status")?.classList.contains("active")) loadSystemStatus({ quiet: true });
+      if ($("#view-updates")?.classList.contains("active")) loadUpdatesStatus({ quiet: true });
     }
+    return data.rebuild;
+  } catch {
+    return null;
   }
+}
 
-  const latestYm = months.length
-    ? months.reduce(
-        (best, r) => {
-          const key = Number(r.year) * 100 + Number(r.month);
-          return key > best.key ? { key, y: r.year, m: r.month } : best;
-        },
-        { key: 0, y: null, m: null },
-      )
-    : null;
-  const latestRows = latestYm?.y
-    ? months.filter((r) => r.year === latestYm.y && r.month === latestYm.m)
-    : [];
-  const kpis = $("#branch-kpi-kpis");
-  if (kpis) {
-    if (!latestRows.length) {
-      kpis.innerHTML = `<div class="vyrobotka-kpi"><span class="vyrobotka-kpi-label">Данных нет</span><strong>—</strong></div>`;
-    } else {
-      kpis.innerHTML = latestRows
-        .map((r) => {
-          const title = titleById[r.branch_id] || r.branch_id;
-          return `<div class="vyrobotka-kpi">
-            <span class="vyrobotka-kpi-label">${escapeHtml(title)} · ${fmtBranchKpiMonth(r.year, r.month)}</span>
-            <strong>${r.acceptances ?? "—"} приёмок</strong>
-            <span class="vyrobotka-kpi-sub">вал ${fmtMoneyUa(r.gross_profit)} · чист ${fmtMoneyUa(
-              r.net_profit,
-            )} · возвр. ${r.return_rate == null ? "—" : `${(Number(r.return_rate) * 100).toFixed(1)}%`}</span>
-          </div>`;
-        })
-        .join("");
-    }
+function startRebuildPoll() {
+  if (!rebuildPollTimer) rebuildPollTimer = setInterval(pollRebuild, 5000);
+}
+
+async function startRebuild() {
+  if (
+    !confirm(
+      "Запустить полный прогон (как утренний scripts/rebuild.py)?\n\nОбновятся все блоки, снимки уйдут на витрину (git push), сводки — в Telegram. Обычно ~30 мин.",
+    )
+  )
+    return;
+  try {
+    const res = await fetch("/api/system/rebuild", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || res.statusText);
+    renderRebuildLine(data.rebuild, []);
+    startRebuildPoll();
+  } catch (err) {
+    alert(`Не удалось запустить прогон: ${err.message || err}`);
   }
+}
 
-  const tbody = $("#branch-kpi-tbody");
-  if (tbody) {
-    if (!months.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="quality-empty">Нет данных. Нажмите «Обновить из CRM».</td></tr>`;
-    } else {
-      const order = { karetn: 0, seged: 1, levitan: 2 };
-      const sorted = [...months].sort((a, b) => {
-        const ka = Number(a.year) * 100 + Number(a.month);
-        const kb = Number(b.year) * 100 + Number(b.month);
-        if (ka !== kb) return kb - ka;
-        return (order[a.branch_id] ?? 9) - (order[b.branch_id] ?? 9);
-      });
-      tbody.innerHTML = sorted
+document.querySelectorAll(".js-rebuild-btn").forEach((b) => b.addEventListener("click", () => startRebuild()));
+
+function sysGoto(item) {
+  if (item.action) {
+    runUpdatesAction(item.action).then(() => loadSystemStatus({ quiet: true }));
+    return;
+  }
+  if (item.view) showView(item.view, { financeTab: item.tab });
+}
+
+document.querySelectorAll("[data-goto]").forEach((b) =>
+  b.addEventListener("click", () => showView(b.getAttribute("data-goto"))),
+);
+
+/* —— Экран «Состояние» —— */
+
+function renderSystemTiles(d) {
+  const b = d.blocks || {};
+  const run = (d.runs || [])[0];
+  const blocksSub = [
+    `в норме ${b.ok || 0}`,
+    b.running ? `идёт ${b.running}` : "",
+    b.stale ? `<span class="t-warn">устарели ${b.stale}</span>` : "",
+    b.error ? `<span class="t-err">сбой ${b.error}</span>` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const runSub = run
+    ? `${sysWhen(run.started_at)} · шагов ${run.steps.length}${
+        run.steps_failed ? ` · <span class="t-err">с ошибкой ${run.steps_failed}</span>` : " · все ок"
+      }`
+    : "история появится после следующего прогона";
+  const tiles = [
+    ["Блоки данных", `${b.ok || 0} из ${b.total || 0}`, blocksSub],
+    ["Последний прогон", run ? sysDuration(run.duration_sec) : "—", runSub],
+    [
+      "Витрина",
+      d.pages_exported_at ? sysWhen(d.pages_exported_at).replace("сегодня, ", "") : "—",
+      run?.published && run.published !== "пропущено"
+        ? `экспорт снимков · коммит ${escapeHtml(run.published)}`
+        : "последний экспорт снимков",
+    ],
+    [
+      "Заявки сотрудников",
+      d.feedback_new == null ? "—" : `${d.feedback_new} ${d.feedback_new === 1 ? "новая" : "новых"}`,
+      `решений дебиторки на модерации: ${d.debt_pending || 0}`,
+    ],
+  ];
+  $("#sys-tiles").innerHTML = tiles
+    .map(
+      ([label, value, sub]) =>
+        `<div class="sys-tile"><span class="sys-tile-label">${escapeHtml(label)}</span><strong>${escapeHtml(
+          value,
+        )}</strong><span class="sys-tile-sub">${sub}</span></div>`,
+    )
+    .join("");
+}
+
+function attentionRowHtml(it, i) {
+  const chip =
+    it.kind === "error"
+      ? sysChip("error", "Сбой")
+      : it.kind === "stale"
+        ? sysChip("stale", "Устарело")
+        : sysChip("stale", "Внимание");
+  return `<div class="sys-att-row">
+    ${chip}
+    <div class="sys-att-text"><strong>${escapeHtml(it.title || "")}</strong><span>${escapeHtml(it.text || "")}</span></div>
+    ${it.action || it.view ? `<button type="button" class="secondary sys-btn-sm" data-att="${i}">${escapeHtml(it.action_label || "Открыть")}</button>` : ""}
+  </div>`;
+}
+
+function renderSystemAttention(items) {
+  const box = $("#sys-attention");
+  $("#sys-att-count").textContent = items.length ? String(items.length) : "";
+  if (!items.length) {
+    box.innerHTML = `<p class="sys-empty sys-all-good">Всё в порядке — действий не требуется.</p>`;
+    return;
+  }
+  box.innerHTML = items.map(attentionRowHtml).join("");
+  box.querySelectorAll("[data-att]").forEach((btn) =>
+    btn.addEventListener("click", () => sysGoto(items[Number(btn.getAttribute("data-att"))])),
+  );
+}
+
+function connectionsHtml(items) {
+  if (!items?.length) return sysEmpty("Нет данных.");
+  return items
+    .map(
+      (c) => `<div class="sys-conn-row">
+        <span class="sys-dot ${c.ok ? "is-ok" : "is-err"}" aria-hidden="true"></span>
+        <span class="sys-conn-title">${escapeHtml(c.title)}</span>
+        <span class="sys-conn-note ${c.ok ? "" : "t-err"}">${escapeHtml(c.note || "")}${
+          c.at ? ` · ${escapeHtml(sysWhen(c.at))}` : c.ms != null && c.ok ? ` · ${c.ms} мс` : ""
+        }</span>
+      </div>`,
+    )
+    .join("");
+}
+
+function runsTableHtml(runs, { details = false } = {}) {
+  if (!runs?.length) {
+    return sysEmpty("Прогонов пока нет. Их записывает scripts/rebuild.py в конце работы — после следующего прогона они появятся здесь.");
+  }
+  const rows = runs
+    .map((r) => {
+      const steps = r.steps_failed
+        ? `<span class="t-err">${r.steps_ok} ок · ${r.steps_failed} с ошибкой</span>`
+        : `${r.steps_ok} ок`;
+      const pub = r.publish_error
+        ? `<span class="t-err">ошибка</span>`
+        : r.published
+          ? escapeHtml(r.published === "пропущено" ? "пропущена" : "опубликована")
+          : "—";
+      const todo = r.todo?.length ? escapeHtml(r.todo[0]) + (r.todo.length > 1 ? ` (+${r.todo.length - 1})` : "") : "—";
+      const main = `<tr>
+        <th scope="row">${escapeHtml(sysWhen(r.started_at))}</th>
+        <td>${escapeHtml(sysDuration(r.duration_sec))}</td>
+        <td>${steps}</td>
+        <td>${pub}</td>
+        <td class="sys-cell-wrap">${todo}</td>
+      </tr>`;
+      if (!details) return main;
+      const stepRows = (r.steps || [])
         .map(
-          (r) => `<tr>
-          <td>${fmtBranchKpiMonth(r.year, r.month)}</td>
-          <td><strong>${escapeHtml(titleById[r.branch_id] || r.branch_id)}</strong></td>
-          <td>${r.acceptances ?? "—"}</td>
-          <td>${fmtMoneyUa(r.gross_profit)}</td>
-          <td>${fmtMoneyUa(r.net_profit)}</td>
-          <td>${r.refusals ?? "—"}</td>
-          <td>${r.return_rate == null ? "—" : `${(Number(r.return_rate) * 100).toFixed(1)}%`}</td>
-        </tr>`,
+          (s) =>
+            `<li class="${s.ok ? "" : "t-err"}"><strong>${escapeHtml(s.title)}</strong> · ${escapeHtml(
+              sysDuration(s.sec),
+            )}${s.message ? ` — ${escapeHtml(s.message)}` : ""}</li>`,
         )
         .join("");
-    }
-  }
-
-  destroyBranchKpiCharts();
-  const labels = charts.labels || [];
-  branchKpiCharts.accept = branchKpiLineChart(
-    $("#branch-kpi-chart-accept"),
-    "Приёмки",
-    charts.acceptances,
-    labels,
-  );
-  branchKpiCharts.gross = branchKpiLineChart(
-    $("#branch-kpi-chart-gross"),
-    "Валовая",
-    charts.gross_profit,
-    labels,
-  );
-  branchKpiCharts.net = branchKpiLineChart(
-    $("#branch-kpi-chart-net"),
-    "Чистая",
-    charts.net_profit,
-    labels,
-  );
-  branchKpiCharts.ret = branchKpiLineChart(
-    $("#branch-kpi-chart-return"),
-    "Возврат %",
-    charts.return_rate_pct,
-    labels,
-    { pct: true },
-  );
+      return `${main}<tr class="sys-run-steps"><td colspan="5"><details><summary>Шаги (${r.steps.length})${
+        r.mode && r.mode !== "full" ? ` · режим ${escapeHtml(r.mode)}` : ""
+      }</summary><ul>${stepRows}</ul>${
+        r.publish_error ? `<p class="t-err">Публикация: ${escapeHtml(r.publish_error)}</p>` : ""
+      }</details></td></tr>`;
+    })
+    .join("");
+  return `<table class="sys-table">
+    <thead><tr><th scope="col" style="width:20%">Когда</th><th scope="col" style="width:12%">Длительность</th><th scope="col" style="width:20%">Шаги</th><th scope="col" style="width:14%">Витрина</th><th scope="col" style="width:34%">Нужно сделать</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
 }
 
-async function loadBranchKpiStats({ quiet = false } = {}) {
-  const statusEl = $("#branch-kpi-sync-status");
+function setNavBadges(d) {
+  const errs = (d.attention || []).filter((a) => a.kind === "error").length;
+  const sb = $("#status-nav-badge");
+  if (sb) {
+    sb.hidden = !errs;
+    sb.textContent = String(errs);
+  }
+  const db = $("#debt-nav-badge");
+  if (db) {
+    db.hidden = !d.debt_pending;
+    db.textContent = String(d.debt_pending || 0);
+  }
+}
+
+async function loadSystemStatus({ quiet = false, refresh = false } = {}) {
+  const sub = $("#sys-subtitle");
+  if (!quiet && sub) sub.textContent = refresh ? "Проверяю подключения…" : "Загрузка…";
   try {
-    const res = await fetch("/api/branch-kpi/stats");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    renderBranchKpiStats(data);
-    if (data.sync?.status === "running") startBranchKpiPoll();
-    else stopBranchKpiPoll();
-  } catch (err) {
-    if (!quiet && statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-}
-
-function stopBranchKpiPoll() {
-  if (branchKpiPollTimer) {
-    clearInterval(branchKpiPollTimer);
-    branchKpiPollTimer = null;
-  }
-}
-
-function startBranchKpiPoll() {
-  stopBranchKpiPoll();
-  branchKpiPollTimer = setInterval(() => {
-    if (processesTab === "branch_kpi") loadBranchKpiStats({ quiet: true });
-  }, 2500);
-}
-
-async function runBranchKpiSync() {
-  const statusEl = $("#branch-kpi-sync-status");
-  const btn = $("#branch-kpi-sync-btn");
-  if (btn) btn.disabled = true;
-  try {
-    const res = await fetch("/api/branch-kpi/sync", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = data.sync?.message || "Запущено";
-    startBranchKpiPoll();
-    await loadBranchKpiStats({ quiet: true });
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-async function exportBranchKpiPages() {
-  const statusEl = $("#branch-kpi-sync-status");
-  try {
-    const res = await fetch("/api/branch-kpi/export-pages", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) {
-      statusEl.textContent = `Экспорт → ${data.path || "docs/branch-kpi/data.json"} (git push)`;
+    const res = await fetch(`/api/system/status${refresh ? "?refresh=1" : ""}`);
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.detail || res.statusText);
+    const run = (d.runs || [])[0];
+    if (sub) {
+      sub.textContent = [
+        new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }),
+        run ? `последний прогон ${sysWhen(run.finished_at)}` : "прогонов ещё нет",
+        d.pages_exported_at ? `снимки витрины ${sysWhen(d.pages_exported_at)}` : "",
+        `подключения проверены ${sysWhen(d.connections_checked_at)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
     }
+    renderSystemTiles(d);
+    renderSystemAttention(d.attention || []);
+    $("#sys-connections").innerHTML = connectionsHtml(d.connections);
+    $("#sys-runs").innerHTML = runsTableHtml(d.runs);
+    setNavBadges(d);
+    renderRebuildLine(d.rebuild, []);
+    if (d.rebuild?.running) startRebuildPoll();
   } catch (err) {
-    if (statusEl) statusEl.textContent = `Экспорт: ${err.message || err}`;
+    if (sub) sub.textContent = `Ошибка: ${err.message || err}`;
   }
 }
 
-$("#branch-kpi-sync-btn")?.addEventListener("click", () => runBranchKpiSync());
-$("#branch-kpi-export-pages-btn")?.addEventListener("click", () => exportBranchKpiPages());
+$("#sys-refresh-btn")?.addEventListener("click", () => loadSystemStatus({ refresh: true }));
 
-/* —— Качество обработки буфера —— */
-let bufferQualityCache = null;
-let bufferQualityCharts = {};
-
-function destroyBufferQualityCharts() {
-  Object.values(bufferQualityCharts).forEach((c) => {
-    try {
-      c.destroy();
-    } catch {
-      /* ignore */
-    }
-  });
-  bufferQualityCharts = {};
-}
-
-function resizeBufferQualityCharts() {
-  Object.values(bufferQualityCharts).forEach((c) => {
-    try {
-      c.resize();
-    } catch {
-      /* ignore */
-    }
-  });
-}
-
-function bufferZoneLabel(zone) {
-  if (zone === "high") return "high";
-  if (zone === "ok") return "ok";
-  if (zone === "low") return "low";
-  return zone || "—";
-}
-
-function bufferAssignLabel(q) {
-  if (q === "good") return "хорошо";
-  if (q === "ok") return "норм";
-  if (q === "bad") return "плохо";
-  if (q === "unknown") return "н/д";
-  return "—";
-}
-
-function bufferZoneColor(zone) {
-  if (zone === "high") return "#c62828";
-  if (zone === "ok") return "#ef6c00";
-  if (zone === "low") return "#2e7d32";
-  return "#90a4ae";
-}
-
-function renderBufferQualityStats(data) {
-  bufferQualityCache = data;
-  const live = data?.live || {};
-  const latest = data?.latest || {};
-  const series = data?.series || {};
-  const masters = data?.masters || [];
-  const sync = data?.sync || {};
-  const meta = $("#buffer-quality-meta");
-  if (meta) {
-    const bits = [];
-    if (live.buffer_count != null) bits.push(`буфер сейчас ${live.buffer_count}`);
-    if (live.buffer_over_3d != null) bits.push(`>3д: ${live.buffer_over_3d}`);
-    if (latest.day) bits.push(`снимок ${latest.day}`);
-    if (sync.finished_at) bits.push(`обновлено ${fmtUpdatesWhen(sync.finished_at)}`);
-    if (data?.needs_quality_sync) bits.push("нужен синк Качества");
-    meta.textContent = bits.length
-      ? bits.join(" · ")
-      : "Буфер = без мастера. Ретроспектива раздачи по загрузке мастеров.";
-  }
-  const statusEl = $("#buffer-quality-sync-status");
-  if (statusEl) {
-    if (sync.status === "error") statusEl.textContent = `Ошибка: ${sync.message || "—"}`;
-    else statusEl.textContent = sync.message || "—";
-  }
-
-  const kpis = $("#buffer-quality-kpis");
-  if (kpis) {
-    const score = latest.dispatch_score;
-    const assigned = latest.assigned_from_buffer;
-    const assignLbl = bufferGapLabel(latest);
-    kpis.innerHTML = `
-      <div class="vyrobotka-kpi">
-        <span class="vyrobotka-kpi-label">Буфер сейчас</span>
-        <strong>${live.buffer_count ?? "—"}</strong>
-        <span class="vyrobotka-kpi-sub">без мастера</span>
-      </div>
-      <div class="vyrobotka-kpi">
-        <span class="vyrobotka-kpi-label">Старше 3 дней</span>
-        <strong>${live.buffer_over_3d ?? "—"}</strong>
-        <span class="vyrobotka-kpi-sub">в буфере</span>
-      </div>
-      <div class="vyrobotka-kpi">
-        <span class="vyrobotka-kpi-label">${assignLbl.title}</span>
-        <strong>${assigned == null ? "—" : assigned}</strong>
-        <span class="vyrobotka-kpi-sub">${
-          assigned == null ? "нужен 2-й снимок" : `high ${latest.assign_to_high || 0} · ok ${latest.assign_to_ok || 0} · low ${latest.assign_to_low || 0}${assignLbl.since}`
-        }</span>
-      </div>
-      <div class="vyrobotka-kpi">
-        <span class="vyrobotka-kpi-label">Оценка раздачи</span>
-        <strong>${score == null ? "—" : score}</strong>
-        <span class="vyrobotka-kpi-sub">dispatch score · снимок</span>
-      </div>
-      <div class="vyrobotka-kpi">
-        <span class="vyrobotka-kpi-label">Зоны мастеров</span>
-        <strong>${live.masters_high ?? 0} / ${live.masters_ok ?? 0} / ${live.masters_low ?? 0}</strong>
-        <span class="vyrobotka-kpi-sub">high / ok / low</span>
-      </div>`;
-  }
-
-  const tbody = $("#buffer-quality-tbody");
-  const mastersMeta = $("#buffer-quality-masters-meta");
-  if (mastersMeta) {
-    mastersMeta.textContent = masters.length
-      ? `${masters.length} мастеров · сортировка по load`
-      : "Текущий WIP и раздача за последний снимок";
-  }
-  if (tbody) {
-    if (!masters.length) {
-      tbody.innerHTML = `<tr><td colspan="9" class="quality-empty">Нет данных. Сначала обновите Качество, затем «Пересчитать снимок».</td></tr>`;
-    } else {
-      tbody.innerHTML = masters
-        .map((m) => {
-          const zone = m.zone || "low";
-          const aq = m.assign_quality;
-          return `<tr>
-            <td><strong>${escapeHtml(m.display_name || m.master_key || "—")}</strong></td>
-            <td>${m.open_count ?? "—"}</td>
-            <td>${m.age_sum_days ?? "—"}</td>
-            <td>${m.rework_orders ?? "—"}</td>
-            <td>${m.no_diag_count ?? "—"}</td>
-            <td>${m.load_index == null ? "—" : Number(m.load_index).toFixed(0)}</td>
-            <td><span class="bq-zone bq-zone-${escapeHtml(zone)}">${bufferZoneLabel(zone)}</span></td>
-            <td>${m.assigned_from_buffer ?? 0}</td>
-            <td>${
-              aq
-                ? `<span class="bq-assign bq-assign-${escapeHtml(aq)}">${bufferAssignLabel(aq)}</span>`
-                : "—"
-            }</td>
-          </tr>`;
-        })
-        .join("");
-    }
-  }
-
-  destroyBufferQualityCharts();
-  const labels = series.days || [];
-  const lineOpts = {
-    tension: 0.3,
-    spanGaps: true,
-    pointRadius: 2,
-    pointHoverRadius: 4,
-    borderWidth: 2.25,
-    backgroundColor: "transparent",
-  };
-  const bufCanvas = $("#buffer-quality-chart-buffer");
-  if (bufCanvas && typeof Chart !== "undefined") {
-    bufferQualityCharts.buffer = new Chart(bufCanvas, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          { ...lineOpts, label: "В буфере", data: series.buffer_count || [], borderColor: "#5d6b7c" },
-          { ...lineOpts, label: "> 3 дней", data: series.buffer_over_3d || [], borderColor: "#c62828" },
-          {
-            ...lineOpts,
-            label: "Роздано",
-            data: series.assigned_from_buffer || [],
-            borderColor: "#0f6e56",
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } },
-        },
-        scales: {
-          x: { ticks: { maxRotation: 40, autoSkip: true, maxTicksLimit: 12, font: { size: 10 } } },
-          y: { beginAtZero: true, ticks: { font: { size: 10 } } },
-        },
-      },
-    });
-  }
-
-  const dispCanvas = $("#buffer-quality-chart-dispatch");
-  if (dispCanvas && typeof Chart !== "undefined") {
-    bufferQualityCharts.dispatch = new Chart(dispCanvas, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          {
-            ...lineOpts,
-            label: "На high (плохо)",
-            data: series.assign_to_high || [],
-            borderColor: "#c62828",
-          },
-          {
-            ...lineOpts,
-            label: "На ok",
-            data: series.assign_to_ok || [],
-            borderColor: "#ef6c00",
-          },
-          {
-            ...lineOpts,
-            label: "На low (хорошо)",
-            data: series.assign_to_low || [],
-            borderColor: "#2e7d32",
-          },
-          {
-            ...lineOpts,
-            label: "Оценка",
-            data: series.dispatch_score || [],
-            borderColor: "#1565c0",
-            yAxisID: "y1",
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } },
-        },
-        scales: {
-          x: { ticks: { maxRotation: 40, autoSkip: true, maxTicksLimit: 12, font: { size: 10 } } },
-          y: { beginAtZero: true, ticks: { font: { size: 10 } }, title: { display: true, text: "шт", font: { size: 10 } } },
-          y1: {
-            position: "right",
-            min: 0,
-            max: 100,
-            grid: { drawOnChartArea: false },
-            ticks: { font: { size: 10 } },
-            title: { display: true, text: "score", font: { size: 10 } },
-          },
-        },
-      },
-    });
-  }
-
-  const mastersCanvas = $("#buffer-quality-chart-masters");
-  const hist = buildAssignHistoryChart(mastersCanvas, data?.assign_history || [], bufferAssignLabel);
-  if (hist) bufferQualityCharts.masters = hist;
-  const histEmpty = $("#buffer-quality-chart-masters-empty");
-  if (histEmpty) histEmpty.hidden = Boolean(hist);
-}
-
-async function loadBufferQualityStats({ quiet = false } = {}) {
-  const statusEl = $("#buffer-quality-sync-status");
+/* —— Экран «Сбои и журнал» —— */
+async function loadJournal() {
   try {
-    const res = await fetch("/api/buffer-quality/stats");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    renderBufferQualityStats(data);
+    const res = await fetch("/api/system/journal");
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.detail || res.statusText);
+    const failing = d.failing || [];
+    const fBox = $("#journal-failing");
+    fBox.innerHTML = failing.length
+      ? failing
+          .map((m, i) =>
+            attentionRowHtml(
+              { kind: "error", title: m.title, text: m.message, action: m.primary_action, action_label: "Повторить" },
+              i,
+            ),
+          )
+          .join("")
+      : `<p class="sys-empty sys-all-good">Сейчас ни один блок не в ошибке.</p>`;
+    fBox.querySelectorAll("[data-att]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const m = failing[Number(btn.getAttribute("data-att"))];
+        runUpdatesAction(m.primary_action).then(() => loadJournal());
+      }),
+    );
+    $("#journal-runs").innerHTML = runsTableHtml(d.runs, { details: true });
+    const errors = d.errors || [];
+    $("#journal-errors").innerHTML = errors.length
+      ? `<ul class="sys-errors">${errors
+          .map(
+            (e) => `<li><span class="sys-err-when">${escapeHtml(sysWhen(e.at))}</span>
+              <span class="sys-err-src">${e.source === "run" ? "прогон" : "блок"}</span>
+              <strong>${escapeHtml(e.title || "")}</strong>
+              <span class="sys-err-msg">${escapeHtml(e.message || "")}</span></li>`,
+          )
+          .join("")}</ul>`
+      : sysEmpty("Сбоев не записано.");
+    renderRebuildLine(d.rebuild, []);
+    await pollRebuild();
   } catch (err) {
-    if (!quiet && statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
+    $("#journal-errors").innerHTML = sysEmpty(`Ошибка: ${err.message || err}`);
   }
 }
 
-async function runBufferQualitySync() {
-  const statusEl = $("#buffer-quality-sync-status");
-  const btn = $("#buffer-quality-sync-btn");
-  if (btn) btn.disabled = true;
+$("#journal-refresh-btn")?.addEventListener("click", () => loadJournal());
+
+/* —— Экран «Подключения»: проверка —— */
+async function loadConnections({ refresh = false } = {}) {
+  const box = $("#conn-check");
+  if (!box) return;
+  if (refresh) box.innerHTML = sysEmpty("Проверяю…");
   try {
-    const res = await fetch("/api/buffer-quality/sync", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = data.sync?.message || "Готово";
-    await loadBufferQualityStats({ quiet: true });
+    const res = await fetch(`/api/system/connections${refresh ? "?refresh=1" : ""}`);
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.detail || res.statusText);
+    box.innerHTML =
+      connectionsHtml(d.items) + `<p class="sys-note">Проверено ${escapeHtml(sysWhen(d.checked_at))}.</p>`;
   } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  } finally {
-    if (btn) btn.disabled = false;
+    box.innerHTML = sysEmpty(`Ошибка: ${err.message || err}`);
   }
 }
 
-async function exportBufferQualityPages() {
-  const statusEl = $("#buffer-quality-sync-status");
-  try {
-    const res = await fetch("/api/buffer-quality/export-pages", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) {
-      statusEl.textContent = `Экспорт → ${data.path || "docs/buffer-quality/data.json"} (git push)`;
-    }
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Экспорт: ${err.message || err}`;
-  }
-}
+$("#conn-check-btn")?.addEventListener("click", () => loadConnections({ refresh: true }));
 
-$("#buffer-quality-sync-btn")?.addEventListener("click", () => runBufferQualitySync());
-$("#buffer-quality-export-btn")?.addEventListener("click", () => exportBufferQualityPages());
-
-/* —— Страница «Обновления» —— */
+/* —— Экран «Данные и обновления» —— */
 let updatesPollTimer = null;
 let updatesBusy = false;
+const updatesView = { modules: [], groups: {}, filter: "all", query: "", selected: null };
 
 function stopUpdatesPoll() {
   if (updatesPollTimer) {
@@ -6679,102 +3684,193 @@ function startUpdatesPoll() {
   }, 4000);
 }
 
-function fmtUpdatesWhen(iso) {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString("ru-RU");
-  } catch {
-    return String(iso).slice(0, 19).replace("T", " ");
-  }
+function updatesActionBtn(a, m, { small = false, primary = false } = {}) {
+  const disabled = updatesBusy || m.state === "running" ? " disabled" : "";
+  const cls = primary ? "cj-import-open" : "cj-import-btn";
+  return `<button type="button" class="${cls}${small ? " sys-btn-sm" : ""}" data-updates-action="${escapeHtml(
+    a.id,
+  )}"${disabled}>${escapeHtml(a.label)}</button>`;
 }
 
-function updatesStatusChip(status) {
-  const st = String(status || "idle");
-  if (st === "running") return { cls: "is-run", label: "идёт" };
-  if (st === "error") return { cls: "is-err", label: "ошибка" };
-  return { cls: "is-idle", label: "готово" };
+function updatesVisible() {
+  const q = updatesView.query.trim().toLowerCase();
+  return updatesView.modules.filter(
+    (m) =>
+      (updatesView.filter === "all" || m.state === updatesView.filter) &&
+      (!q || `${m.title} ${m.description || ""}`.toLowerCase().includes(q)),
+  );
 }
 
-function renderUpdatesGrid(modules) {
-  const grid = $("#updates-grid");
-  if (!grid) return;
-  if (!modules?.length) {
-    grid.innerHTML = `<p class="quality-empty">Нет модулей в сводке.</p>`;
+function renderUpdatesFilters() {
+  const count = (st) => updatesView.modules.filter((m) => m.state === st).length;
+  const chips = [
+    ["all", "Все", updatesView.modules.length],
+    ["error", "Сбой", count("error")],
+    ["stale", "Устарели", count("stale")],
+    ["running", "Идёт", count("running")],
+    ["ok", "В норме", count("ok")],
+  ].filter(([id, , n]) => id === "all" || id === "ok" || n > 0);
+  const box = $("#updates-filters");
+  box.innerHTML = chips
+    .map(
+      ([id, label, n]) =>
+        `<button type="button" class="upd-chip${updatesView.filter === id ? " is-active" : ""} upd-chip-${id}" data-filter="${id}" aria-pressed="${
+          updatesView.filter === id
+        }">${label} · ${n}</button>`,
+    )
+    .join("");
+  box.querySelectorAll("[data-filter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      updatesView.filter = b.getAttribute("data-filter");
+      renderUpdates();
+    }),
+  );
+}
+
+function renderUpdatesDetail() {
+  const box = $("#updates-detail");
+  const m = updatesView.modules.find((x) => x.id === updatesView.selected);
+  if (!m) {
+    box.innerHTML = sysEmpty("Выберите блок слева.");
     return;
   }
-  grid.innerHTML = modules
-    .map((m) => {
-      const chip = updatesStatusChip(m.status);
-      const pages = m.pages || {};
-      const snap = m.snapshot;
-      const prog = m.progress;
-      const progLine =
-        m.status === "running" && prog && prog.total
-          ? `<div class="updates-meta">Прогресс: ${prog.done}/${prog.total}</div>`
+  const pages = m.pages || {};
+  const prog = m.progress;
+  const snap = m.snapshot;
+  const actions = m.actions || [];
+  const goto =
+    m.id === "processes-debt"
+      ? `<button type="button" class="cj-import-btn" data-goto-view="debt">Открыть экран «Дебиторка»</button>`
+      : m.id === "processes-reviews"
+        ? `<button type="button" class="cj-import-btn" data-goto-view="reviews">Открыть экран «Отзывы»</button>`
+        : m.id === "vitrine-users"
+          ? `<button type="button" class="cj-import-btn" data-goto-view="vitrine-users">Открыть «Пользователи»</button>`
           : "";
-      const snapLine = snap
-        ? `<div class="updates-meta">Снимок дебиторки ${escapeHtml(snap.day || "—")}: CRM ${fmtMoneyUa(
-            snap.crm_debt_sum,
-          )} · отчёты ${fmtMoneyUa(snap.sheets_debt_sum)}</div>`
-        : "";
-      const pagesLine = pages.exists
-        ? `<div class="updates-meta">Pages: <code>${escapeHtml(pages.path)}</code> · ${fmtUpdatesWhen(
-            pages.exported_at,
-          )}${
-            pages.users_count != null ? ` · ${pages.users_count} польз.` : ""
-          }</div>`
-        : `<div class="updates-meta">Pages: файла ещё нет</div>`;
-      const actions = (m.actions || [])
-        .map((a) => {
-          const cls = a.kind === "primary" ? "cj-import-open" : "cj-import-btn is-muted";
-          const disabled = updatesBusy || m.status === "running" ? " disabled" : "";
-          return `<button type="button" class="${cls}" data-updates-action="${escapeHtml(
-            a.id,
-          )}" data-module="${escapeHtml(m.id)}"${disabled}>${escapeHtml(a.label)}</button>`;
-        })
-        .join("");
-      return `<article class="updates-card" data-module-id="${escapeHtml(m.id)}">
-        <div class="updates-card-top">
-          <span class="updates-block">${escapeHtml(m.block || "")}</span>
-          <span class="updates-chip ${chip.cls}">${chip.label}</span>
-        </div>
-        <h2>${escapeHtml(m.title)}</h2>
-        <p class="updates-desc">${escapeHtml(m.description || "")}</p>
-        <div class="updates-meta"><strong>Обновлено:</strong> ${fmtUpdatesWhen(
-          m.finished_at || pages.exported_at,
-        )}</div>
-        ${m.message ? `<div class="updates-msg">${escapeHtml(m.message)}</div>` : ""}
-        ${progLine}
-        ${snapLine}
-        ${pagesLine}
-        <div class="updates-actions">${actions}</div>
-      </article>`;
-    })
-    .join("");
-
-  grid.querySelectorAll("[data-updates-action]").forEach((btn) => {
-    btn.addEventListener("click", () =>
-      runUpdatesAction(btn.getAttribute("data-updates-action")),
-    );
-  });
+  box.innerHTML = `
+    <div class="upd-detail-head">
+      <div><h2>${escapeHtml(m.title)}</h2><p>${escapeHtml(m.description || "")}</p></div>
+      ${sysChip(m.state)}
+    </div>
+    <dl class="upd-dl">
+      <div><dt>Обновлено</dt><dd>${escapeHtml(sysWhen(m.updated_at))}</dd></div>
+      <div><dt>Группа</dt><dd>${escapeHtml(updatesView.groups[m.group] || m.group)}</dd></div>
+      ${pages.path ? `<div><dt>Снимок витрины</dt><dd>${pages.exists ? escapeHtml(sysWhen(pages.exported_at)) : "ещё нет"}</dd></div>` : ""}
+      ${m.state === "running" && prog?.total ? `<div><dt>Прогресс</dt><dd>${prog.done} / ${prog.total}</dd></div>` : ""}
+    </dl>
+    ${m.message ? `<div class="upd-msg${m.state === "error" ? " is-err" : ""}">${escapeHtml(m.message)}</div>` : ""}
+    ${
+      snap
+        ? `<p class="sys-note">Снимок дебиторки ${escapeHtml(snap.day || "—")}: CRM ${fmtMoneyUa(snap.crm_debt_sum)} · отчёты ${fmtMoneyUa(snap.sheets_debt_sum)}</p>`
+        : ""
+    }
+    ${pages.path ? `<p class="sys-note">Файл витрины: <code>${escapeHtml(pages.path)}</code></p>` : ""}
+    <div class="upd-detail-actions">
+      ${actions.map((a, i) => updatesActionBtn(a, m, { primary: i === 0 || a.kind === "primary" })).join("")}
+      ${goto}
+    </div>`;
+  box.querySelectorAll("[data-updates-action]").forEach((b) =>
+    b.addEventListener("click", () => runUpdatesAction(b.getAttribute("data-updates-action"))),
+  );
+  box.querySelectorAll("[data-goto-view]").forEach((b) =>
+    b.addEventListener("click", () => showView(b.getAttribute("data-goto-view"))),
+  );
 }
+
+function renderUpdates() {
+  renderUpdatesFilters();
+  const grid = $("#updates-grid");
+  const visible = updatesVisible();
+  if (!updatesView.modules.length) {
+    grid.innerHTML = sysEmpty("Нет блоков в сводке.");
+    renderUpdatesDetail();
+    return;
+  }
+  if (!updatesView.selected || !updatesView.modules.some((m) => m.id === updatesView.selected)) {
+    const first =
+      updatesView.modules.find((m) => m.state === "error") ||
+      updatesView.modules.find((m) => m.state === "stale") ||
+      updatesView.modules[0];
+    updatesView.selected = first?.id || null;
+  }
+  const order = Object.keys(updatesView.groups);
+  const groups = [...new Set([...order, ...visible.map((m) => m.group)])].filter((g) =>
+    visible.some((m) => m.group === g),
+  );
+  grid.innerHTML = groups.length
+    ? groups
+        .map((g) => {
+          const rows = visible
+            .filter((m) => m.group === g)
+            .map((m) => {
+              const primary = (m.actions || []).find((a) => a.id === m.primary_action);
+              return `<tr data-id="${escapeHtml(m.id)}" class="${m.id === updatesView.selected ? "is-selected" : ""}">
+                <td><button type="button" class="upd-name" data-select="${escapeHtml(m.id)}"><strong>${escapeHtml(
+                  m.title,
+                )}</strong></button></td>
+                <td>${sysChip(m.state)}</td>
+                <td class="${m.state === "stale" ? "t-warn" : ""}">${escapeHtml(sysWhen(m.updated_at))}</td>
+                <td class="upd-msg-cell${m.state === "error" ? " t-err" : ""}" title="${escapeHtml(m.message || "")}">${escapeHtml(
+                  m.message || "—",
+                )}</td>
+                <td><div class="upd-row-actions">${
+                  primary ? updatesActionBtn(primary, m, { small: true }) : ""
+                }<button type="button" class="cj-import-btn sys-btn-sm upd-more" data-select="${escapeHtml(
+                  m.id,
+                )}" aria-label="Все действия: ${escapeHtml(m.title)}">⋯</button></div></td>
+              </tr>`;
+            })
+            .join("");
+          return `<section class="sys-panel upd-group">
+            <h2 class="upd-group-title">${escapeHtml(updatesView.groups[g] || g)} · ${
+              visible.filter((m) => m.group === g).length
+            }</h2>
+            <div class="sys-table-wrap"><table class="sys-table upd-table">
+              <thead><tr><th scope="col" style="width:24%">Блок</th><th scope="col" style="width:11%">Статус</th><th scope="col" style="width:14%">Обновлено</th><th scope="col" style="width:24%">Итог</th><th scope="col" style="width:27%">Действие</th></tr></thead>
+              <tbody>${rows}</tbody></table></div>
+          </section>`;
+        })
+        .join("")
+    : sysEmpty("Ничего не найдено.");
+  grid.querySelectorAll("[data-select]").forEach((b) =>
+    b.addEventListener("click", () => {
+      updatesView.selected = b.getAttribute("data-select");
+      renderUpdates();
+    }),
+  );
+  grid.querySelectorAll("tr[data-id]").forEach((tr) =>
+    tr.addEventListener("click", (ev) => {
+      if (ev.target.closest("button")) return;
+      updatesView.selected = tr.getAttribute("data-id");
+      renderUpdates();
+    }),
+  );
+  grid.querySelectorAll("[data-updates-action]").forEach((b) =>
+    b.addEventListener("click", () => runUpdatesAction(b.getAttribute("data-updates-action"))),
+  );
+  renderUpdatesDetail();
+}
+
+$("#updates-search")?.addEventListener("input", (ev) => {
+  updatesView.query = ev.target.value || "";
+  renderUpdates();
+});
 
 async function loadUpdatesStatus({ quiet = false } = {}) {
   const statusEl = $("#updates-status");
-  const grid = $("#updates-grid");
   try {
     const res = await fetch("/api/updates/status");
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    renderUpdatesGrid(data.modules || []);
+    updatesView.modules = data.modules || [];
+    updatesView.groups = data.groups || {};
+    renderUpdates();
+    renderRebuildLine(data.rebuild, []);
+    if (data.rebuild?.running) startRebuildPoll();
     if (!quiet && statusEl) statusEl.textContent = "";
-    const anyRunning = (data.modules || []).some((m) => m.status === "running");
-    if (anyRunning) startUpdatesPoll();
+    if (updatesView.modules.some((m) => m.state === "running")) startUpdatesPoll();
   } catch (err) {
     if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-    if (grid && !quiet) {
-      grid.innerHTML = `<p class="quality-empty">Не удалось загрузить статус.</p>`;
-    }
+    if (!quiet) $("#updates-grid").innerHTML = sysEmpty("Не удалось загрузить статус.");
   }
 }
 
@@ -6783,11 +3879,9 @@ async function runUpdatesAction(actionId) {
   if (!actionId || updatesBusy) return;
   updatesBusy = true;
   if (statusEl) statusEl.textContent = "Запуск…";
-  $("#updates-grid")
-    ?.querySelectorAll("[data-updates-action]")
-    .forEach((b) => {
-      b.disabled = true;
-    });
+  document.querySelectorAll("[data-updates-action]").forEach((b) => {
+    b.disabled = true;
+  });
   try {
     let res;
     if (actionId === "quality-sync") {
@@ -6875,6 +3969,16 @@ async function runUpdatesAction(actionId) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ day: preData.day }),
       });
+    } else if (actionId === "reviews-batch") {
+      res = await fetch("/api/reviews/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force: true }),
+      });
+    } else if (actionId === "reviews-export") {
+      res = await fetch("/api/reviews/export-pages", { method: "POST" });
+    } else if (actionId === "reviews-publish") {
+      res = await fetch("/api/reviews/publish-pages", { method: "POST" });
     } else if (actionId === "tech-sync") {
       res = await fetch("/api/tech/sync", { method: "POST" });
     } else if (actionId === "tech-backfill") {
@@ -6898,7 +4002,10 @@ async function runUpdatesAction(actionId) {
       throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
     }
     if (statusEl) {
-      if (actionId === "quality-tg") {
+      if (actionId === "reviews-publish") {
+        const pub = data.publish || {};
+        statusEl.textContent = pub.pushed ? "Витрина отзывов опубликована (git push)" : pub.skipped ? "Изменений нет — публикация пропущена" : "Экспорт отзывов готов";
+      } else if (actionId === "quality-tg") {
         statusEl.textContent = `В ТГ отправлено ${data.sent ?? "—"} сообщ.`;
       } else if (actionId.endsWith("export") || actionId === "users-export") {
         statusEl.textContent = `Экспорт готов → ${data.path || "docs/…"} (сделайте git push)`;
@@ -7374,10 +4481,6 @@ $("#reviews-publish-btn")?.addEventListener("click", async () => {
   }
 });
 
-initQualityPanelToggle();
-initQualityTabs();
-initVyrobotkaPanelToggle();
-initProcessesTabs();
 resetVitrineUserForm();
 
 addBubble(
@@ -7386,15 +4489,6 @@ addBubble(
 );
 loadSettings();
 loadModules();
-
-function bufferGapLabel(latest) {
-  const gap = Number(latest?.gap_days || 0);
-  if (gap > 1) {
-    const [, m, d] = String(latest.prev_day || "").split("-");
-    return { title: `Роздано за ${gap} дн.`, since: m && d ? ` · с ${d}.${m}` : "" };
-  }
-  return { title: "Роздано за день", since: "" };
-}
 
 // ---------------------------------------------------------------------------
 // Улучшения — дорожная карта заявок пользователей витрины (Worker jarvis-feedback)
@@ -7721,536 +4815,6 @@ $("#fbadm-product-btn")?.addEventListener("click", async () => {
 });
 // бейдж новых заявок в меню — тихо при старте
 loadFeedbackAdmin({ quiet: true });
-
-// Раздача из буфера по дням: столбец = день снимка, сегменты = мастера (цвет стабилен для мастера)
-function bqMasterColor(key) {
-  let h = 0;
-  for (const ch of String(key || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `hsl(${h % 360}, 55%, ${42 + (h >> 9) % 18}%)`;
-}
-
-function bqShortName(name) {
-  const parts = String(name || "").split(/\s+/).filter(Boolean);
-  return parts.length >= 2 ? `${parts[0]} ${parts[1][0]}.` : String(name || "").slice(0, 16);
-}
-
-function buildAssignHistoryChart(canvas, history, assignLabel) {
-  const days = (history || []).filter((d) => d && d.day);
-  if (!canvas || !days.length || typeof Chart === "undefined") return null;
-  const labels = days.map((d) => {
-    const [, m, dd] = String(d.day).split("-");
-    return Number(d.gap_days) > 1 ? `${dd}.${m} (${d.gap_days} дн.)` : `${dd}.${m}`;
-  });
-  const masters = new Map();
-  days.forEach((d) =>
-    (d.masters || []).forEach((m) => {
-      const key = m.master_key || m.display_name;
-      const cur = masters.get(key) || { key, name: m.display_name, total: 0 };
-      cur.total += Number(m.assigned || 0);
-      masters.set(key, cur);
-    }),
-  );
-  const ordered = [...masters.values()].sort((a, b) => b.total - a.total);
-  const datasets = ordered.map((ms) => ({
-    label: bqShortName(ms.name),
-    data: days.map((d) => {
-      const hit = (d.masters || []).find((m) => (m.master_key || m.display_name) === ms.key);
-      return hit ? Number(hit.assigned || 0) : 0;
-    }),
-    quality: days.map((d) => {
-      const hit = (d.masters || []).find((m) => (m.master_key || m.display_name) === ms.key);
-      return hit ? hit.quality : null;
-    }),
-    fullName: ms.name,
-    backgroundColor: bqMasterColor(ms.key),
-    borderColor: "#fff",
-    borderWidth: 1,
-    maxBarThickness: 90,
-    stack: "assign",
-  }));
-  return new Chart(canvas, {
-    type: "bar",
-    data: { labels, datasets },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } },
-        tooltip: {
-          filter: (item) => Number(item.raw) > 0,
-          itemSort: (a, b) => Number(b.raw) - Number(a.raw),
-          callbacks: {
-            title: (items) => {
-              const d = days[items[0]?.dataIndex];
-              if (!d) return "";
-              const since = Number(d.gap_days) > 1 && d.prev_day ? ` (с ${d.prev_day})` : "";
-              return `${d.day}${since} · роздано ${d.total}`;
-            },
-            label: (ctx) => {
-              const q = ctx.dataset.quality?.[ctx.dataIndex];
-              return `${ctx.dataset.fullName}: ${ctx.raw} · ${assignLabel(q)}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: { stacked: true, ticks: { font: { size: 10 } } },
-        y: { stacked: true, beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } },
-      },
-    },
-  });
-}
-
-
-// ---------- Процессы → Аутсорс мастера ----------
-const OUTSOURCE_STAGES = {
-  found: "Найден",
-  contacted: "Связались",
-  trial: "Пробник",
-  regular: "Постоянный",
-  paused: "Пауза",
-  lost: "Отказ",
-};
-const OUTSOURCE_KINDS = { master_home: "Мастер на дому", master_sc: "Мастер другого СЦ", service: "Сервисный центр" };
-let outsourcePoll = null;
-
-function osMoney(v) {
-  return v == null ? "—" : `${fmtMoney(Math.round(Number(v) || 0))} грн`;
-}
-function osPct(v) {
-  return v == null ? "—" : `${(Number(v) * 100).toFixed(1)}%`;
-}
-
-function renderOutsourceStats(data) {
-  const sync = data?.sync || {};
-  const live = data?.live || {};
-  const crm = data?.outsourcers || {};
-  const cands = live.ok ? live.candidates || [] : [];
-  const statusEl = $("#outsource-sync-status");
-  if (statusEl) {
-    statusEl.textContent =
-      sync.status === "running"
-        ? `${sync.message || "Идёт…"} (${sync.done || 0}/${sync.total || 0})`
-        : sync.status === "error"
-          ? `Ошибка: ${sync.message || "—"}`
-          : sync.message || "—";
-  }
-  const meta = $("#outsource-meta");
-  if (meta) {
-    const bits = [];
-    if (data?.generated_at) bits.push(`CRM-снимок ${fmtUpdatesWhen(data.generated_at)}`);
-    if (data?.window?.from) bits.push(`история с ${data.window.from} (${data.history_orders || 0} квит.)`);
-    bits.push(live.ok ? `облако: ${cands.length} кандидатов, ${live.log_total || 0} действий за 180 дн.` : `облако недоступно: ${live.error || "—"}`);
-    meta.textContent = bits.join(" · ");
-  }
-  const byStage = {};
-  cands.forEach((c) => (byStage[c.stage] = (byStage[c.stage] || 0) + 1));
-  const active = cands.filter((c) => c.stage === "trial" || c.stage === "regular");
-  const ms = active.map((c) => crm[String(c.id)]).filter(Boolean);
-  const inWork = ms.reduce((a, m) => a + (m.in_work || 0), 0);
-  const idle = ms.filter((m) => m.bound && !m.in_work).length;
-  const issued = ms.reduce((a, m) => a + (m.issued || 0), 0);
-  const refusals = ms.reduce((a, m) => a + (m.refusals || 0), 0);
-  const gross = ms.reduce((a, m) => a + (m.gross || 0), 0);
-  const netList = ms.filter((m) => m.net != null);
-  const net = netList.reduce((a, m) => a + m.net, 0);
-  const plan = live.plan || {};
-  const kpi = (label, value, sub) => `<div class="vyrobotka-kpi">
-      <span class="vyrobotka-kpi-label">${escapeHtml(label)}</span>
-      <strong>${escapeHtml(String(value))}</strong>
-      <span class="vyrobotka-kpi-sub">${escapeHtml(sub)}</span>
-    </div>`;
-  const kpis = $("#outsource-kpis");
-  if (kpis) {
-    kpis.innerHTML = [
-      kpi("Постоянных", byStage.regular || 0, `цель ${plan.target_min ?? 5}–${plan.target_max ?? 10}`),
-      kpi("На пробнике", byStage.trial || 0, `в воронке ещё ${(byStage.found || 0) + (byStage.contacted || 0)}`),
-      kpi("Устройств у аутсорсеров", inWork, `без устройств: ${idle}`),
-      kpi("Коэф. возврата", issued + refusals ? osPct(refusals / (issued + refusals)) : "—", `${refusals} из ${issued + refusals} закрытых`),
-      kpi("Вал", osMoney(gross), "оплачено по закрытым"),
-      kpi("Чистые", netList.length ? osMoney(net) : "—", `по ${netList.length} из ${ms.length} с выплатами`),
-    ].join("");
-  }
-  const warn = $("#outsource-warnings");
-  if (warn) {
-    const w = data?.warnings || [];
-    warn.innerHTML = w.length
-      ? `<p class="vyrobotka-chart-sub" style="color:#a15c00">⚠ ${w.map(escapeHtml).join(" · ")}</p>`
-      : "";
-  }
-  const tbody = $("#outsource-tbody");
-  if (tbody) {
-    const order = ["regular", "trial", "paused", "contacted", "found", "lost"];
-    const rows = [...cands].sort((a, b) => order.indexOf(a.stage) - order.indexOf(b.stage));
-    tbody.innerHTML = rows.length
-      ? rows
-          .map((c) => {
-            const m = crm[String(c.id)] || {};
-            const bound = c.crm_engineer;
-            return `<tr>
-              <td><strong>${escapeHtml(c.name || "—")}</strong><br><small>${escapeHtml(OUTSOURCE_KINDS[c.kind] || c.kind || "")}</small></td>
-              <td>${escapeHtml(OUTSOURCE_STAGES[c.stage] || c.stage || "—")}${c.stage === "lost" && c.lost_reason ? `<br><small>${escapeHtml(c.lost_reason)}</small>` : ""}</td>
-              <td>${bound ? escapeHtml(c.crm_engineer) : '<span style="color:#a15c00">не привязан</span>'}</td>
-              <td>${bound ? m.in_work ?? 0 : "—"}</td>
-              <td>${bound ? m.long_at_master ?? 0 : "—"}</td>
-              <td>${bound ? m.ready ?? 0 : "—"}</td>
-              <td>${bound ? `${m.issued ?? 0} / ${m.refusals ?? 0}` : "—"}</td>
-              <td>${bound ? osPct(m.return_rate) : "—"}</td>
-              <td>${bound ? osMoney(m.gross) : "—"}</td>
-              <td>${m.payouts_matched ? osMoney(m.payouts) : c.cash_contractor ? "не найден в кассе" : "—"}</td>
-              <td>${m.net != null ? `<strong>${osMoney(m.net)}</strong>` : "—"}</td>
-              <td>${c.trials || 0}${c.trials_open ? ` (откр. ${c.trials_open})` : ""} · ${c.avg_quality ?? "—"}</td>
-            </tr>`;
-          })
-          .join("")
-      : `<tr><td colspan="12" class="quality-empty">${
-          live.ok ? "Кандидатов пока нет — менеджер заводит их на витрине." : "Облако недоступно."
-        }</td></tr>`;
-  }
-  const otb = $("#outsource-orders-tbody");
-  if (otb) {
-    const list = [];
-    cands.forEach((c) => {
-      ((crm[String(c.id)] || {}).in_work_orders || []).forEach((o) => list.push({ who: c.name, ...o }));
-    });
-    list.sort((a, b) => (b.days_at_master || 0) - (a.days_at_master || 0));
-    otb.innerHTML = list.length
-      ? list
-          .map(
-            (o) => `<tr${o.long ? ' style="background:#fff4e5"' : ""}>
-              <td>${escapeHtml(o.who || "—")}</td>
-              <td>${o.url ? `<a href="${escapeHtml(o.url)}" target="_blank" rel="noopener">${escapeHtml(o.ticket)}</a>` : escapeHtml(o.ticket)}</td>
-              <td>${escapeHtml(o.device || "—")}</td>
-              <td>${escapeHtml(o.status || "—")}</td>
-              <td>${o.days_at_master ?? "—"}</td>
-              <td>${o.days_total ?? "—"}</td>
-            </tr>`,
-          )
-          .join("")
-      : '<tr><td colspan="6" class="quality-empty">Нет устройств в работе у привязанных аутсорсеров.</td></tr>';
-  }
-  if (sync.status === "running") {
-    if (!outsourcePoll) outsourcePoll = setInterval(() => loadOutsourceStats({ quiet: true }), 4000);
-  } else if (outsourcePoll) {
-    clearInterval(outsourcePoll);
-    outsourcePoll = null;
-  }
-}
-
-async function loadOutsourceStats({ quiet = false } = {}) {
-  const statusEl = $("#outsource-sync-status");
-  try {
-    const res = await fetch("/api/outsource/stats");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    renderOutsourceStats(data);
-  } catch (err) {
-    if (!quiet && statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-}
-
-$("#outsource-sync-btn")?.addEventListener("click", async () => {
-  const statusEl = $("#outsource-sync-status");
-  try {
-    const res = await fetch("/api/outsource/sync", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = data.sync?.message || "Запущено";
-    await loadOutsourceStats({ quiet: true });
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-});
-$("#outsource-export-btn")?.addEventListener("click", async () => {
-  const statusEl = $("#outsource-sync-status");
-  try {
-    const res = await fetch("/api/outsource/export-pages", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = `Экспорт → ${data.path || "docs/outsource/data.json"} (git push)`;
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Экспорт: ${err.message || err}`;
-  }
-});
-
-
-// ---------- Процессы → Постоянные клиенты ----------
-const CLIENT_STAGES = {
-  found: "Найден",
-  contacted: "Связались",
-  offer: "Предложение",
-  trial: "Пробный заказ",
-  active: "Постоянный",
-  paused: "Пауза",
-  lost: "Отказ",
-};
-let clientsPoll = null;
-
-function renderClientsStats(data) {
-  const sync = data?.sync || {};
-  const live = data?.live || {};
-  const metrics = data?.metrics || {};
-  const clients = live.ok ? live.clients || [] : [];
-  const contracts = live.ok ? live.contracts || [] : [];
-  const statusEl = $("#clients-sync-status");
-  if (statusEl) {
-    statusEl.textContent =
-      sync.status === "running"
-        ? `${sync.message || "Идёт…"} (${sync.done || 0}/${sync.total || 0})`
-        : sync.status === "error"
-          ? `Ошибка: ${sync.message || "—"}`
-          : sync.message || "—";
-  }
-  const meta = $("#clients-meta");
-  if (meta) {
-    const bits = [];
-    if (data?.generated_at) bits.push(`CRM-снимок ${fmtUpdatesWhen(data.generated_at)}`);
-    if (data?.window?.from) bits.push(`история с ${data.window.from} (${data.history_orders || 0} квит., ${data.phones || 0} телефонов)`);
-    bits.push(live.ok ? `облако: ${clients.length} клиентов` : `облако недоступно: ${live.error || "—"}`);
-    meta.textContent = bits.join(" · ");
-  }
-  const today = new Date().toISOString().slice(0, 10);
-  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  const active = clients.filter((c) => c.stage === "active");
-  const activeContract = new Set(contracts.filter((c) => c.status === "active" && (!c.valid_to || c.valid_to >= today)).map((c) => c.client_id));
-  const expiring = contracts.filter((c) => c.status === "active" && c.valid_to && c.valid_to >= today && c.valid_to <= in30).length;
-  const expired = contracts.filter((c) => c.status === "active" && c.valid_to && c.valid_to < today).length;
-  const asleep = active.filter((c) => metrics[String(c.id)]?.asleep).length;
-  const overdueSteps = clients.filter((c) => !["paused", "lost"].includes(c.stage) && (!c.next_step_at || c.next_step_at < today)).length;
-  const kpi = (label, value, sub) => `<div class="vyrobotka-kpi">
-      <span class="vyrobotka-kpi-label">${escapeHtml(label)}</span>
-      <strong>${escapeHtml(String(value))}</strong>
-      <span class="vyrobotka-kpi-sub">${escapeHtml(sub)}</span>
-    </div>`;
-  const kpis = $("#clients-kpis");
-  if (kpis) {
-    kpis.innerHTML = [
-      kpi("Постоянных", active.length, `с договором: ${active.filter((c) => activeContract.has(c.id)).length}`),
-      kpi("В воронке", clients.filter((c) => ["found", "contacted", "offer", "trial"].includes(c.stage)).length, "найден → пробный заказ"),
-      kpi("Кандидатов из базы", data?.candidates_total ?? "—", "ещё не разобраны"),
-      kpi("Договоры", expiring + expired, `истекают за 30 дн.: ${expiring} · истекли: ${expired}`),
-      kpi("«Заснули»", asleep, "не заказывают дольше обычного"),
-      kpi("Шаги просрочены", overdueSteps, "нет следующего шага или дата прошла"),
-    ].join("");
-  }
-  const warn = $("#clients-warnings");
-  if (warn) {
-    const w = data?.warnings || [];
-    warn.innerHTML = w.length ? `<p class="vyrobotka-chart-sub" style="color:#a15c00">⚠ ${w.map(escapeHtml).join(" · ")}</p>` : "";
-  }
-  const tbody = $("#clients-tbody");
-  if (tbody) {
-    const order = ["active", "trial", "offer", "contacted", "found", "paused", "lost"];
-    const rows = [...clients].sort((a, b) => order.indexOf(a.stage) - order.indexOf(b.stage));
-    const lastContract = (id) =>
-      contracts.filter((c) => c.client_id === id).sort((a, b) => String(b.valid_to || "").localeCompare(String(a.valid_to || "")))[0];
-    tbody.innerHTML = rows.length
-      ? rows
-          .map((c) => {
-            const m = metrics[String(c.id)] || {};
-            const ct = lastContract(c.id);
-            const trend = m.trend == null ? "—" : `${m.trend > 0 ? "+" : ""}${Math.round(m.trend * 100)}%`;
-            const stepLate = !["paused", "lost"].includes(c.stage) && (!c.next_step_at || c.next_step_at < today);
-            return `<tr>
-              <td><strong>${escapeHtml(c.name || "—")}</strong></td>
-              <td>${escapeHtml(CLIENT_STAGES[c.stage] || c.stage || "—")}</td>
-              <td>${ct ? `${escapeHtml(ct.number || "б/н")}${ct.valid_to ? ` · до ${escapeHtml(ct.valid_to)}` : ""}` : "—"}</td>
-              <td>${m.orders_90 ?? "—"}</td>
-              <td>${m.gross_90 != null ? `${fmtMoney(Math.round(m.gross_90))} грн` : "—"}</td>
-              <td${m.trend != null && m.trend < -0.3 ? ' style="color:#b3261e"' : ""}>${trend}</td>
-              <td${m.asleep ? ' style="color:#b3261e"' : ""}>${m.days_since_last ?? "—"}${m.asleep ? " · заснул" : ""}</td>
-              <td>${m.debt ? `${fmtMoney(Math.round(m.debt))} грн` : "—"}</td>
-              <td${stepLate ? ' style="color:#b3261e"' : ""}>${escapeHtml(c.next_step || "—")}${c.next_step_at ? ` · ${escapeHtml(c.next_step_at)}` : ""}</td>
-            </tr>`;
-          })
-          .join("")
-      : `<tr><td colspan="9" class="quality-empty">${live.ok ? "Клиентов пока нет — менеджер заводит их на витрине (или берёт из кандидатов)." : "Облако недоступно."}</td></tr>`;
-  }
-  const ctb = $("#clients-cand-tbody");
-  if (ctb) {
-    const list = data?.candidates_top || [];
-    ctb.innerHTML = list.length
-      ? list
-          .map(
-            (c) => `<tr>
-              <td>${escapeHtml(c.name || "—")}${c.b2b ? " <small>· компания?</small>" : ""}</td>
-              <td>${c.orders}</td><td>${c.recent}</td>
-              <td>${fmtMoney(Math.round(c.gross || 0))} грн</td>
-              <td>${escapeHtml(c.last_at || "—")}</td>
-              <td>${c.score}</td>
-            </tr>`,
-          )
-          .join("")
-      : '<tr><td colspan="6" class="quality-empty">Нет кандидатов — запустите «Обновить из CRM».</td></tr>';
-  }
-  if (sync.status === "running") {
-    if (!clientsPoll) clientsPoll = setInterval(() => loadClientsStats({ quiet: true }), 4000);
-  } else if (clientsPoll) {
-    clearInterval(clientsPoll);
-    clientsPoll = null;
-  }
-}
-
-async function loadClientsStats({ quiet = false } = {}) {
-  const statusEl = $("#clients-sync-status");
-  try {
-    const res = await fetch("/api/clients/stats");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    renderClientsStats(data);
-  } catch (err) {
-    if (!quiet && statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-}
-
-$("#clients-sync-btn")?.addEventListener("click", async () => {
-  const statusEl = $("#clients-sync-status");
-  try {
-    const res = await fetch("/api/clients/sync", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = data.sync?.message || "Запущено";
-    await loadClientsStats({ quiet: true });
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-});
-
-
-// ---------- Процессы → Платная диагностика ----------
-const DIAG_STATUSES = {
-  consult: "Консультация",
-  offered: "Предложено",
-  agreed: "Согласовано",
-  declined: "Отказ клиента",
-  not_needed: "Не нужна",
-};
-let diagPoll = null;
-
-function diagDay(iso) {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function renderDiagStats(data) {
-  const sync = data?.sync || {};
-  const live = data?.live || {};
-  const cases = live.ok ? live.cases || [] : [];
-  const tickets = data?.tickets || {};
-  const statusEl = $("#diag-sync-status");
-  if (statusEl) {
-    statusEl.textContent =
-      sync.status === "running" ? `${sync.message || "Идёт…"}` : sync.status === "error" ? `Ошибка: ${sync.message || "—"}` : sync.message || "—";
-  }
-  const meta = $("#diag-meta");
-  if (meta) {
-    meta.textContent = [
-      data?.generated_at ? `снимок ${fmtUpdatesWhen(data.generated_at)}` : "снимка ещё нет",
-      live.ok ? `облако: ${cases.length} записей` : `облако недоступно: ${live.error || "—"}`,
-    ].join(" · ");
-  }
-  const today = diagDay(new Date());
-  const monthKey = today.slice(0, 7);
-  const ws = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    return diagDay(d);
-  })();
-  const agreedAt = (c) => (c.status === "agreed" ? diagDay(c.status_at || c.updated_at) : null);
-  const agreedToday = cases.filter((c) => agreedAt(c) === today).length;
-  const agreedWeek = cases.filter((c) => (agreedAt(c) || "") >= ws).length;
-  const monthAgreed = cases.filter((c) => (agreedAt(c) || "").startsWith(monthKey));
-  const monthSum = monthAgreed.reduce((s, c) => s + (Number(c.price) || 0), 0);
-  const paidSum = monthAgreed.reduce((s, c) => {
-    const t = tickets[String(c.ticket)];
-    return s + (t?.closed && (t.paid || 0) > 0 ? Math.min(Number(c.price) || 0, t.paid) : 0);
-  }, 0);
-  const offered = cases.filter((c) => ["offered", "agreed", "declined"].includes(c.status));
-  const conv = offered.length ? Math.round((cases.filter((c) => c.status === "agreed").length / offered.length) * 100) : null;
-  const plan = live.plan || {};
-  const kpi = (label, value, sub) => `<div class="vyrobotka-kpi">
-      <span class="vyrobotka-kpi-label">${escapeHtml(label)}</span>
-      <strong>${escapeHtml(String(value))}</strong>
-      <span class="vyrobotka-kpi-sub">${escapeHtml(sub)}</span>
-    </div>`;
-  const kpis = $("#diag-kpis");
-  if (kpis) {
-    kpis.innerHTML = [
-      kpi("Согласовано сегодня", `${agreedToday} / ${plan.daily_agreed ?? 1}`, "факт / план на день"),
-      kpi("За неделю", agreedWeek, "согласовано платных диагностик"),
-      kpi("Месяц: согласовано", `${fmtMoney(monthSum)} грн`, `${monthAgreed.length} диагностик`),
-      kpi("Месяц: оплачено по CRM", `${fmtMoney(Math.round(paidSum))} грн`, "по закрытым квитанциям"),
-      kpi("Конверсия", conv == null ? "—" : `${conv}%`, "согласовано ÷ предложено"),
-      kpi("Кандидатов", (data?.pool?.buffer ?? 0) + (data?.pool?.undiagnosed ?? 0), `в буфере ${data?.pool?.buffer ?? 0}`),
-    ].join("");
-  }
-  const tbody = $("#diag-tbody");
-  if (tbody) {
-    tbody.innerHTML = cases.length
-      ? cases
-          .slice(0, 40)
-          .map((c) => {
-            const t = tickets[String(c.ticket)];
-            return `<tr>
-              <td>${escapeHtml(diagDay(c.status_at || c.created_at))}</td>
-              <td>${escapeHtml(c.ticket)}</td>
-              <td>${escapeHtml(c.device || "—")}</td>
-              <td>${escapeHtml(c.master || "—")}</td>
-              <td>${escapeHtml(DIAG_STATUSES[c.status] || c.status)}${c.status === "declined" && c.decline_reason ? ` <small>· ${escapeHtml(c.decline_reason)}</small>` : ""}</td>
-              <td>${c.price ? `${fmtMoney(c.price)} грн` : "—"}</td>
-              <td>${t ? `${escapeHtml(t.status || "—")}${t.closed ? ` · оплачено ${fmtMoney(Math.round(t.paid || 0))}` : ""}` : "—"}</td>
-              <td>${escapeHtml(c.created_by || "")}</td>
-            </tr>`;
-          })
-          .join("")
-      : `<tr><td colspan="8" class="quality-empty">${live.ok ? "Записей пока нет — менеджер работает на витрине." : "Облако недоступно."}</td></tr>`;
-  }
-  const ctb = $("#diag-cand-tbody");
-  if (ctb) {
-    const list = data?.candidates_top || [];
-    const labels = data?.category_labels || {};
-    ctb.innerHTML = list.length
-      ? list
-          .map(
-            (c) => `<tr><td>${escapeHtml(c.ticket)}</td><td>${escapeHtml(c.device || "")}</td><td>${escapeHtml(labels[c.category] || c.category)}</td>
-              <td>${c.source === "buffer" ? "буфер" : escapeHtml(c.engineer || "—")}</td><td>${c.days ?? "—"}</td><td>${c.score}</td></tr>`,
-          )
-          .join("")
-      : '<tr><td colspan="6" class="quality-empty">Нет кандидатов — «Обновить кандидатов» (после «Качества»).</td></tr>';
-  }
-  if (sync.status === "running") {
-    if (!diagPoll) diagPoll = setInterval(() => loadDiagStats({ quiet: true }), 4000);
-  } else if (diagPoll) {
-    clearInterval(diagPoll);
-    diagPoll = null;
-  }
-}
-
-async function loadDiagStats({ quiet = false } = {}) {
-  const statusEl = $("#diag-sync-status");
-  try {
-    const res = await fetch("/api/diag/stats");
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    renderDiagStats(data);
-  } catch (err) {
-    if (!quiet && statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-}
-
-$("#diag-sync-btn")?.addEventListener("click", async () => {
-  const statusEl = $("#diag-sync-status");
-  try {
-    const res = await fetch("/api/diag/sync", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-    if (statusEl) statusEl.textContent = data.sync?.message || "Запущено";
-    await loadDiagStats({ quiet: true });
-  } catch (err) {
-    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
-  }
-});
-
 
 // ---------- Финансы: зарплаты мастеров ----------
 
@@ -8837,3 +5401,6 @@ $("#cashauto-sync-btn")?.addEventListener("click", async () => {
   }
   await loadCashAuto({ quiet: true });
 });
+
+// Стартовый экран — после всех объявлений, чтобы не обращаться к ним раньше времени.
+showView("status");
