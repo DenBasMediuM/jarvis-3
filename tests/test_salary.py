@@ -17,7 +17,7 @@ from modules.salary.chat import (
     period_label,
     resolve_period,
 )
-from modules.salary.ledger import compute_recount, match_payout, split_payouts, stavka_rows, table_text
+from modules.salary.ledger import compute_recount, match_payout, split_payouts, stavka_rows, stavka_text, table_text
 from modules.salary.reports import check_amount, name_date, parse_report, periods_from_reports, total_of_row
 from modules.salary.service import SalaryService, month_ranges
 
@@ -353,6 +353,84 @@ def test_payouts_fetched_by_month():
         assert [u["id"] for u in draft["unmatched"]] == ["6"]  # Петренко и Сидоренко — «не мастера»
 
     asyncio.run(run())
+
+
+def test_auto_recount(monkeypatch):
+    import modules.salary.service as svc_mod
+
+    monkeypatch.setattr(svc_mod, "READ_PAUSE_S", 0)
+    chat = {"amount": 10000}
+
+    class FakeDrive:
+        def __init__(self, raw):
+            pass
+
+        async def list_master_folders(self, root):
+            return [{"id": "f2", "name": "Бондар Влад"}]
+
+        async def list_report_files(self, folder_id):
+            return [{"id": "b62", "name": "62 Отчет Бондар от 09.12.26", "mimeType": "sheet", "modifiedTime": "2026-12-16T10:00:00Z"}]
+
+        async def read_sheet_formatted(self, fid):
+            head = ["Кв-я", "Диагностика / Ремонт", "Стоимость работ"]
+            return [head, ["9", "a", "20 000"], ["", "", "20 000", "10 000 (50%)"]]
+
+    class FakeGincore:
+        async def fetch_transactions(self, **kw):
+            return {"rows": []}
+
+    async def gincore():
+        return FakeGincore()
+
+    class FakeFb:
+        configured = True
+
+        async def get_tg_messages(self, chat_id, since=None):
+            return {"messages": [{"message_id": 5, "at": "2026-12-16T07:00:00.000Z",
+                                  "text": f"ЗВІТ 09-15\nБондар {chat['amount']}", "user_name": "Оля"}]}
+
+    sent = []
+
+    async def send(text, **kw):
+        sent.append(text)
+
+    async def drive():
+        return {"service_account_json": "{}"}
+
+    async def run():
+        db = FakeDb()
+        svc = SalaryService(db, gincore_client_factory=gincore, feedback_client_factory=FakeFb,
+                            drive_settings_factory=drive, send_message=send, drive_client_factory=FakeDrive)
+        await svc.save_settings(chat_id="-100500", category_id="29")
+        b = (await svc.save_master({"name": "Бондар"}))["id"]
+        await svc.save_master({"name": "Ткач", "scheme": "stavka", "rate": 10000, "rate_from": "2026-12"})
+        await svc.create_baseline("2026-12-11T10:41", "2026-12-12", {b: 500})
+
+        # сумма Али не совпала с отчётом — только черновик, в чат ничего
+        chat["amount"] = 9000
+        msg = await svc.run_auto(today=date(2026, 12, 17))
+        assert "нужна проверка" in msg and "Бондар 09-15.12" in msg, msg
+        assert not sent and len(await svc.list_recounts()) == 1
+        assert (await db.get_setting("salary_draft"))["rows"][0]["added"] == 9000
+
+        # совпало — фиксация и выкладка (основная таблица + индивидуальные условия)
+        chat["amount"] = 10000
+        msg = await svc.run_auto(today=date(2026, 12, 17))
+        assert msg == "ЗВІТ 09-15.12 → зафиксировано и отправлено в чат", msg
+        recs = await svc.list_recounts()
+        assert len(recs) == 2 and recs[-1]["auto"] and recs[-1]["sent_at"] and recs[-1]["totals"][b] == 10500
+        assert len(sent) == 1 and "Индивидуальные условия" in sent[0] and "Ткач" in sent[0]
+
+        # тот же отчёт ещё раз — ничего не делаем
+        assert await svc.run_auto(today=date(2026, 12, 17)) == "новых отчётов Али нет"
+        assert len(sent) == 1
+
+    asyncio.run(run())
+
+
+def test_stavka_text():
+    t = stavka_text([{"name": "Ткач", "rate": 16000, "due": 192000, "paid": 209415, "balance": -17415, "paid_this_month": 9000}], 12)
+    assert "В дек." in t and "-17415" in t and "перебрал" in t
 
 
 def test_feedback_client_tg_messages():

@@ -33,6 +33,19 @@
 готовности его квитанций; если дат в файле нет (файл на один период) — по дате в имени файла. Квитанции после
 последнего итога — период «в работе». Статусы: `ok`, `diff`, `no_total`, `no_report`, `no_ali`, `no_folder`.
 
+## Автопересчёт и выкладка в чат
+
+`POST /api/salary/auto` (первый шаг `scripts/rebuild.py`, фоном; статус — `GET /api/salary/auto`, поле `sync`):
+1. Новые периоды — периоды сумм Али у мастеров «по отчётам», которых нет в `counted` последнего пересчёта.
+   Нет таких — «новых отчётов Али нет», ничего не меняется (досылки к старым периодам ждут следующего пересчёта).
+2. Есть — расчёт как по кнопке «Пересчитать» → черновик.
+3. Чистый расчёт (`draft_problems` пусто) — фиксация (`auto: true`) и выкладка в чат. Проблемы: нераспознанные мастера,
+   ответы без периода, выплаты без мастера, предупреждения, сверка с Drive не «совпало» (кроме «нет папки») за новые
+   периоды и за периоды, по которым что-то добавилось. С проблемами — только черновик, в сводке скрипта «нужна проверка».
+
+Выкладка (`POST /api/salary/send` и автопересчёт): основная таблица и, если есть, вторая — «Индивидуальные условия»
+(мастера на ставке: ставка, положено, выдано, сальдо, взял в этом месяце). Время выкладки — `sent_at` пересчёта.
+
 ## Данные (локальная база Jarvis, `settings`)
 
 `salary_config` (chat_id, category_id, masters), `salary_recounts`, `salary_import` (история чата до бота — вставка
@@ -47,4 +60,4 @@
 
 `GET /api/salary/state` · `POST /api/salary/settings` · `POST /api/salary/masters` · `DELETE /api/salary/masters/{id}` ·
 `POST /api/salary/import` · `POST /api/salary/baseline` · `POST /api/salary/recount` (фоном → черновик) ·
-`POST /api/salary/commit` · `DELETE /api/salary/recounts/last` · `POST /api/salary/send`.
+`POST /api/salary/commit` · `DELETE /api/salary/recounts/last` · `POST /api/salary/send` · `POST|GET /api/salary/auto`.
