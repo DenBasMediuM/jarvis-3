@@ -15,6 +15,7 @@ from modules.cash_journal.parser import _parse_balance_markers, is_parts_attach_
 KYIV = ZoneInfo("Europe/Kyiv")
 
 _ORDER_RE = re.compile(r"Заказ:\s*(\d+)")
+_SUPPLIER_ORDER_RE = re.compile(r"Зак\.\s*пост\.:\s*(\d+)")
 _BOX_RE = re.compile(
     r"^\d+,\s*(?:Сегодня|Вчера|\d{1,2}\s+\S+?(?:\s+\d{4})?)\s+(?:\(\d+\s+транз\.\)\s*)?(.+?)\s+[←→]"
 )
@@ -133,7 +134,9 @@ def line_spec(line: dict[str, Any], cash_box: str, card_box: str) -> dict[str, A
     if action in ("cash_in", "card_in"):
         return {"dir": "in", "box": box, "amount": amount, "order": str(line.get("order_id") or "") or None, "text": text}
     if action in ("cash_out", "card_out"):
-        return {"dir": "out", "box": box, "amount": amount, "parts": is_parts_attach_line(line), "text": text}
+        parts = is_parts_attach_line(line)
+        return {"dir": "out", "box": box, "amount": amount, "parts": parts, "text": text,
+                "order": (str(line.get("order_id") or "") or None) if parts else None}
     if action == "cash_to_card":
         return {"dir": "move", "src": cash_box, "dst": card_box, "amount": amount}
     if action == "card_to_cash":
@@ -157,8 +160,9 @@ def _tx_fits(spec: dict[str, Any], t: dict[str, Any], *, need_order: bool) -> bo
         if not spec["box"] or f"{spec['box']} →" not in mv or abs(float(t.get("expense") or 0) - amount) > 0.5:
             return False
         if spec.get("parts"):
-            # запчасть по квитанции — проводка «Оплата заказа поставщику» (комментарий свой, «Выплата за з...»)
-            return "Оплата заказа поставщику" in mv
+            # запчасть по квитанции — проводка «Оплата заказа поставщику» (комментарий свой, «Выплата за з...»);
+            # номер ремонта в заказе поставщику (so_order, читает сервис) — квитанция строки
+            return "Оплата заказа поставщику" in mv and bool(spec["order"]) and str(t.get("so_order") or "") == spec["order"]
         return "Оплата заказа поставщику" not in mv and _text_fits(spec["text"], t)
     if spec["dir"] == "move":
         return bool(spec["src"] and spec["dst"]) and f"{spec['src']} → {spec['dst']}" in mv and abs(float(t.get("expense") or t.get("income") or 0) - amount) <= 0.5
@@ -192,13 +196,39 @@ def match_lines(
         spec = specs[ln["id"]]
         if not spec or ln["id"] in matched or not spec.get("order"):
             continue
-        same = [t for t in transactions if (_ORDER_RE.search(str(t.get("movement") or "")) or [None, None])[1] == spec["order"]]
+        if spec.get("parts"):   # запчасть — только оплаты поставщику за этот ремонт (оплаты клиента не подсказка)
+            same = [t for t in transactions if str(t.get("so_order") or "") == spec["order"]]
+        else:
+            same = [t for t in transactions if (_ORDER_RE.search(str(t.get("movement") or "")) or [None, None])[1] == spec["order"]]
         if same:
             hints[ln["id"]] = "; ".join(
                 f"№{t.get('id')} {fmt_amount(float(t.get('income') or 0) or float(t.get('expense') or 0))} грн — {t.get('movement')}"
                 for t in same[:3]
             )
     return matched, hints
+
+
+def supplier_order_id(t: dict[str, Any]) -> str | None:
+    """Номер заказа поставщику из проводки «… → Оплата заказа поставщику Зак. пост.: 130339»."""
+    m = _SUPPLIER_ORDER_RE.search(str(t.get("movement") or ""))
+    return m.group(1) if m else None
+
+
+def parts_candidates(lines: list[dict[str, Any]], transactions: list[dict[str, Any]], cash_box: str) -> list[str]:
+    """Заказы поставщику, которые надо открыть: оплата из кассы на сумму какой-нибудь строки запчасти."""
+    amounts = [abs(float(ln.get("amount") or 0)) for ln in lines
+               if not ln.get("is_checkpoint") and not ln.get("is_breakdown_total") and not ln.get("is_quote")
+               and is_parts_attach_line(ln)]
+    if not amounts or not cash_box:
+        return []
+    out: list[str] = []
+    for t in transactions:
+        mv = str(t.get("movement") or "")
+        so = supplier_order_id(t)
+        if (so and so not in out and f"{cash_box} →" in mv and "Оплата заказа поставщику" in mv
+                and any(abs(float(t.get("expense") or 0) - a) <= 0.5 for a in amounts)):
+            out.append(so)
+    return out
 
 
 def line_keys(lines: list[dict[str, Any]]) -> dict[str, str]:
