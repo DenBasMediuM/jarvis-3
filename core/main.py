@@ -2207,6 +2207,19 @@ async def _updates_modules() -> list[dict[str, Any]]:
     return modules
 
 
+def _reviews_card_message(batch: dict[str, Any]) -> str | None:
+    """Итог пула: сохранённое описание сборки, иначе — число квитанций в пуле."""
+    if not batch.get("day"):
+        return None
+    if batch.get("message"):
+        return str(batch["message"])
+    try:
+        count = len(json.loads(batch.get("tickets_json") or "[]"))
+    except (TypeError, ValueError):
+        count = 0
+    return f"Пул {batch.get('day')}: {count} кандидатов"
+
+
 async def _reviews_update_card() -> dict[str, Any]:
     batch = await db.reviews_get_batch() or {}
     return {
@@ -2218,7 +2231,7 @@ async def _reviews_update_card() -> dict[str, Any]:
             "когда непрозвоненных меньше окна витрины или пулу 7 дней. Записи прозвона — в «Работа → Отзывы»."
         ),
         "status": "idle",
-        "message": (f"Пул {batch.get('day')}: {batch.get('count') or 0} кандидатов" if batch.get("day") else None),
+        "message": _reviews_card_message(batch),
         "started_at": None,
         "finished_at": batch.get("built_at"),
         "actions": [
