@@ -5,6 +5,7 @@
 - cash_auto_anchors — остатки, отправленные ботом из Jarvis (бот своих сообщений не видит — точка отсчёта хранится тут);
 - cash_auto_unmark — строки, которые не считать внесёнными (ошибочное совпадение с проводкой Gincore);
 - cash_auto_state — последний сбор: журналы по чатам;
+- cash_auto_supplier_orders — номер ремонта (квитанция) заказов поставщику, уже прочитанных из Gincore;
 - cash_auto_sync — статус сбора.
 """
 
@@ -26,6 +27,8 @@ from modules.cash_auto.match import (
     local_stamp,
     match_lines,
     now_iso,
+    parts_candidates,
+    supplier_order_id,
 )
 from modules.cash_journal.parser import reconcile_cash_journal
 
@@ -36,6 +39,8 @@ ANCHORS_KEY = "cash_auto_anchors"
 UNMARK_KEY = "cash_auto_unmark"
 STATE_KEY = "cash_auto_state"
 SYNC_KEY = "cash_auto_sync"
+SO_CACHE_KEY = "cash_auto_supplier_orders"
+SO_CACHE_MAX = 1000     # сколько заказов поставщику помнить
 
 LOOKBACK_DAYS = 10      # сколько дней сообщений смотреть в поисках точки отсчёта
 CHAT_HINTS = ("касс", "каса", "деньги", "гроші")
@@ -225,19 +230,42 @@ class CashAutoService:
 
         starts = [_dt(r["anchor"]["at"]).date() for r in raw.values() if r["anchor"]]
         txs: list[dict[str, Any]] = []
-        if starts:
-            await self._set_sync(message="Проводки Gincore…")
-            client = await self._gincore_factory()
-            try:
+        client = None
+        try:
+            if starts:
+                await self._set_sync(message="Проводки Gincore…")
+                client = await self._gincore_factory()
                 data = await client.fetch_transactions(date_from=min(starts).isoformat(), date_to=today.isoformat())
-            finally:
-                close = getattr(client, "aclose", None)
-                if close:
-                    await close()
-            txs = list(data.get("rows") or [])
-            truncated_tx = bool(data.get("truncated"))
-        else:
-            truncated_tx = False
+                txs = list(data.get("rows") or [])
+                truncated_tx = bool(data.get("truncated"))
+            else:
+                truncated_tx = False
+            return await self._journals(chats, raw, txs, truncated_tx, unmark, client)
+        finally:
+            close = getattr(client, "aclose", None)
+            if close:
+                await close()
+
+    async def _supplier_repairs(self, client: Any, so_ids: list[str], cache: dict[str, str]) -> list[str]:
+        """Номер ремонта (поле «Номер ремонта» формы заказа поставщику) → cache; → не прочитанные заказы."""
+        failed = []
+        for so in so_ids:
+            if so in cache:
+                continue
+            try:
+                form = await client.edit_supplier_order_form(so)
+                fields = form.get("fields") or {}
+                cache[so] = str(fields.get(f"so_co[{so}]") or next(
+                    (v for k, v in fields.items() if k.startswith("so_co[") and v), "")).strip()
+            except Exception as exc:  # noqa: BLE001
+                log.warning("cash auto: заказ поставщику %s не прочитан: %s", so, exc)
+                failed.append(so)
+        return failed
+
+    async def _journals(self, chats: dict[str, Any], raw: dict[str, dict[str, Any]], txs: list[dict[str, Any]],
+                        truncated_tx: bool, unmark: dict[str, Any], client: Any) -> list[dict[str, Any]]:
+        so_cache: dict[str, str] = dict(await self.db.get_setting(SO_CACHE_KEY, None) or {})
+        so_known = len(so_cache)
 
         out = []
         for cid, c in chats.items():
@@ -263,6 +291,17 @@ class CashAutoService:
             lines = journal["lines"]
             anchor_day = _dt(anchor["at"]).date().isoformat()
             day_txs = [t for t in txs if not t.get("date_iso") or str(t["date_iso"]) >= anchor_day]
+            so_ids = parts_candidates(lines, day_txs, item["cash_box"])
+            if so_ids and client is not None:
+                await self._set_sync(message="Заказы поставщику…")
+                failed = await self._supplier_repairs(client, so_ids, so_cache)
+                if failed:
+                    item["warnings"].append("не удалось проверить заказ поставщику №" + ", №".join(failed)
+                                            + " — запчасти с такой суммой оставлены к внесению")
+            for t in day_txs:
+                so = supplier_order_id(t)
+                if so and so in so_cache:
+                    t["so_order"] = so_cache[so]
             matched, hints = match_lines(lines, day_txs, item["cash_box"], item["card_box"])
             keys = line_keys(lines)
             off = set(unmark.get(cid) or [])
@@ -296,6 +335,9 @@ class CashAutoService:
                 messages=len(window),
             )
             out.append(item)
+        if len(so_cache) != so_known:
+            keep = list(so_cache.items())[-SO_CACHE_MAX:]
+            await self.db.set_setting(SO_CACHE_KEY, dict(keep))
         return out
 
 
