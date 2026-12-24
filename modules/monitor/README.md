@@ -71,3 +71,10 @@
    звонок менеджеру в смене на филиале (один в смене — ему; несколько — по часам смены), иначе
    `calls.unassigned`; для пропущенных ищет перезвон (исходящий на номер или отвеченный входящий с него позже).
    Колонки `duration_sec`, `wait_sec`, `phone` (полностью), `branch_id` — миграция 0013. Записи разговоров не берём.
+7. ✅ Сводка менеджеров в Telegram (`modules/manager_digest/`): Jarvis берёт день из Worker
+   `GET /admin/monitor/day?date=` (тот же разбор, что `/monitor/day`, плюс `login` и `gincore_name` карточки),
+   дневные итоги для нормы `GET /admin/monitor/daily?from=&to=` (Gincore по авторам, Binotel по линиям, ≤ 62 дней)
+   и смены `/admin/schedule/shifts`; добавляет свои данные (звонки «Сбора отзывов», Google, решения по дебиторке)
+   и шлёт ботом рабочих чатов в группу «СТАТИСТИКА ИТСА» (id ищется по названию и запоминается в
+   `manager_digest_config`). `GET /api/manager-digest?day=` — предпросмотр, `POST /api/manager-digest/send` —
+   отправка (шаг `digest` в `scripts/rebuild.py` после `monitor`, кнопка в «Обновлениях»).

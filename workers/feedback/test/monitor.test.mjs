@@ -171,3 +171,28 @@ test("звонки Binotel: по филиалу линии менеджеру в
   assert.deepEqual([m1.callback_at, m1.callback_line, m1.callback_kind], ["2026-12-22T09:20:00.000Z", "902", "call_out"]);
   assert.equal(missed.find((x) => x.phone === "0977777777").callback_at, null);
 });
+
+test("сводка менеджеров: день и дневные итоги по ключу Jarvis", async () => {
+  const env = { DB: fakeD1() };
+  const ev = (k, day, actor, kind, source, extra = {}) => ({ key: k, source, day, at: `${day}T09:00:00.000Z`, actor, kind, ...extra });
+  await call(env, "JARVIS", "PUT", "/admin/monitor/events", {
+    events: [
+      ev("a", "2026-12-21", "Автор А", "accepted", "gincore"),
+      ev("b", "2026-12-21", "Автор А", "accepted", "gincore", { at: "2026-12-21T10:00:00.000Z" }),
+      ev("c", "2026-12-22", "902", "call_in", "binotel", { duration_sec: 60 }),
+      ev("d", "2026-12-22", "902", "call_in", "binotel", { duration_sec: 30, at: "2026-12-22T10:00:00.000Z" }),
+      ev("e", "2026-12-25", "902", "call_out", "binotel", { duration_sec: 10 }),
+    ],
+  });
+  await assert.rejects(call(env, "admin", "GET", "/admin/monitor/daily?from=2026-12-01&to=2026-12-31"), (e) => e.status === 401);
+  const d = await call(env, "JARVIS", "GET", "/admin/monitor/daily?from=2026-12-20&to=2026-12-24");
+  assert.deepEqual(
+    d.rows.map((r) => `${r.day} ${r.actor} ${r.kind} ${r.n} ${r.duration_sec}`),
+    ["2026-12-21 Автор А accepted 2 0", "2026-12-22 902 call_in 2 90"],
+  );
+  await assert.rejects(call(env, "JARVIS", "GET", "/admin/monitor/daily?from=2026-10-01&to=2026-12-24"), (e) => e.status === 400);
+  const day = await call(env, "JARVIS", "GET", "/admin/monitor/day?date=2026-12-22");
+  assert.equal(day.date, "2026-12-22");
+  assert.ok(Array.isArray(day.managers));
+  await assert.rejects(call(env, "JARVIS", "GET", "/admin/monitor/day?date=x"), (e) => e.status === 400);
+});

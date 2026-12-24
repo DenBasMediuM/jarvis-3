@@ -193,6 +193,15 @@ class FeedbackClient:
         """Монитор СЦ: карточки менеджеров с привязкой (имя в Gincore, автор Telegram)."""
         return (await self._request("GET", "/admin/monitor/links")).get("links") or []
 
+    async def get_monitor_day(self, day: str) -> dict[str, Any]:
+        """Монитор СЦ: день по менеджерам (смены, события, звонки, сводка) — как на странице «Монитор СЦ»."""
+        return await self._request("GET", f"/admin/monitor/day?{urlencode({'date': day})}")
+
+    async def get_monitor_daily(self, date_from: str, date_to: str) -> list[dict[str, Any]]:
+        """Монитор СЦ: дневные итоги Gincore (по авторам) и Binotel (по линиям) — {source, actor, day, kind, n, duration_sec}."""
+        data = await self._request("GET", f"/admin/monitor/daily?{urlencode({'from': date_from, 'to': date_to})}")
+        return list(data.get("rows") or [])
+
     async def get_tg_messages(self, chat_id: int, since: str | None = None) -> dict[str, Any]:
         """Сообщения одного рабочего чата (текст последней версии, автор, на что ответ) — {messages, truncated}."""
         q: dict[str, Any] = {"chat_id": int(chat_id)}
