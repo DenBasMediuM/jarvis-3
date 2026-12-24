@@ -8320,12 +8320,42 @@ function salaryStavka(rows) {
   return `<h3>Ставка</h3><table class="salary-table"><thead><tr><th>Мастер</th><th>Ставка</th><th>С месяца</th><th>Положено</th><th>Выдано</th><th>Сальдо</th><th>В этом месяце взял</th></tr></thead><tbody>${body}</tbody></table>`;
 }
 
+// имя контрагента для «Не мастера»: обрезанное слово («Букулеско Марга...») отбрасываем
+function salaryContractorName(contractor) {
+  let s = String(contractor || "").trim();
+  if (/(\.\.\.|…)$/.test(s)) s = s.replace(/(\.\.\.|…)$/, "").trim().split(/\s+/).slice(0, -1).join(" ");
+  return s.trim();
+}
+
+// контрагенты из «Выплаты без мастера» (черновик или последний пересчёт) — подсказки для «Не мастера»
+function salaryNotMasterSuggestions() {
+  const st = salaryState || {};
+  const recs = st.recounts || [];
+  const src = st.draft ? st.draft.unmatched : (recs[recs.length - 1] || {}).unmatched;
+  const have = new Set(((st.config || {}).not_masters || []).map((x) => x.toLowerCase()));
+  const out = [];
+  for (const x of src || []) {
+    const nm = salaryContractorName(x.contractor);
+    if (nm && !have.has(nm.toLowerCase()) && !out.includes(nm)) out.push(nm);
+  }
+  return out;
+}
+
+async function salaryAddNotMaster(name) {
+  const cur = ((salaryState || {}).config || {}).not_masters || [];
+  await salaryAction(() => salaryApi("/api/salary/settings", { method: "POST", body: { not_masters: [...cur, name] } }));
+}
+
 function salaryIssues(d) {
   const out = [];
   if (d.unmatched && d.unmatched.length) {
     out.push(
       `<div class="salary-issue"><b>Выплаты без мастера (${d.unmatched.length})</b> — укажите контрагента в настройках мастера (иначе после фиксации они не попадут в таблицу) или добавьте в «Не мастера»:<ul>${d.unmatched
-        .map((x) => `<li>${escapeHtml(x.date || "")} — ${salaryMoney(x.amount)} · ${escapeHtml(x.contractor || "без контрагента")}${x.note ? ` · ${escapeHtml(x.note)}` : ""}</li>`)
+        .map((x) => {
+          const nm = salaryContractorName(x.contractor);
+          const btn = nm ? ` <button type="button" class="salary-chip salary-notmaster" data-name="${escapeHtml(nm)}" title="Добавить «${escapeHtml(nm)}» в «Не мастера»">не мастер</button>` : "";
+          return `<li>${escapeHtml(x.date || "")} — ${salaryMoney(x.amount)} · ${escapeHtml(x.contractor || "без контрагента")}${x.note ? ` · ${escapeHtml(x.note)}` : ""}${btn}</li>`;
+        })
         .join("")}</ul></div>`,
     );
   }
@@ -8385,6 +8415,7 @@ function renderSalary() {
       if (det) det.hidden = !det.hidden;
     }),
   );
+  main.querySelectorAll(".salary-notmaster").forEach((b) => b.addEventListener("click", () => salaryAddNotMaster(b.dataset.name)));
   $("#salary-undo-btn")?.addEventListener("click", async () => {
     if (!confirm("Удалить последний пересчёт? Следующий расчёт пойдёт от предыдущего.")) return;
     await salaryAction(() => salaryApi("/api/salary/recounts/last", { method: "DELETE" }));
@@ -8400,7 +8431,21 @@ function renderSalarySettings() {
     <label>Группа Telegram (chat id) <input id="salary-chat-id" value="${escapeHtml(cfg.chat_id ?? "")}" /></label>
     <label>Статья зарплат в Gincore (id) <input id="salary-category" value="${escapeHtml(cfg.category_id ?? "")}" /></label>
     <label>Не мастера (контрагенты Gincore через запятую) <input id="salary-not-masters" value="${escapeHtml((cfg.not_masters || []).join(", "))}" placeholder="их выплаты не попадут в «Выплаты без мастера»" /></label>
-    <button type="button" class="cj-import-btn is-muted" id="salary-settings-save">Сохранить</button></div>`;
+    <button type="button" class="cj-import-btn is-muted" id="salary-settings-save">Сохранить</button></div>${(() => {
+      const sug = salaryNotMasterSuggestions();
+      return sug.length
+        ? `<div class="salary-suggest">Добавить в «Не мастера»: ${sug.map((n) => `<button type="button" class="salary-chip" data-name="${escapeHtml(n)}">${escapeHtml(n)}</button>`).join("")}</div>`
+        : "";
+    })()}`;
+  $("#salary-settings").querySelectorAll(".salary-suggest .salary-chip").forEach((b) =>
+    b.addEventListener("click", () => {
+      const inp = $("#salary-not-masters");
+      const parts = inp.value.split(",").map((x) => x.trim()).filter(Boolean);
+      if (!parts.some((x) => x.toLowerCase() === b.dataset.name.toLowerCase())) parts.push(b.dataset.name);
+      inp.value = parts.join(", ");
+      b.remove();
+    }),
+  );
   $("#salary-settings-save").addEventListener("click", () =>
     salaryAction(() =>
       salaryApi("/api/salary/settings", { method: "POST", body: { chat_id: $("#salary-chat-id").value, category_id: $("#salary-category").value, not_masters: $("#salary-not-masters").value } }),

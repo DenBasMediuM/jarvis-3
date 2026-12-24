@@ -277,6 +277,9 @@ def test_service_flow():
         assert r["Кравчинський"]["added"] == 10900 + 12925
         assert any("Drive" in w for w in draft["warnings"])
         await db.set_setting("salary_draft", draft)
+        await svc.save_settings(not_masters=["Петренко"])  # «не мастер» в черновике — из показа пропадает сразу
+        assert (await svc.get_state())["draft"]["unmatched"] == []
+        await svc.save_settings(not_masters=[])
         rec = await svc.commit_draft()
         assert rec["tx_from"] == "2026-12-24" and rec["tx_ids"] == ["12"]
         assert rec["warnings"] == draft["warnings"] and "unmatched" in rec

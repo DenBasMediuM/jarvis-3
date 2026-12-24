@@ -351,11 +351,14 @@ class SalaryService:
             # «Не мастера» могли добавить после фиксации — их выплаты тоже не показываем
             item["unmatched"] = [x for x in r.get("unmatched") or [] if not not_master(x.get("contractor"), cfg["not_masters"])]
             shown.append(item)
+        draft = await self.db.get_setting(DRAFT_KEY, None)
+        if draft:
+            draft = {**draft, "unmatched": [x for x in draft.get("unmatched") or [] if not not_master(x.get("contractor"), cfg["not_masters"])]}
         return {
             "ok": True,
             "config": cfg,
             "recounts": shown,
-            "draft": await self.db.get_setting(DRAFT_KEY, None),
+            "draft": draft,
             "import": {"messages": len(imported), "from": imported[0]["at"] if imported else None, "to": imported[-1]["at"] if imported else None},
             "sync": await self.get_sync_state(),
         }
