@@ -155,3 +155,31 @@ test("вебхук: только с секретом; сводка для Jarvis
   assert.equal(denied, true);
   assert.equal(await handleTelegram({ request: {}, env, path: "/other", method: "GET", requireAdmin: () => {}, HttpError }), undefined);
 });
+
+test("ответ запоминается; сообщения чата для Jarvis (зарплаты мастеров)", async () => {
+  const env = { DB: fakeD1() };
+  assert.equal(parseUpdate(msg(5, { text: "a", reply_to_message: { message_id: 2 } })).row.reply_to, 2);
+  assert.equal(parseUpdate(msg(6, { text: "a" })).row.reply_to, null);
+  await saveUpdate(env, msg(20, { text: "ЗВІТ 09-15\nКоваль 1000" }));
+  await saveUpdate(env, msg(21, { text: "Бондар 2000", reply_to_message: { message_id: 20, text: "ЗВІТ 09-15\nКоваль 1000" } }));
+  await saveUpdate(env, { edited_message: { message_id: 21, date: 1766484021, edit_date: 1766484200, chat: GROUP, from: VIKA, text: "Бондар 2005" } });
+  await saveUpdate(env, { edited_message: { message_id: 20, date: 1766484010, edit_date: 1766484100, chat: GROUP, from: VIKA, text: "ЗВІТ 09-15\nКоваль 1100" } });
+  await saveUpdate(env, { message: { message_id: 1, date: 1766484000, chat: { id: -77, type: "group", title: "Другой" }, from: VIKA, text: "x" } });
+  const call = (url) =>
+    handleTelegram({ request: { url }, env, path: "/admin/tg/messages", method: "GET", requireAdmin: () => {}, HttpError });
+  const r = await call(`https://w.test/admin/tg/messages?chat_id=${GROUP.id}`);
+  assert.equal(r.messages.length, 2, "только этот чат");
+  assert.deepEqual(r.messages.map((m) => [m.message_id, m.reply_to]), [[20, null], [21, 20]]);
+  assert.equal(r.messages[0].text, "ЗВІТ 09-15\nКоваль 1100");
+  assert.equal(r.messages[0].original_text, "ЗВІТ 09-15\nКоваль 1000");
+  assert.ok(r.messages[0].edited_at);
+  assert.equal(r.messages[0].user_name, "Вика Д");
+  assert.equal(r.messages[0].reply_text, null);
+  assert.equal(r.messages[1].reply_text, "ЗВІТ 09-15\nКоваль 1000", "текст отчёта, на который ответили");
+  assert.equal(r.messages[1].text, "Бондар 2005");
+  assert.equal(r.truncated, false);
+  const later = await call(`https://w.test/admin/tg/messages?chat_id=${GROUP.id}&since=2099-01-01T00:00:00Z`);
+  assert.equal(later.messages.length, 0);
+  await assert.rejects(call("https://w.test/admin/tg/messages"), (e) => e.status === 400);
+  await assert.rejects(call(`https://w.test/admin/tg/messages?chat_id=${GROUP.id}&since=zzz`), (e) => e.status === 400);
+});

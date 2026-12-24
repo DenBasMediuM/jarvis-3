@@ -4,6 +4,9 @@
  *   = секрет TG_WEBHOOK_SECRET). Метаданные (чат, автор, время, тип, длина) — tg_messages; текст, подпись и
  *   file_id медиа — tg_texts (при правке: text — последняя версия, original_text — первая).
  * GET /admin/tg/summary?days=7 — для Jarvis (ADMIN_KEY): чаты и авторы с числом сообщений.
+ * GET /admin/tg/messages?chat_id=…&since=ISO — для Jarvis (ADMIN_KEY): сообщения одного чата с текстом,
+ *   автором и ответом: reply_to и reply_text — начало текста того сообщения (модуль «Зарплаты мастеров»
+ *   читает отчёты Али; по reply_text виден период, даже если отчёт отправлен до подключения бота).
  */
 import { timingSafeEqual } from "./lib.js";
 import { parseUpdate } from "./telegram_lib.js";
@@ -42,14 +45,14 @@ async function upsertUser(env, user, at) {
 
 async function saveText(env, chatId, messageId, c, { edit = false } = {}) {
   if (!c) return;
-  const cols = "chat_id, message_id, text, file_id, file_unique_id, file_name, mime_type, file_size";
-  const vals = [chatId, messageId, c.text, c.file_id, c.file_unique_id, c.file_name, c.mime_type, c.file_size];
+  const cols = "chat_id, message_id, text, file_id, file_unique_id, file_name, mime_type, file_size, reply_text";
+  const vals = [chatId, messageId, c.text, c.file_id, c.file_unique_id, c.file_name, c.mime_type, c.file_size, c.reply_text ?? null];
   if (!edit) {
-    await env.DB.prepare(`INSERT OR IGNORE INTO tg_texts (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(...vals).run();
+    await env.DB.prepare(`INSERT OR IGNORE INTO tg_texts (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...vals).run();
     return;
   }
   await env.DB.prepare(
-    `INSERT INTO tg_texts (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO tg_texts (${cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(chat_id, message_id) DO UPDATE SET
        original_text = CASE WHEN tg_texts.original_text IS NULL AND COALESCE(tg_texts.text, '') <> COALESCE(excluded.text, '')
                             THEN tg_texts.text ELSE tg_texts.original_text END,
@@ -58,7 +61,8 @@ async function saveText(env, chatId, messageId, c, { edit = false } = {}) {
        file_unique_id = COALESCE(excluded.file_unique_id, tg_texts.file_unique_id),
        file_name = COALESCE(excluded.file_name, tg_texts.file_name),
        mime_type = COALESCE(excluded.mime_type, tg_texts.mime_type),
-       file_size = COALESCE(excluded.file_size, tg_texts.file_size)`,
+       file_size = COALESCE(excluded.file_size, tg_texts.file_size),
+       reply_text = COALESCE(tg_texts.reply_text, excluded.reply_text)`,
   )
     .bind(...vals)
     .run();
@@ -98,10 +102,10 @@ export async function saveUpdate(env, update) {
   await upsertChat(env, p.chat, r.at);
   if (p.user) await upsertUser(env, p.user, r.at);
   const ins = await env.DB.prepare(
-    `INSERT OR IGNORE INTO tg_messages (chat_id, message_id, at, user_id, kind, length, is_reply, is_forward, media_group_id, thread_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO tg_messages (chat_id, message_id, at, user_id, kind, length, is_reply, is_forward, media_group_id, thread_id, reply_to)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(r.chat_id, r.message_id, r.at, r.user_id, r.kind, r.length, r.is_reply, r.is_forward, r.media_group_id, r.thread_id)
+    .bind(r.chat_id, r.message_id, r.at, r.user_id, r.kind, r.length, r.is_reply, r.is_forward, r.media_group_id, r.thread_id, r.reply_to ?? null)
     .run();
   if (!ins.meta?.changes) return "duplicate";
   await saveText(env, r.chat_id, r.message_id, p.content);
@@ -128,6 +132,25 @@ async function summary(env, days) {
   return { ok: true, days, since, chats: chats.results || [], users: users.results || [] };
 }
 
+export const MESSAGES_LIMIT = 5000;
+
+async function chatMessages(env, chatId, since) {
+  const rows = await env.DB.prepare(
+    `SELECT m.chat_id, m.message_id, m.at, m.user_id, u.name AS user_name, m.kind, m.reply_to, m.edited_at,
+            t.text, t.original_text, t.reply_text
+     FROM tg_messages m
+     LEFT JOIN tg_texts t ON t.chat_id = m.chat_id AND t.message_id = m.message_id
+     LEFT JOIN tg_users u ON u.user_id = m.user_id
+     WHERE m.chat_id = ? AND m.at >= ?
+     ORDER BY m.at, m.message_id
+     LIMIT ?`,
+  )
+    .bind(chatId, since, MESSAGES_LIMIT)
+    .all();
+  const messages = rows.results || [];
+  return { ok: true, chat_id: chatId, since, messages, truncated: messages.length >= MESSAGES_LIMIT };
+}
+
 export async function handleTelegram({ request, env, path, method, requireAdmin, HttpError }) {
   if (path === "/tg/webhook") {
     if (method !== "POST") throw new HttpError(405, "method_not_allowed");
@@ -142,6 +165,15 @@ export async function handleTelegram({ request, env, path, method, requireAdmin,
     requireAdmin(request, env);
     const days = Math.min(Math.max(Number(new URL(request.url).searchParams.get("days")) || 7, 1), 90);
     return summary(env, days);
+  }
+  if (method === "GET" && path === "/admin/tg/messages") {
+    requireAdmin(request, env);
+    const q = new URL(request.url).searchParams;
+    const chatId = Number(q.get("chat_id"));
+    if (!Number.isInteger(chatId) || chatId === 0) throw new HttpError(400, "chat_id_required");
+    const since = q.get("since") || "1970-01-01T00:00:00.000Z";
+    if (Number.isNaN(Date.parse(since))) throw new HttpError(400, "bad_since");
+    return chatMessages(env, chatId, new Date(since).toISOString());
   }
   return undefined;
 }

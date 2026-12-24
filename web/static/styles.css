@@ -3451,3 +3451,33 @@ details.fbadm-sec summary { cursor: pointer; font-weight: 600; color: var(--acce
   font-weight: 600;
   line-height: 1.4;
 }
+
+/* Финансы: зарплаты мастеров */
+.salary { display: flex; flex-direction: column; gap: 14px; }
+.salary-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.salary-caption, .salary-hint { color: var(--muted); font-size: 0.88rem; margin: 4px 0 8px; }
+.salary-table { border-collapse: collapse; width: 100%; background: rgba(255, 255, 255, 0.84); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 0.9rem; }
+.salary-table th, .salary-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.salary-table th { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.salary-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.salary-table td.is-neg { color: #b42318; }
+.salary-row { cursor: pointer; }
+.salary-row:hover { background: rgba(15, 110, 86, 0.05); }
+.salary-detail td { background: #f7f9fa; font-size: 0.85rem; }
+.salary-detail ul { margin: 4px 0 0 18px; padding: 0; }
+.salary-check { white-space: nowrap; font-size: 0.82rem; }
+.salary-check.is-ok { color: #0f6e56; }
+.salary-check.is-diff, .salary-check.is-no_report { color: #b42318; font-weight: 600; }
+.salary-check.is-no_total, .salary-check.is-no_ali, .salary-check.is-no_folder { color: var(--muted); }
+.salary-box { border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.6); padding: 10px 14px; }
+.salary-box > summary { cursor: pointer; font-weight: 600; }
+.salary-issue { border-left: 3px solid var(--accent-2); padding: 6px 10px; margin: 8px 0; background: rgba(196, 92, 38, 0.06); font-size: 0.88rem; }
+.salary-issue ul { margin: 4px 0 0 18px; padding: 0; }
+.salary-form { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; margin: 8px 0; }
+.salary-form label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 4px; }
+.salary-masters input:not([type="checkbox"]), .salary-masters select { width: 100%; min-width: 70px; height: 32px; padding: 4px 8px; margin: 0; border-radius: 8px; border: 1px solid var(--line); font: inherit; font-size: 0.85rem; background: #fff; box-sizing: border-box; }
+.salary-masters td:first-child { min-width: 190px; }
+.salary-masters td { vertical-align: middle; }
+.salary-masters .cj-import-btn { padding: 4px 10px; font-size: 0.82rem; }
+.salary-actions { white-space: nowrap; }
+#salary-import-text { width: 100%; font-family: monospace; }

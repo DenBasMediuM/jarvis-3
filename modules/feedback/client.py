@@ -193,6 +193,13 @@ class FeedbackClient:
         """Монитор СЦ: карточки менеджеров с привязкой (имя в Gincore, автор Telegram)."""
         return (await self._request("GET", "/admin/monitor/links")).get("links") or []
 
+    async def get_tg_messages(self, chat_id: int, since: str | None = None) -> dict[str, Any]:
+        """Сообщения одного рабочего чата (текст последней версии, автор, на что ответ) — {messages, truncated}."""
+        q: dict[str, Any] = {"chat_id": int(chat_id)}
+        if since:
+            q["since"] = since
+        return await self._request("GET", f"/admin/tg/messages?{urlencode(q)}")
+
     async def get_config(self) -> dict[str, Any]:
         return await self._request("GET", "/admin/config")
 

@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     #   JARVIS_TELEGRAM_CHAT_ID=-1001234567890
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
+    # бот рабочих чатов (монитор СЦ, зарплаты мастеров) — JARVIS_TELEGRAM_BOT_TOKEN_2
+    telegram_bot_token_2: str = ""
 
     # Cloudflare Worker inbox решений дебиторки (витрина → KV → Jarvis)
     debt_inbox_url: str = ""
