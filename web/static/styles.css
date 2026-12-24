@@ -3499,3 +3499,5 @@ details.fbadm-sec summary { cursor: pointer; font-weight: 600; color: var(--acce
 .cashauto-list li.is-off { opacity: 0.6; }
 .cashauto-tx { color: var(--muted); }
 .cashauto-balances { margin-top: 10px; }
+.cashauto { margin-top: 0; }
+.salary[hidden], .cashauto[hidden] { display: none; }

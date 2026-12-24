@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,560;9..144,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261224-cash1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261224-cash2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -36,7 +36,13 @@
             <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="diag">Платная диагностика</button>
           </div>
         </div>
-        <button class="nav-btn" data-view="finance">Финансы</button>
+        <div class="nav-group" data-nav-group="finance">
+          <button class="nav-btn" data-view="finance" type="button">Финансы</button>
+          <div class="nav-sub">
+            <button type="button" class="nav-sub-btn" data-view="finance" data-finance-tab="salary">Зарплаты мастеров</button>
+            <button type="button" class="nav-sub-btn" data-view="finance" data-finance-tab="cash">Сведение касс</button>
+          </div>
+        </div>
         <button class="nav-btn" data-view="updates">Обновления</button>
         <button class="nav-btn" data-view="feedback">Улучшения <span class="nav-badge" id="feedback-nav-badge" hidden></span></button>
         <button class="nav-btn" data-view="vitrine-users">Пользователи витрины</button>
@@ -769,11 +775,20 @@
       <section id="view-finance" class="view">
         <header class="view-header">
           <h1>Финансы</h1>
-          <p>
+          <p data-finance-tab="salary">
             Зарплаты мастеров: отчёты Али из группы «Борги по зп майстрів…» + выплаты из кассы Gincore →
             сводная таблица долгов. Суммы Али сверяются с отчётами мастеров на Drive.
           </p>
+          <p data-finance-tab="cash" hidden>
+            Сведение касс: журналы касс собираются из чатов касс сами (бот в чате) — копировать не нужно. Журнал — от
+            вашего утреннего «Касса: … / Карта: …». Строки, которые уже есть в кассе Gincore, отмечены «внесено» и не
+            предлагаются повторно.
+          </p>
         </header>
+        <nav class="quality-tabs" role="tablist" aria-label="Финансы">
+          <button type="button" class="quality-tab is-active" data-finance-tab="salary" role="tab" aria-selected="true">Зарплаты мастеров</button>
+          <button type="button" class="quality-tab" data-finance-tab="cash" role="tab" aria-selected="false">Сведение касс</button>
+        </nav>
         <section class="salary" id="salary-root">
           <div class="salary-toolbar">
             <button type="button" class="cj-import-btn is-primary" id="salary-recount-btn">Пересчитать</button>
@@ -796,12 +811,7 @@
             <div id="salary-import"></div>
           </details>
         </section>
-        <section class="cashauto" id="cashauto-root">
-          <h2 class="cashauto-title">Сведение касс</h2>
-          <p class="salary-caption">
-            Журналы касс собираются из чатов касс сами (бот в чате) — копировать не нужно. Журнал — от вашего утреннего
-            «Касса: … / Карта: …». Строки, которые уже есть в кассе Gincore, отмечены «внесено» и не предлагаются повторно.
-          </p>
+        <section class="cashauto" id="cashauto-root" hidden>
           <div class="salary-toolbar">
             <button type="button" class="cj-import-btn is-primary" id="cashauto-sync-btn">Собрать журналы</button>
             <span class="status" id="cashauto-status"></span>
@@ -951,6 +961,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/app.js?v=20261224-cash1"></script>
+  <script src="/static/app.js?v=20261224-cash2"></script>
 </body>
 </html>

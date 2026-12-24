@@ -149,3 +149,37 @@ def test_journal_text_parses_like_paste():
     text = journal_text(anchor, [msg(4, "2026-12-24T09:00:36.000Z", "125899 +2500")])
     w = reconcile_cash_journal(text)["cash_journal"]
     assert (w["opening_cash"], w["opening_card"], w["closing_cash"]) == (884, 397, 3384)
+
+
+def test_worker_retry(monkeypatch):
+    import modules.cash_auto.service as svc_mod
+
+    monkeypatch.setattr(svc_mod, "TG_RETRY_PAUSE_S", 0)
+    calls = {"n": 0}
+
+    class FlakyFb:
+        def __init__(self, fail):
+            self.fail = fail
+
+        async def get_tg_messages(self, chat_id, since=None):
+            calls["n"] += 1
+            if calls["n"] <= self.fail:
+                raise RuntimeError("Worker недоступен: ")
+            return {"messages": []}
+
+    async def gincore():
+        raise AssertionError("без точки отсчёта Gincore не нужен")
+
+    async def run(fail):
+        calls["n"] = 0
+        svc = CashAutoService(FakeDb(), gincore_client_factory=gincore, feedback_client_factory=lambda: FlakyFb(fail))
+        await svc.save_chat("-100", title="касса каретный", enabled=True, cash_box="Каретный new")
+        return await svc.build(today=date(2026, 12, 24))
+
+    [j] = asyncio.run(run(2))                      # две неудачи, третья попытка — ок
+    assert calls["n"] == 3 and j["anchor"] is None
+    try:
+        asyncio.run(run(3))
+        raise AssertionError("ожидали ошибку")
+    except RuntimeError as exc:
+        assert "касса каретный" in str(exc) and "3 попытки" in str(exc)

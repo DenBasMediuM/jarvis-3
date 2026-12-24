@@ -39,6 +39,8 @@ SYNC_KEY = "cash_auto_sync"
 
 LOOKBACK_DAYS = 10      # сколько дней сообщений смотреть в поисках точки отсчёта
 CHAT_HINTS = ("касс", "каса", "деньги", "гроші")
+TG_ATTEMPTS = 3
+TG_RETRY_PAUSE_S = 2.0
 
 
 def _guess_boxes(title: str, names: list[str]) -> tuple[str, str]:
@@ -189,6 +191,20 @@ class CashAutoService:
             log.exception("cash auto sync")
             await self._set_sync(status="error", message=f"{type(exc).__name__}: {exc}", finished_at=now_iso())
 
+    async def _tg_messages(self, fb: Any, cid: str, since: str) -> dict[str, Any]:
+        """Сообщения чата из Worker; изредка ответ дольше таймаута (20 с) — до 3 попыток."""
+        last: Exception | None = None
+        for attempt in range(TG_ATTEMPTS):
+            try:
+                return await fb.get_tg_messages(int(cid), since=since)
+            except Exception as exc:  # noqa: BLE001
+                last = exc
+                if attempt + 1 < TG_ATTEMPTS:
+                    await asyncio.sleep(TG_RETRY_PAUSE_S)
+        title = ((await self.get_config())["chats"].get(cid) or {}).get("title") or cid
+        raise RuntimeError(f"сообщения чата «{title}» не получены за {TG_ATTEMPTS} попытки: {last or 'нет ответа'} "
+                           "(Worker не ответил вовремя) — нажмите «Собрать журналы» ещё раз")
+
     async def build(self, today: date | None = None) -> list[dict[str, Any]]:
         today = today or date.today()
         cfg = await self.get_config()
@@ -203,7 +219,7 @@ class CashAutoService:
         await self._set_sync(message="Сообщения чатов…")
         raw: dict[str, dict[str, Any]] = {}
         for cid in chats:
-            data = await fb.get_tg_messages(int(cid), since=since)
+            data = await self._tg_messages(fb, cid, since)
             msgs = data.get("messages") or []
             raw[cid] = {"messages": msgs, "anchor": find_anchor(msgs, anchors.get(cid)), "truncated": data.get("truncated")}
 
