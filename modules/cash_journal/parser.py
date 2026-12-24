@@ -162,10 +162,9 @@ def _strip_chat_labels(body: str) -> str:
 
 def detect_bucket(note: str) -> str:
     n = note.lower().replace("ё", "е")
-    if re.search(r"на\s+карт", n):
+    # ФОП («на счет ФОПа», «на рахунок») — та же карта: входит в остаток «Карта» журнала
+    if re.search(r"на\s+карт|фоп|на\s+счет|на\s+счёт|на\s+рахунок", n):
         return "card"
-    if re.search(r"фоп|на\s+счет|на\s+счёт|на\s+рахунок", n):
-        return "fop"
     return "cash"
 
 
@@ -1060,8 +1059,6 @@ def _guess_action(op: JournalOp) -> str:
         note,
     ):
         return "card_to_cash"
-    if op.bucket == "fop":
-        return "ignore"
     if op.bucket == "card":
         return "card_in" if op.amount > 0 else "card_out"
     return "cash_in" if op.amount > 0 else "cash_out"

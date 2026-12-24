@@ -63,26 +63,26 @@ def test_zch_breakdown_not_double_counted():
 
 
 def test_buckets_card_and_fop():
+    """«на счет ФОПа» — та же карта (входит в остаток «Карта» журнала)."""
     r = parse_journal(SAMPLE_06_08)
     card = [o for o in r.operations if o.bucket == "card"]
-    fop = [o for o in r.operations if o.bucket == "fop"]
-    assert sum(o.amount for o in card) == 750 + 2100 + 1200
-    assert sum(o.amount for o in fop) == 4031
+    assert sum(o.amount for o in card) == 750 + 2100 + 1200 + 4031
+    assert not [o for o in r.operations if o.bucket == "fop"]
 
 
 def test_closing_balances_06_08():
     r = parse_journal(SAMPLE_06_08)
     assert r.closing_cash == 2062
-    assert r.closing_card == 7946
-    assert r.closing_fop == 4031
+    assert r.closing_card == 7946 + 4031
+    assert r.closing_fop == 0
 
 
 def test_reconcile_tables():
     out = reconcile_cash_journal(SAMPLE_06_08)
     assert out["ok"] is True
     assert out["closing_cash"] == 2062
-    assert out["closing_card"] == 7946
-    assert out["closing_fop"] == 4031
+    assert out["closing_card"] == 7946 + 4031
+    assert out["closing_fop"] == 0
     assert out["cash_journal"]["title"] == "Сведение кассы"
     assert out["tables"] == []
     assert len(out["cash_journal"]["lines"]) >= 10
@@ -811,3 +811,15 @@ def test_paren_breakdown_quantity_before_amount():
     lines = [l for l in out["cash_journal"]["lines"] if l["source"] == "parser"]
     assert [l["amount"] for l in lines] == [1877, 551, 608, 491, 50]
     assert [l.get("order_id") for l in lines][:2] == ["125640", "125730"]
+
+
+def test_fop_line_goes_to_card():
+    """«126257 +3000 грн на счет ФОПа …» — по умолчанию «в карту», а не «пропустить»."""
+    text = """
+Касса: 10000
+Карта: 0
+[23.12.2026 12:00] Vikki: 126257 +3000 грн на счет ФОПа Олександр Леонідович
+"""
+    out = reconcile_cash_journal(text)
+    line = next(l for l in out["cash_journal"]["lines"] if l["source"] == "parser")
+    assert line["action"] == "card_in" and line["amount"] == 3000
