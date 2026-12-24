@@ -8371,6 +8371,7 @@ function renderSalary() {
     html += `<p class="salary-caption">Последний пересчёт: ${salaryDate(last.at)}${last.kind === "start" ? " (стартовая точка)" : ""}. Нажмите «Пересчитать».</p>`;
     html += salaryTable(last.rows, { onlyTotal: last.kind === "start" });
     html += salaryStavka(last.stavka);
+    if (last.kind === "recount") html += salaryIssues(last);
   }
   if (recs.length) {
     html += `<details class="salary-box"><summary>История пересчётов (${recs.length})</summary><ul>${recs
