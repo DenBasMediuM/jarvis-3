@@ -798,3 +798,16 @@ def test_parts_line_amount_before_label():
     line = {"action": "cash_out", "order_id": "125439", "raw": "125439 200 зч", "amount": 200}
     assert is_parts_attach_line(line)
     assert not is_parts_attach_line({**line, "amount": 500})
+
+
+def test_paren_breakdown_quantity_before_amount():
+    """«+ 6шт 491 грн»: 6 — количество, сумма — 491; итог 3577 раскладывается на 5 позиций."""
+    text = """
+Касса: 10000
+Карта: 0
+[23.12.2026 12:00] Vikki: -3577 грн (125640 акумы 14 шт 1877 грн, 125730 type-c 551 грн, кольца изоляционные 6шт 608 грн + 6шт 491 грн, 50 грн курьер)
+"""
+    out = reconcile_cash_journal(text)
+    lines = [l for l in out["cash_journal"]["lines"] if l["source"] == "parser"]
+    assert [l["amount"] for l in lines] == [1877, 551, 608, 491, 50]
+    assert [l.get("order_id") for l in lines][:2] == ["125640", "125730"]
