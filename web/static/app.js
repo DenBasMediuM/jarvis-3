@@ -693,8 +693,9 @@ function isPartsAttachLine(line) {
     const la = Math.abs(Number(line.amount) || 0);
     return !la || Math.abs(a - la) <= 0.01;
   }
+  // «125640 акумы 14 шт 1877 грн» — «грн» после суммы, как на сервере (is_parts_attach_line)
   const space = core.match(
-    new RegExp(`^${oid}\\s+(?![+\\-−–])(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*$`),
+    new RegExp(`^${oid}\\s+(?![+\\-−–])(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(?:грн|uah|₴)?\\.?\\s*$`, "i"),
   );
   if (!space || isPaymentLabel(space[1])) return false;
   const spaceAmt = Number(String(space[2]).replace(",", "."));
