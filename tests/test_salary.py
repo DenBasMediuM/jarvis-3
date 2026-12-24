@@ -19,7 +19,7 @@ from modules.salary.chat import (
 )
 from modules.salary.ledger import compute_recount, match_payout, split_payouts, stavka_rows, table_text
 from modules.salary.reports import check_amount, name_date, parse_report, periods_from_reports, total_of_row
-from modules.salary.service import SalaryService
+from modules.salary.service import SalaryService, month_ranges
 
 CHAT = (Path(__file__).parent / "fixtures" / "salary_chat.txt").read_text(encoding="utf-8")
 NAMES = "Ткач Коваль Гончар Кравчинский Шевчук Мельник Бондар Лисенко Марченко Поліщук Руденко Савчук Олійник".split()
@@ -278,6 +278,7 @@ def test_service_flow():
         await db.set_setting("salary_draft", draft)
         rec = await svc.commit_draft()
         assert rec["tx_from"] == "2026-12-24" and rec["tx_ids"] == ["12"]
+        assert rec["warnings"] == draft["warnings"] and "unmatched" in rec
         again = await svc.build_draft(today=date(2026, 12, 24))
         r2 = {x["name"]: x for x in again["rows"]}
         assert r2["Бондар"]["paid"] == 0 and r2["Бондар"]["was"] == rec["totals"][ids["Бондар"]]
@@ -291,6 +292,50 @@ def test_service_flow():
             raise AssertionError("черновика нет")
         except ValueError:
             pass
+
+    asyncio.run(run())
+
+
+def test_payouts_fetched_by_month():
+    assert month_ranges("2026-11-12", "2027-01-05") == [
+        ("2026-11-12", "2026-11-30"), ("2026-12-01", "2026-12-31"), ("2027-01-01", "2027-01-05"),
+    ]
+    tx = [
+        {"id": "1", "date_iso": "2026-10-05", "contractor": "Коваль Петро", "expense": 7000},
+        {"id": "2", "date_iso": "2026-11-20", "contractor": "Коваль Петро", "expense": 8000},
+        {"id": "3", "date_iso": "2026-12-02", "contractor": "Коваль Петро", "expense": 9000, "income": 1000},
+    ]
+    calls = []
+
+    class FakeGincore:
+        async def fetch_transactions(self, **kw):
+            calls.append((kw["date_from"], kw["date_to"]))
+            rows = [t for t in tx if kw["date_from"] <= t["date_iso"] <= kw["date_to"]]
+            return {"rows": rows, "truncated": kw["date_from"].startswith("2026-11")}
+
+        async def aclose(self):
+            pass
+
+    async def gincore():
+        return FakeGincore()
+
+    class FakeFb:
+        configured = False
+
+    async def drive():
+        return {}
+
+    async def run():
+        db = FakeDb()
+        svc = SalaryService(db, gincore_client_factory=gincore, feedback_client_factory=FakeFb, drive_settings_factory=drive)
+        await svc.save_settings(chat_id="-100500", category_id="29")
+        mid = (await svc.save_master({"name": "Коваль", "scheme": "stavka", "rate": 10000, "rate_from": "2026-10"}))["id"]
+        await svc.create_baseline("2026-12-11T10:41", "2026-12-12", {})
+        draft = await svc.build_draft(today=date(2026, 12, 24))
+        assert calls == [("2026-10-01", "2026-10-31"), ("2026-11-01", "2026-11-30"), ("2026-12-01", "2026-12-24")]
+        st = {x["master_id"]: x for x in draft["stavka"]}[mid]
+        assert st["paid"] == 7000 + 8000 + 8000 and st["due"] == 30000
+        assert any("2026-11" in w for w in draft["warnings"])
 
     asyncio.run(run())
 

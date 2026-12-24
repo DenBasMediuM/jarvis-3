@@ -47,6 +47,18 @@ MESSAGES_SINCE = "2026-01-01T00:00:00Z"
 MASTER_FIELDS = ("name", "aliases", "contractor", "scheme", "rate", "rate_from", "opening", "drive_folder", "active")
 
 
+def month_ranges(date_from: str, date_to: str) -> list[tuple[str, str]]:
+    """Делит [date_from, date_to] (YYYY-MM-DD) на календарные месяцы."""
+    start = date.fromisoformat(date_from)
+    end = date.fromisoformat(date_to)
+    out: list[tuple[str, str]] = []
+    while start <= end:
+        nxt = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
+        out.append((start.isoformat(), min(end, nxt - timedelta(days=1)).isoformat()))
+        start = nxt
+    return out
+
+
 class SalaryDriveClient(MastersDriveClient):
     """Чтение отчёта с видимыми значениями (даты «9.12» и суммы «10 000 (50%)» — как в таблице)."""
 
@@ -281,6 +293,10 @@ class SalaryService:
             "totals": {r["master_id"]: r["total"] for r in draft["rows"]},
             "rows": draft["rows"],
             "stavka": draft.get("stavka") or [],
+            "unmatched": draft.get("unmatched") or [],
+            "unknown": draft.get("unknown") or [],
+            "unresolved": draft.get("unresolved") or [],
+            "warnings": draft.get("warnings") or [],
         }
         recs.append(rec)
         await self.db.set_setting(RECOUNTS_KEY, recs)
@@ -376,17 +392,26 @@ class SalaryService:
         ]
         date_from = min(starts)
         client = await self._gincore_factory()
+        rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
         try:
-            data = await client.fetch_transactions(
-                date_from=date_from, date_to=today.isoformat(), category_id=str(cfg["category_id"])
-            )
+            # помесячно: за год проводок больше, чем клиент Gincore читает за один запрос (лимит страниц)
+            for m_from, m_to in month_ranges(date_from, today.isoformat()):
+                data = await client.fetch_transactions(
+                    date_from=m_from, date_to=m_to, category_id=str(cfg["category_id"])
+                )
+                if data.get("truncated"):
+                    warnings.append(f"Gincore: выплаты за {m_from[:7]} пришли не полностью (много страниц)")
+                for r in data.get("rows") or []:
+                    key = str(r.get("id") or "")
+                    if key and key in seen:
+                        continue
+                    seen.add(key)
+                    rows.append(r)
         finally:
             close = getattr(client, "aclose", None)
             if close:
                 await close()
-        if data.get("truncated"):
-            warnings.append("Gincore: выплаты пришли не полностью (много страниц)")
-        rows = list(data.get("rows") or [])
         by_master, unmatched = split_payouts(rows, masters)
         window = {
             mid: [x for x in items if str(x["date"] or "") >= prev["tx_from"]] for mid, items in by_master.items()
