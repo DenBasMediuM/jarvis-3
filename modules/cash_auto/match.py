@@ -97,19 +97,43 @@ def box_names(transactions: list[dict[str, Any]]) -> list[str]:
     return sorted(names)
 
 
+GENERIC_CONTRACTORS = {"поставщик", "покупатель", "курьер", "клиент"}
+
+
+def _norm(s: Any) -> str:
+    return re.sub(r"\s+", " ", str(s or "").lower().replace("ё", "е")).strip()
+
+
+def _text_fits(text: str, t: dict[str, Any]) -> bool:
+    """Расход без квитанции: одной суммы мало (по 1000 много) — нужен и текст.
+
+    Старое внесение пишет текст строки в комментарий проводки («-1000 грн Са...»): комментарий — начало строки.
+    Комментария нет — фамилия контрагента в тексте строки; контрагент общий («Поставщик») — хватает суммы.
+    """
+    line = _norm(text)
+    note = _norm(re.sub(r"(\.\.\.|…)$", "", str(t.get("note") or "").strip()))
+    if note:
+        return line.startswith(note)
+    contractor = _norm(t.get("contractor"))
+    if not contractor or contractor in GENERIC_CONTRACTORS:
+        return True
+    return any(len(w) > 2 and w in line for w in contractor.split())
+
+
 def line_spec(line: dict[str, Any], cash_box: str, card_box: str) -> dict[str, Any] | None:
     """Что должно быть в Gincore для строки журнала: направление, касса(ы), сумма, квитанция."""
     if line.get("is_checkpoint") or line.get("is_breakdown_total") or line.get("is_quote"):
         return None
     action = line.get("action")
+    text = str(line.get("raw") or line.get("note") or "")
     amount = abs(float(line.get("amount") or 0))
     if not amount:
         return None
     box = {"cash_in": cash_box, "cash_out": cash_box, "card_in": card_box, "card_out": card_box}.get(action)
     if action in ("cash_in", "card_in"):
-        return {"dir": "in", "box": box, "amount": amount, "order": str(line.get("order_id") or "") or None}
+        return {"dir": "in", "box": box, "amount": amount, "order": str(line.get("order_id") or "") or None, "text": text}
     if action in ("cash_out", "card_out"):
-        return {"dir": "out", "box": box, "amount": amount, "parts": is_parts_attach_line(line)}
+        return {"dir": "out", "box": box, "amount": amount, "parts": is_parts_attach_line(line), "text": text}
     if action == "cash_to_card":
         return {"dir": "move", "src": cash_box, "dst": card_box, "amount": amount}
     if action == "card_to_cash":
@@ -126,9 +150,16 @@ def _tx_fits(spec: dict[str, Any], t: dict[str, Any], *, need_order: bool) -> bo
         tx_order = (_ORDER_RE.search(mv) or [None, None])[1]
         if need_order:
             return bool(spec["order"]) and tx_order == spec["order"]
-        return not (spec["order"] and tx_order and tx_order != spec["order"])
+        if spec["order"]:
+            return not (tx_order and tx_order != spec["order"])
+        return not tx_order and _text_fits(spec["text"], t)
     if spec["dir"] == "out":
-        return bool(spec["box"]) and f"{spec['box']} →" in mv and abs(float(t.get("expense") or 0) - amount) <= 0.5
+        if not spec["box"] or f"{spec['box']} →" not in mv or abs(float(t.get("expense") or 0) - amount) > 0.5:
+            return False
+        if spec.get("parts"):
+            # запчасть по квитанции — проводка «Оплата заказа поставщику» (комментарий свой, «Выплата за з...»)
+            return "Оплата заказа поставщику" in mv
+        return "Оплата заказа поставщику" not in mv and _text_fits(spec["text"], t)
     if spec["dir"] == "move":
         return bool(spec["src"] and spec["dst"]) and f"{spec['src']} → {spec['dst']}" in mv and abs(float(t.get("expense") or t.get("income") or 0) - amount) <= 0.5
     return False
