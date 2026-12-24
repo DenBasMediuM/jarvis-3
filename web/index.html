@@ -4,10 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jarvis</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,560;9..144,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261224-cash2" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261225-admin1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -17,43 +14,32 @@
         <div class="brand-mark">J</div>
         <div>
           <div class="brand-name">Jarvis</div>
-          <div class="brand-sub">локальный ассистент</div>
+          <div class="brand-sub">пульт системы</div>
         </div>
       </div>
-      <nav class="nav">
-        <button class="nav-btn active" data-view="chat">Чат</button>
-        <button class="nav-btn" data-view="quality">Качество</button>
-        <div class="nav-group" data-nav-group="processes">
-          <button class="nav-btn" data-view="processes" type="button">Процессы</button>
-          <div class="nav-sub">
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="upsell">Досогласования</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="debt">Дебиторка</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="branch_kpi">КПД филиалов</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="reviews">Сбор отзывов</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="buffer_quality">Качество буфера</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="outsource">Аутсорс мастера</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="clients">Постоянные клиенты</button>
-            <button type="button" class="nav-sub-btn" data-view="processes" data-processes-tab="diag">Платная диагностика</button>
-          </div>
-        </div>
-        <div class="nav-group" data-nav-group="finance">
-          <button class="nav-btn" data-view="finance" type="button">Финансы</button>
-          <div class="nav-sub">
-            <button type="button" class="nav-sub-btn" data-view="finance" data-finance-tab="salary">Зарплаты мастеров</button>
-            <button type="button" class="nav-sub-btn" data-view="finance" data-finance-tab="cash">Сведение касс</button>
-          </div>
-        </div>
-        <button class="nav-btn" data-view="updates">Обновления</button>
-        <button class="nav-btn" data-view="feedback">Улучшения <span class="nav-badge" id="feedback-nav-badge" hidden></span></button>
-        <button class="nav-btn" data-view="vitrine-users">Пользователи витрины</button>
-        <button class="nav-btn" data-view="modules">Модули</button>
+      <nav class="nav" aria-label="Разделы">
+        <button class="nav-btn active" data-view="status">Состояние <span class="nav-badge is-alert" id="status-nav-badge" hidden></span></button>
+        <button class="nav-btn" data-view="updates">Данные и обновления</button>
+        <button class="nav-btn" data-view="journal">Сбои и журнал</button>
+        <div class="nav-title">Работа</div>
+        <button class="nav-btn" data-view="chat">Чат</button>
+        <button class="nav-btn" data-view="finance" data-finance-tab="salary">Зарплаты мастеров</button>
+        <button class="nav-btn" data-view="finance" data-finance-tab="cash">Сведение касс</button>
+        <button class="nav-btn" data-view="debt">Дебиторка <span class="nav-badge" id="debt-nav-badge" hidden></span></button>
+        <button class="nav-btn" data-view="reviews">Отзывы</button>
+        <div class="nav-title">Витрина</div>
+        <button class="nav-btn" data-view="vitrine-users">Пользователи</button>
+        <button class="nav-btn" data-view="feedback">Заявки сотрудников <span class="nav-badge" id="feedback-nav-badge" hidden></span></button>
+        <a class="nav-btn nav-link" href="https://denbasmedium.github.io/jarvis-3/" target="_blank" rel="noopener">Открыть витрину ↗</a>
+        <div class="nav-title">Настройки</div>
+        <button class="nav-btn" data-view="modules">Подключения</button>
         <button class="nav-btn" data-view="settings">ИИ</button>
       </nav>
       <p class="sidebar-note">Данные и пароли хранятся только на этом компьютере.</p>
     </aside>
 
     <main class="main">
-      <section id="view-chat" class="view active">
+      <section id="view-chat" class="view">
         <header class="view-header">
           <h1>Чат</h1>
           <p>Спросите про планы или данные из подключённых модулей — например Gincore.</p>
@@ -65,322 +51,9 @@
         </form>
       </section>
 
-      <section id="view-quality" class="view">
-        <div class="quality-topbar">
-          <div class="quality-topbar-head">
-            <button type="button" id="quality-back-btn" class="quality-back-btn" title="К меню">← Меню</button>
-            <h1 class="quality-topbar-title">Качество ремонтов</h1>
-            <button
-              type="button"
-              id="quality-panel-toggle"
-              class="quality-panel-toggle"
-              aria-expanded="true"
-              aria-controls="quality-panel-body"
-              title="Свернуть / развернуть панель"
-            >Свернуть</button>
-          </div>
-          <div id="quality-panel-body" class="quality-panel-body">
-            <header class="view-header quality-header">
-              <p>Рабочие заказы (без Сахарова): сроки, диагностика, звонки, KPI. Вкладки — общее, мастера, динамика и текущий анализ. Лента кэшируется локально.</p>
-            </header>
-            <div class="quality-toolbar">
-              <button type="button" id="quality-sync-btn" class="cj-import-open">Обновить из CRM</button>
-              <button type="button" id="quality-force-btn" class="cj-import-btn is-muted">Полный пересбор лент</button>
-              <button type="button" id="quality-cols-reset" class="cj-import-btn is-muted" title="Сбросить сохранённые ширины столбцов">Сброс ширин</button>
-              <button type="button" id="quality-export-pages-btn" class="cj-import-btn is-muted" title="Записать docs/quality/data.json для GitHub Pages">Экспорт в Pages</button>
-              <span id="quality-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-calc">
-              <label class="quality-calc-label" for="quality-calc-input" title="Тянет квитанцию из CRM; для «Выдан» сроки до даты закрытия">Расчёт KPI</label>
-              <input
-                type="text"
-                id="quality-calc-input"
-                class="quality-calc-input"
-                inputmode="numeric"
-                placeholder="№ из CRM"
-                autocomplete="off"
-              />
-              <button type="button" id="quality-calc-btn" class="cj-import-btn is-muted">Рассчитать</button>
-              <span id="quality-calc-status" class="quality-calc-status"></span>
-            </div>
-            <div id="quality-calc-result" class="quality-calc-result" hidden></div>
-          </div>
-        </div>
-        <nav class="quality-tabs" role="tablist" aria-label="Разделы качества">
-          <button type="button" class="quality-tab is-active" data-quality-tab="overview" role="tab" aria-selected="true">Общее качество</button>
-          <button type="button" class="quality-tab" data-quality-tab="masters" role="tab" aria-selected="false">По мастерам</button>
-          <button type="button" class="quality-tab" data-quality-tab="summary" role="tab" aria-selected="false">Сводка по мастерам</button>
-          <button type="button" class="quality-tab" data-quality-tab="dynamics" role="tab" aria-selected="false">KPI в динамике</button>
-          <button type="button" class="quality-tab" data-quality-tab="analysis" role="tab" aria-selected="false">Текущий анализ</button>
-        </nav>
-        <div class="quality-tab-panels">
-          <div id="quality-tab-overview" class="quality-tab-panel is-active" role="tabpanel">
-            <div class="quality-table-wrap">
-              <table class="quality-table" id="quality-table">
-                <colgroup id="quality-colgroup">
-                  <col data-col="oid" />
-                  <col data-col="status" />
-                  <col data-col="engineer" />
-                  <col data-col="device" />
-                  <col data-col="total" />
-                  <col data-col="wait" />
-                  <col data-col="diag" />
-                  <col data-col="rework" />
-                  <col data-col="calls" />
-                  <col data-col="kpi" />
-                  <col data-col="mgr" />
-                  <col data-col="feed" />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th data-col="oid"><div class="quality-th-inner">№</div></th>
-                    <th data-col="status"><div class="quality-th-inner">Статус</div></th>
-                    <th data-col="engineer"><div class="quality-th-inner">Мастер</div></th>
-                    <th data-col="device"><div class="quality-th-inner">Устройство</div></th>
-                    <th data-col="total" title="Дней от приёмки до сегодня. Дата приёмки — при наведении на число"><div class="quality-th-inner">Всего дн</div></th>
-                    <th data-col="wait" title="От приёмки до «Изменил мастера»"><div class="quality-th-inner">До мастера</div></th>
-                    <th data-col="diag" title="От мастера до согласования"><div class="quality-th-inner">До диагн.</div></th>
-                    <th data-col="rework" title="KPI доработок 0–100"><div class="quality-th-inner">Дораб.</div></th>
-                    <th data-col="calls" title="Коммуникация 0–100"><div class="quality-th-inner">Звонки</div></th>
-                    <th data-col="kpi" title="Итоговый KPI квитанции 0–100"><div class="quality-th-inner">KPI</div></th>
-                    <th data-col="mgr" title="Флаг менеджера"><div class="quality-th-inner">Мен.</div></th>
-                    <th data-col="feed"><div class="quality-th-inner">Лента</div></th>
-                  </tr>
-                </thead>
-                <tbody id="quality-tbody">
-                  <tr><td colspan="12" class="quality-empty">Нажмите «Обновить из CRM»</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div id="quality-tab-masters" class="quality-tab-panel" role="tabpanel" hidden>
-            <p class="quality-tab-lead">Отдельные таблицы по мастерам из текущего списка. KPI мастера — среднее по квитанциям с оценкой.</p>
-            <div id="quality-masters-root" class="quality-masters-root"></div>
-          </div>
-          <div id="quality-tab-summary" class="quality-tab-panel" role="tabpanel" hidden>
-            <p class="quality-tab-lead">Сравнение мастеров: сводная таблица и график среднего KPI.</p>
-            <div class="quality-summary-layout">
-              <div class="quality-summary-chart-card">
-                <h3>Средний KPI по мастерам</h3>
-                <div class="quality-summary-chart-wrap">
-                  <canvas id="quality-masters-chart"></canvas>
-                </div>
-              </div>
-              <div class="quality-summary-table-card">
-                <h3>Сводная таблица</h3>
-                <div class="quality-table-wrap quality-summary-table-wrap">
-                  <table class="quality-table quality-summary-table" id="quality-summary-table">
-                    <thead>
-                      <tr>
-                        <th>Мастер</th>
-                        <th title="Число квитанций">Заказов</th>
-                        <th title="Средний итоговый KPI">KPI</th>
-                        <th title="Среднее «Всего дн»">Всего дн</th>
-                        <th title="Среднее «До мастера»">До маст.</th>
-                        <th title="Среднее «До диагн.»">До диагн.</th>
-                        <th title="Средний KPI доработок (только с доработками)">Дораб.</th>
-                        <th title="Средний KPI звонков">Звонки</th>
-                      </tr>
-                    </thead>
-                    <tbody id="quality-summary-tbody">
-                      <tr><td colspan="8" class="quality-empty">Нет данных</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div id="quality-tab-dynamics" class="quality-tab-panel" role="tabpanel" hidden>
-            <p class="quality-tab-lead">
-              Средние по рабочему списку на каждый день обновления из CRM.
-              Дни без обновления пропускаются. В «Дораб.» без доработок = 100. «Мен.» не учитывается.
-            </p>
-            <div id="quality-dynamics-empty" class="quality-dynamics-empty" hidden>
-              Пока нет точек. Сделайте «Обновить из CRM» — появится снимок за сегодня.
-            </div>
-            <div id="quality-dynamics-body" class="quality-dynamics-body" hidden>
-              <div class="quality-dynamics-meta" id="quality-dynamics-meta"></div>
-              <div class="quality-dynamics-charts">
-                <div class="quality-dynamics-card">
-                  <h3>KPI (0–100)</h3>
-                  <div class="quality-dynamics-chart-wrap">
-                    <canvas id="quality-dynamics-kpi-chart"></canvas>
-                  </div>
-                </div>
-                <div class="quality-dynamics-card">
-                  <h3>Сроки, дни</h3>
-                  <div class="quality-dynamics-chart-wrap">
-                    <canvas id="quality-dynamics-days-chart"></canvas>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div id="quality-tab-analysis" class="quality-tab-panel" role="tabpanel" hidden>
-            <div class="quality-analysis-toolbar">
-              <p class="quality-tab-lead">
-                Операционный разбор текущего списка и динамики. Пересобирается автоматически после
-                «Обновить из CRM» или «Полный пересбор лент».
-              </p>
-              <div class="quality-analysis-tg-row">
-                <button type="button" id="quality-tg-btn" class="cj-import-open">Отправить в ТГ текущий анализ</button>
-                <span id="quality-tg-status" class="quality-tg-status" hidden></span>
-              </div>
-            </div>
-            <div id="quality-analysis-empty" class="quality-dynamics-empty" hidden>
-              Анализа ещё нет. Сделайте «Обновить из CRM» — появится полный разбор.
-            </div>
-            <div id="quality-analysis-root" class="quality-analysis-root" hidden></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="view-processes" class="view">
-        <div class="quality-topbar">
-          <div class="quality-topbar-head">
-            <button type="button" id="vyrobotka-back-btn" class="quality-back-btn" title="К меню">← Меню</button>
-            <h1 class="quality-topbar-title">Процессы</h1>
-            <button
-              type="button"
-              id="vyrobotka-panel-toggle"
-              class="quality-panel-toggle"
-              aria-expanded="true"
-              aria-controls="vyrobotka-panel-body"
-              title="Свернуть / развернуть панель"
-            >Свернуть</button>
-          </div>
-          <div id="vyrobotka-panel-body" class="quality-panel-body">
-            <header class="view-header quality-header">
-              <p>
-                Операционные процессы: досогласования, дебиторка, КПД филиалов, сбор отзывов,
-                качество обработки буфера.
-              </p>
-            </header>
-            <div class="quality-toolbar" id="vyrobotka-toolbar">
-              <span class="quality-toolbar-label">Досогласования / дебиторка</span>
-              <button type="button" id="vyrobotka-sync-btn" class="cj-import-open">Обновить из таблицы</button>
-              <button type="button" id="vyrobotka-export-pages-btn" class="cj-import-btn is-muted" title="Записать docs/vyrobotka/data.json для GitHub Pages">Экспорт в Pages</button>
-              <span id="vyrobotka-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-toolbar" id="branch-kpi-toolbar" hidden>
-              <span class="quality-toolbar-label">КПД филиалов</span>
-              <button type="button" id="branch-kpi-sync-btn" class="cj-import-open">Обновить из CRM</button>
-              <button type="button" id="branch-kpi-export-pages-btn" class="cj-import-btn is-muted" title="Записать docs/branch-kpi/data.json">Экспорт в Pages</button>
-              <span id="branch-kpi-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-toolbar" id="reviews-toolbar" hidden>
-              <span class="quality-toolbar-label">Сбор отзывов</span>
-              <button type="button" id="reviews-batch-btn" class="cj-import-open">Собрать пул кандидатов</button>
-              <button type="button" id="reviews-export-btn" class="cj-import-btn is-muted">Экспорт в Pages</button>
-              <button type="button" id="reviews-publish-btn" class="cj-import-btn">Опубликовать витрину</button>
-              <span id="reviews-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-toolbar" id="buffer-quality-toolbar" hidden>
-              <span class="quality-toolbar-label">Качество буфера</span>
-              <button type="button" id="buffer-quality-sync-btn" class="cj-import-open" title="Сначала подтянет мастеров из CRM-списка, затем пересчитает снимок">Пересчитать снимок</button>
-              <button type="button" id="buffer-quality-export-btn" class="cj-import-btn is-muted" title="Записать docs/buffer-quality/data.json">Экспорт в Pages</button>
-              <span id="buffer-quality-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-toolbar" id="outsource-toolbar" hidden>
-              <span class="quality-toolbar-label">Аутсорс мастера</span>
-              <button type="button" id="outsource-sync-btn" class="cj-import-open" title="Заказы аутсорсеров, возвраты, вал, выплаты из кассы, статусы пробников">Обновить из CRM</button>
-              <button type="button" id="outsource-export-btn" class="cj-import-btn is-muted" title="Записать docs/outsource/data.json">Экспорт в Pages</button>
-              <a class="cj-import-btn is-muted" href="https://denbasmedium.github.io/jarvis-3/outsource/" target="_blank" rel="noopener">Открыть на витрине</a>
-              <span id="outsource-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-toolbar" id="diag-toolbar" hidden>
-              <span class="quality-toolbar-label">Платная диагностика</span>
-              <button type="button" id="diag-sync-btn" class="cj-import-open" title="Кандидаты из кэша Качества и статусы квитанций (в облако)">Обновить кандидатов</button>
-              <a class="cj-import-btn is-muted" href="https://denbasmedium.github.io/jarvis-3/diag/" target="_blank" rel="noopener">Открыть на витрине</a>
-              <span id="diag-sync-status" class="quality-sync-status">—</span>
-            </div>
-            <div class="quality-toolbar" id="clients-toolbar" hidden>
-              <span class="quality-toolbar-label">Постоянные клиенты</span>
-              <button type="button" id="clients-sync-btn" class="cj-import-open" title="История ремонтов за 12 мес. по телефонам → метрики клиентов и кандидаты (в облако)">Обновить из CRM</button>
-              <a class="cj-import-btn is-muted" href="https://denbasmedium.github.io/jarvis-3/clients/" target="_blank" rel="noopener">Открыть на витрине</a>
-              <span id="clients-sync-status" class="quality-sync-status">—</span>
-            </div>
-          </div>
-        </div>
-        <nav class="quality-tabs" role="tablist" aria-label="Процессы">
-          <button type="button" class="quality-tab is-active" data-processes-tab="upsell" role="tab" aria-selected="true">Досогласования</button>
-          <button type="button" class="quality-tab" data-processes-tab="debt" role="tab" aria-selected="false">Дебиторка</button>
-          <button type="button" class="quality-tab" data-processes-tab="branch_kpi" role="tab" aria-selected="false">КПД филиалов</button>
-          <button type="button" class="quality-tab" data-processes-tab="reviews" role="tab" aria-selected="false">Сбор отзывов</button>
-          <button type="button" class="quality-tab" data-processes-tab="buffer_quality" role="tab" aria-selected="false">Качество буфера</button>
-          <button type="button" class="quality-tab" data-processes-tab="outsource" role="tab" aria-selected="false">Аутсорс мастера</button>
-          <button type="button" class="quality-tab" data-processes-tab="clients" role="tab" aria-selected="false">Постоянные клиенты</button>
-          <button type="button" class="quality-tab" data-processes-tab="diag" role="tab" aria-selected="false">Платная диагностика</button>
-        </nav>
-        <div id="vyrobotka-sections" class="vyrobotka-sections">
-          <div id="vyrobotka-empty" class="vyrobotka-empty" hidden>
-            Нет данных. Нажмите «Обновить из таблицы».
-          </div>
-
-          <article id="vyrobotka-upsell-body" class="vyrobotka-section" hidden>
-            <header class="vyrobotka-section-head">
-              <h2>Досогласования</h2>
-              <p id="vyrobotka-upsell-meta">Динамика по недельным листам: суммы, объёмы и доля.</p>
-            </header>
-            <div
-              id="vyrobotka-upsell-split"
-              class="vyrobotka-split"
-              style="--vyrobotka-split: 66.666%"
-            >
-              <div class="vyrobotka-split-main">
-                <div class="vyrobotka-kpis" id="vyrobotka-upsell-kpis" aria-label="Сводка"></div>
-                <div class="vyrobotka-charts">
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Суммы</h3>
-                    <div class="vyrobotka-chart-box">
-                      <canvas id="vyrobotka-chart-money"></canvas>
-                    </div>
-                  </section>
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Объёмы и доля</h3>
-                    <div class="vyrobotka-chart-box">
-                      <canvas id="vyrobotka-chart-volume"></canvas>
-                    </div>
-                  </section>
-                </div>
-              </div>
-              <div
-                id="vyrobotka-upsell-resizer"
-                class="vyrobotka-split-resizer"
-                role="separator"
-                aria-orientation="vertical"
-                aria-label="Изменить ширину таблицы досогласований"
-                tabindex="0"
-              ></div>
-              <aside class="vyrobotka-split-side">
-                <div class="vyrobotka-side-head">
-                  <h3>По неделям</h3>
-                </div>
-                <div class="vyrobotka-table-wrap">
-                  <table class="quality-table vyrobotka-table" id="vyrobotka-upsell-table">
-                    <thead>
-                      <tr>
-                        <th class="vyrobotka-th-sort" data-upsell-sort="sheet">
-                          <button type="button" class="vyrobotka-th-btn">Лист<span class="vyrobotka-sort-ind" aria-hidden="true"></span></button>
-                        </th>
-                        <th title="Среднее среди квитанций с досогласованием &gt; 0">Ср.</th>
-                        <th>Σ досогл.</th>
-                        <th>шт</th>
-                        <th>Доля</th>
-                        <th>Кв.</th>
-                        <th>Σ отчёт</th>
-                      </tr>
-                    </thead>
-                    <tbody id="vyrobotka-upsell-tbody">
-                      <tr><td colspan="7" class="quality-empty">—</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </aside>
-            </div>
-          </article>
-
-          <article id="vyrobotka-debt-body" class="vyrobotka-section" hidden>
+      <section id="view-debt" class="view">
+        <div id="vyrobotka-empty" class="vyrobotka-empty" hidden>Нет данных дебиторки. Обновите «Досогласования» на экране «Данные и обновления».</div>
+          <article id="vyrobotka-debt-body" class="vyrobotka-section">
             <header class="vyrobotka-section-head">
               <div class="vyrobotka-section-head-row">
                 <div>
@@ -476,64 +149,17 @@
               </div>
             </div>
           </article>
+      </section>
 
-          <article id="branch-kpi-body" class="vyrobotka-section" hidden>
-            <header class="vyrobotka-section-head">
-              <h2>КПД филиалов</h2>
-              <p id="branch-kpi-meta">
-                Каретный, Сегедская, Левитан — приёмки с дашборда CRM, вал/чист. прибыль
-                по кассам филиала, коэффициент возврата (отказы / приёмки). С января текущего года.
-              </p>
-            </header>
-            <div class="vyrobotka-stack-layout">
-              <div class="vyrobotka-stack-top">
-                <div class="vyrobotka-kpis" id="branch-kpi-kpis" aria-label="Сводка КПД"></div>
-                <div class="vyrobotka-charts branch-kpi-charts">
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Приёмки</h3>
-                    <div class="vyrobotka-chart-box"><canvas id="branch-kpi-chart-accept"></canvas></div>
-                  </section>
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Валовая прибыль</h3>
-                    <div class="vyrobotka-chart-box"><canvas id="branch-kpi-chart-gross"></canvas></div>
-                  </section>
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Чистая прибыль</h3>
-                    <div class="vyrobotka-chart-box"><canvas id="branch-kpi-chart-net"></canvas></div>
-                  </section>
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Коэффициент возврата, %</h3>
-                    <div class="vyrobotka-chart-box"><canvas id="branch-kpi-chart-return"></canvas></div>
-                  </section>
-                </div>
-              </div>
-              <div class="vyrobotka-stack-table">
-                <div class="vyrobotka-side-head">
-                  <h3>По месяцам</h3>
-                </div>
-                <div class="vyrobotka-table-wrap">
-                  <table class="quality-table vyrobotka-table" id="branch-kpi-table">
-                    <thead>
-                      <tr>
-                        <th>Месяц</th>
-                        <th>Филиал</th>
-                        <th>Приёмки</th>
-                        <th>Вал. прибыль</th>
-                        <th>Чист. прибыль</th>
-                        <th>Отказы</th>
-                        <th>Возврат</th>
-                      </tr>
-                    </thead>
-                    <tbody id="branch-kpi-tbody">
-                      <tr><td colspan="7" class="quality-empty">Нет данных. Нажмите «Обновить из CRM».</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+      <section id="view-reviews" class="view">
+            <div class="quality-toolbar" id="reviews-toolbar">
+              <span class="quality-toolbar-label">Сбор отзывов</span>
+              <button type="button" id="reviews-batch-btn" class="cj-import-open">Собрать пул кандидатов</button>
+              <button type="button" id="reviews-export-btn" class="cj-import-btn is-muted">Экспорт в Pages</button>
+              <button type="button" id="reviews-publish-btn" class="cj-import-btn">Опубликовать витрину</button>
+              <span id="reviews-sync-status" class="quality-sync-status">—</span>
             </div>
-          </article>
-
-          <article id="reviews-body" class="vyrobotka-section reviews-admin" hidden>
+          <article id="reviews-body" class="vyrobotka-section reviews-admin">
             <header class="vyrobotka-section-head reviews-admin-head">
               <div>
                 <h2>Сбор отзывов</h2>
@@ -627,154 +253,12 @@
               </section>
             </div>
           </article>
-
-          <article id="buffer-quality-body" class="vyrobotka-section" hidden>
-            <header class="vyrobotka-section-head">
-              <h2>Качество обработки буфера</h2>
-              <p id="buffer-quality-meta">
-                Буфер = техника без мастера. Оценка, насколько правильно менеджер уже раздал
-                технику из буфера относительно загрузки мастеров (снимок раз в день).
-              </p>
-            </header>
-            <div class="vyrobotka-stack-layout">
-              <div class="vyrobotka-stack-top">
-                <div class="vyrobotka-kpis" id="buffer-quality-kpis" aria-label="Сводка буфера"></div>
-                <div class="vyrobotka-charts buffer-quality-charts">
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Динамика буфера</h3>
-                    <p class="vyrobotka-chart-sub">Без мастера · старше 3 дней · роздано за день</p>
-                    <div class="vyrobotka-chart-box"><canvas id="buffer-quality-chart-buffer"></canvas></div>
-                  </section>
-                  <section class="vyrobotka-chart-panel">
-                    <h3>Качество раздачи</h3>
-                    <p class="vyrobotka-chart-sub">На low / ok / high и оценка дня менеджера</p>
-                    <div class="vyrobotka-chart-box"><canvas id="buffer-quality-chart-dispatch"></canvas></div>
-                  </section>
-                  <section class="vyrobotka-chart-panel buffer-quality-chart-wide">
-                    <h3>Раздача из буфера по дням</h3>
-                    <p class="vyrobotka-chart-sub">Столбец — день снимка, части — мастера · наведите: сколько и насколько уместно</p>
-                    <p class="vyrobotka-chart-sub" id="buffer-quality-chart-masters-empty" hidden>Нужно минимум два снимка, чтобы посчитать раздачу.</p>
-                    <div class="vyrobotka-chart-box"><canvas id="buffer-quality-chart-masters"></canvas></div>
-                  </section>
-                </div>
-              </div>
-              <div class="vyrobotka-stack-table">
-                <div class="vyrobotka-side-head">
-                  <h3>Мастера · загрузка</h3>
-                  <p class="vyrobotka-chart-sub" style="margin:0" id="buffer-quality-masters-meta">Текущий WIP и раздача за последний снимок</p>
-                </div>
-                <div class="vyrobotka-table-wrap">
-                  <table class="quality-table vyrobotka-table" id="buffer-quality-table">
-                    <thead>
-                      <tr>
-                        <th>Мастер</th>
-                        <th>В работе</th>
-                        <th>Σ дней</th>
-                        <th>Дораб.</th>
-                        <th>Без диагн.</th>
-                        <th>Load</th>
-                        <th>Зона</th>
-                        <th>Из буфера</th>
-                        <th>Раздача</th>
-                      </tr>
-                    </thead>
-                    <tbody id="buffer-quality-tbody">
-                      <tr><td colspan="9" class="quality-empty">Нет данных. Нажмите «Пересчитать снимок».</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <article id="diag-body" class="vyrobotka-section" hidden>
-            <header class="vyrobotka-section-head">
-              <h2>Платная диагностика</h2>
-              <p id="diag-meta">Менеджер каждый день находит в буфере или среди непродиагностированных хотя бы одно сложное устройство и согласует с клиентом платную диагностику.</p>
-            </header>
-            <div class="vyrobotka-kpis" id="diag-kpis"></div>
-            <div class="vyrobotka-side-head"><h3>Записи менеджера (последние 40)</h3></div>
-            <div class="vyrobotka-table-wrap">
-              <table class="quality-table vyrobotka-table">
-                <thead><tr><th>Дата</th><th>№</th><th>Устройство</th><th>Мастер (консультация)</th><th>Итог</th><th>Цена</th><th>В CRM</th><th>Кто</th></tr></thead>
-                <tbody id="diag-tbody"><tr><td colspan="8" class="quality-empty">Нет данных.</td></tr></tbody>
-              </table>
-            </div>
-            <div class="vyrobotka-side-head" style="margin-top:16px"><h3>Кандидаты (топ-15)</h3>
-              <p class="vyrobotka-chart-sub" style="margin:0">Буфер и ещё не продиагностированные устройства, сложные категории — выше.</p></div>
-            <div class="vyrobotka-table-wrap">
-              <table class="quality-table vyrobotka-table">
-                <thead><tr><th>№</th><th>Устройство</th><th>Категория</th><th>Мастер</th><th>Дней</th><th>Оценка</th></tr></thead>
-                <tbody id="diag-cand-tbody"><tr><td colspan="6" class="quality-empty">—</td></tr></tbody>
-              </table>
-            </div>
-          </article>
-
-          <article id="clients-body" class="vyrobotka-section" hidden>
-            <header class="vyrobotka-section-head">
-              <h2>Постоянные клиенты</h2>
-              <p id="clients-meta">Карточки, договоры и касания ведёт менеджер на витрине; CRM-метрики и кандидаты — снимок пересборки.</p>
-            </header>
-            <div class="vyrobotka-kpis" id="clients-kpis" aria-label="Сводка по постоянным клиентам"></div>
-            <div id="clients-warnings"></div>
-            <div class="vyrobotka-side-head"><h3>Клиенты</h3>
-              <p class="vyrobotka-chart-sub" style="margin:0">Заказы и вал — за 90 дней; тренд — к предыдущим 90; «заснул» — не заказывает вдвое дольше своего обычного интервала.</p></div>
-            <div class="vyrobotka-table-wrap">
-              <table class="quality-table vyrobotka-table">
-                <thead><tr><th>Клиент</th><th>Стадия</th><th>Договор</th><th>Заказов 90 дн.</th><th>Вал 90 дн.</th><th>Тренд</th><th>Дней с заказа</th><th>Долг</th><th>Следующий шаг</th></tr></thead>
-                <tbody id="clients-tbody"><tr><td colspan="9" class="quality-empty">Нет данных.</td></tr></tbody>
-              </table>
-            </div>
-            <div class="vyrobotka-side-head" style="margin-top:16px"><h3>Кандидаты из базы (топ-15)</h3>
-              <p class="vyrobotka-chart-sub" style="margin:0">Часто обращаются в последнее время и ещё не в разделе. Разбирает менеджер на витрине: «взять в работу», «не постоянный», «отложить».</p></div>
-            <div class="vyrobotka-table-wrap">
-              <table class="quality-table vyrobotka-table">
-                <thead><tr><th>Клиент</th><th>Заказов за период</th><th>Недавних</th><th>Вал</th><th>Последний</th><th>Оценка</th></tr></thead>
-                <tbody id="clients-cand-tbody"><tr><td colspan="6" class="quality-empty">—</td></tr></tbody>
-              </table>
-            </div>
-          </article>
-
-          <article id="outsource-body" class="vyrobotka-section" hidden>
-            <header class="vyrobotka-section-head">
-              <h2>Аутсорс мастера</h2>
-              <p id="outsource-meta">Воронка менеджера (облако, живая) и CRM-показатели аутсорсеров (снимок пересборки).</p>
-            </header>
-            <div class="vyrobotka-kpis" id="outsource-kpis" aria-label="Сводка аутсорса"></div>
-            <div id="outsource-warnings"></div>
-            <div class="vyrobotka-side-head">
-              <h3>Аутсорсеры и кандидаты</h3>
-              <p class="vyrobotka-chart-sub" style="margin:0">Возврат = не подлежит ремонту / выдан без ремонта / отказ / на возврат ÷ закрытые · вал — оплачено по закрытым · чистые = вал − выплаты из кассы. Карточки и передачи ведутся на витрине.</p>
-            </div>
-            <div class="vyrobotka-table-wrap">
-              <table class="quality-table vyrobotka-table" id="outsource-table">
-                <thead>
-                  <tr>
-                    <th>Кандидат</th><th>Стадия</th><th>Мастер в CRM</th><th>В работе</th><th>&gt;14 дн.</th><th>Готово</th>
-                    <th>Выдано / возврат</th><th>Возврат</th><th>Вал</th><th>Выплаты</th><th>Чистые</th><th>Пробники · оценка</th>
-                  </tr>
-                </thead>
-                <tbody id="outsource-tbody">
-                  <tr><td colspan="12" class="quality-empty">Нет данных.</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="vyrobotka-side-head" style="margin-top:16px">
-              <h3>Устройства у аутсорсеров сейчас</h3>
-            </div>
-            <div class="vyrobotka-table-wrap">
-              <table class="quality-table vyrobotka-table">
-                <thead><tr><th>Аутсорсер</th><th>№</th><th>Устройство</th><th>Статус</th><th>Дней у мастера</th><th>Дней всего</th></tr></thead>
-                <tbody id="outsource-orders-tbody"><tr><td colspan="6" class="quality-empty">—</td></tr></tbody>
-              </table>
-            </div>
-          </article>
-        </div>
       </section>
 
       <section id="view-finance" class="view">
         <header class="view-header">
-          <h1>Финансы</h1>
+          <h1 data-finance-tab="salary">Зарплаты мастеров</h1>
+          <h1 data-finance-tab="cash" hidden>Сведение касс</h1>
           <p data-finance-tab="salary">
             Зарплаты мастеров: отчёты Али из группы «Борги по зп майстрів…» + выплаты из кассы Gincore →
             сводная таблица долгов. Суммы Али сверяются с отчётами мастеров на Drive.
@@ -785,10 +269,6 @@
             предлагаются повторно.
           </p>
         </header>
-        <nav class="quality-tabs" role="tablist" aria-label="Финансы">
-          <button type="button" class="quality-tab is-active" data-finance-tab="salary" role="tab" aria-selected="true">Зарплаты мастеров</button>
-          <button type="button" class="quality-tab" data-finance-tab="cash" role="tab" aria-selected="false">Сведение касс</button>
-        </nav>
         <section class="salary" id="salary-root">
           <div class="salary-toolbar">
             <button type="button" class="cj-import-btn is-primary" id="salary-recount-btn">Пересчитать</button>
@@ -824,30 +304,91 @@
         </section>
       </section>
 
-      <section id="view-updates" class="view">
-        <header class="view-header">
-          <div class="updates-header-row">
-            <div>
-              <h1>Обновления</h1>
-              <p>
-                Когда последний раз обновлялись модули и снимки витрины. Отсюда же —
-                синхронизация и экспорт в Pages (потом git push).
-              </p>
-            </div>
-            <button type="button" id="updates-refresh-btn" class="cj-import-btn is-muted">Обновить статус</button>
+      <section id="view-status" class="view active">
+        <header class="view-header sys-head">
+          <div>
+            <h1>Состояние системы</h1>
+            <p id="sys-subtitle">Загрузка…</p>
+          </div>
+          <div class="sys-head-actions">
+            <button type="button" class="secondary" id="sys-refresh-btn">Проверить заново</button>
+            <button type="button" class="js-rebuild-btn">Запустить прогон</button>
           </div>
         </header>
-        <p id="updates-status" class="status updates-page-status"></p>
-        <div id="updates-grid" class="updates-grid" aria-live="polite">
-          <p class="quality-empty">Загрузка…</p>
+        <p class="status sys-rebuild-line" id="sys-rebuild-line" hidden></p>
+        <div class="sys-tiles" id="sys-tiles" aria-label="Сводка"></div>
+        <div class="sys-row">
+          <section class="sys-panel sys-panel-wide" aria-labelledby="sys-att-h">
+            <div class="sys-panel-head"><h2 id="sys-att-h">Требует внимания</h2><span id="sys-att-count"></span></div>
+            <div id="sys-attention"><p class="sys-empty">Загрузка…</p></div>
+          </section>
+          <section class="sys-panel" aria-labelledby="sys-conn-h">
+            <div class="sys-panel-head"><h2 id="sys-conn-h">Подключения</h2><button type="button" class="sys-link" data-goto="modules">Настроить</button></div>
+            <div id="sys-connections"><p class="sys-empty">Проверка…</p></div>
+          </section>
         </div>
+        <section class="sys-panel" aria-labelledby="sys-runs-h">
+          <div class="sys-panel-head"><h2 id="sys-runs-h">Последние прогоны</h2><button type="button" class="sys-link" data-goto="journal">Весь журнал</button></div>
+          <div class="sys-table-wrap" id="sys-runs"><p class="sys-empty">Загрузка…</p></div>
+        </section>
+      </section>
+
+      <section id="view-updates" class="view">
+        <header class="view-header sys-head">
+          <div>
+            <h1>Данные и обновления</h1>
+            <p>Каждый блок — одна строка. Подробности и редкие действия — в панели справа (клик по строке).</p>
+          </div>
+          <div class="sys-head-actions">
+            <button type="button" id="updates-refresh-btn" class="secondary">Обновить статус</button>
+            <button type="button" class="js-rebuild-btn">Запустить прогон</button>
+          </div>
+        </header>
+        <p class="status sys-rebuild-line" id="updates-rebuild-line" hidden></p>
+        <div class="upd-toolbar">
+          <div class="upd-filters" id="updates-filters" role="group" aria-label="Фильтр"></div>
+          <label class="upd-search">Поиск <input type="search" id="updates-search" placeholder="название блока" autocomplete="off" /></label>
+        </div>
+        <p id="updates-status" class="status updates-page-status"></p>
+        <div class="upd-layout">
+          <div class="upd-groups" id="updates-grid" aria-live="polite"><p class="sys-empty">Загрузка…</p></div>
+          <aside class="upd-detail" id="updates-detail" aria-label="Подробности блока"><p class="sys-empty">Выберите блок слева.</p></aside>
+        </div>
+      </section>
+
+      <section id="view-journal" class="view">
+        <header class="view-header sys-head">
+          <div>
+            <h1>Сбои и журнал</h1>
+            <p>Прогоны утренней пересборки и ошибки блоков. Повторить блок можно прямо отсюда.</p>
+          </div>
+          <div class="sys-head-actions">
+            <button type="button" class="secondary" id="journal-refresh-btn">Обновить</button>
+          </div>
+        </header>
+        <section class="sys-panel" aria-labelledby="jr-fail-h">
+          <div class="sys-panel-head"><h2 id="jr-fail-h">Сейчас с ошибкой</h2></div>
+          <div id="journal-failing"><p class="sys-empty">Загрузка…</p></div>
+        </section>
+        <section class="sys-panel" aria-labelledby="jr-runs-h">
+          <div class="sys-panel-head"><h2 id="jr-runs-h">Прогоны</h2></div>
+          <div class="sys-table-wrap" id="journal-runs"><p class="sys-empty">Загрузка…</p></div>
+        </section>
+        <section class="sys-panel" aria-labelledby="jr-err-h">
+          <div class="sys-panel-head"><h2 id="jr-err-h">Журнал сбоев</h2></div>
+          <div id="journal-errors"><p class="sys-empty">Загрузка…</p></div>
+        </section>
+        <section class="sys-panel" aria-labelledby="jr-log-h">
+          <div class="sys-panel-head"><h2 id="jr-log-h">Вывод последнего прогона, запущенного кнопкой</h2></div>
+          <pre class="sys-log" id="journal-log">—</pre>
+        </section>
       </section>
 
       <section id="view-feedback" class="view">
         <header class="view-header">
           <div class="updates-header-row">
             <div>
-              <h1>Улучшения</h1>
+              <h1>Заявки сотрудников</h1>
               <p>
                 Дорожная карта заявок пользователей витрины. ИИ уточняет и оформляет заявку,
                 вы решаете: одобрить, взять в работу, отметить готовность или отклонить —
@@ -931,9 +472,14 @@
 
       <section id="view-modules" class="view">
         <header class="view-header">
-          <h1>Модули</h1>
-          <p>Подключайте источники данных. Первый модуль — CRM Gincore.</p>
+          <h1>Подключения</h1>
+          <p>Источники данных и сервисы, с которыми работает Jarvis: настройки и проверка, отвечают ли они.</p>
         </header>
+        <section class="sys-panel" aria-labelledby="conn-check-h">
+          <div class="sys-panel-head"><h2 id="conn-check-h">Проверка подключений</h2><button type="button" class="secondary" id="conn-check-btn">Проверить сейчас</button></div>
+          <div id="conn-check"><p class="sys-empty">Загрузка…</p></div>
+        </section>
+        <h2 class="sys-subhead">Настройки модулей</h2>
         <div id="modules-list" class="cards"></div>
       </section>
 
@@ -961,6 +507,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/app.js?v=20261224-digest1"></script>
+  <script src="/static/app.js?v=20261225-admin1"></script>
 </body>
 </html>

@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import subprocess
+import sys
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -13,6 +16,7 @@ from pydantic import BaseModel, Field
 from core.config import ROOT, WEB_DIR, settings
 from core.crypto import SecretBox
 from core.db import Database
+from core import system_status as system
 from core.llm import LLMService
 from core.vitrine_auth import (
     ACCESS_OPTIONS,
@@ -1915,7 +1919,14 @@ def _read_pages_export_meta(rel: str) -> dict[str, Any]:
 
 @app.get("/api/updates/status")
 async def updates_status() -> dict[str, Any]:
-    """Сводка: когда обновлялись модули и снимки витрины."""
+    """Сводка: когда обновлялись модули и снимки витрины; у каждого блока — группа и состояние."""
+    modules = system.annotate_updates(await _updates_modules())
+    await system.add_errors(db, system.block_errors(modules))
+    return {"ok": True, "modules": modules, "groups": system.GROUP_TITLES, "rebuild": _rebuild_state()}
+
+
+async def _updates_modules() -> list[dict[str, Any]]:
+    """Блоки страницы «Данные и обновления» (без признаков состояния — их добавляет system.annotate_updates)."""
     quality_sync = await db.quality_get_sync_state()
     vyrobotka_sync = await db.vyrobotka_get_sync_state()
     debt_verify = await db.vyrobotka_get_debt_verify_state()
@@ -2177,6 +2188,7 @@ async def updates_status() -> dict[str, Any]:
             ],
             "pages": _read_pages_export_meta("docs/buffer-quality/data.json"),
         },
+        await _reviews_update_card(),
         {
             "id": "vitrine-users",
             "block": "Витрина",
@@ -2192,7 +2204,232 @@ async def updates_status() -> dict[str, Any]:
             "pages": _read_pages_export_meta("docs/auth/users.json"),
         },
     ]
-    return {"ok": True, "modules": modules}
+    return modules
+
+
+async def _reviews_update_card() -> dict[str, Any]:
+    batch = await db.reviews_get_batch() or {}
+    return {
+        "id": "processes-reviews",
+        "block": "Процессы",
+        "title": "Сбор отзывов",
+        "description": (
+            "Пул кандидатов на прозвон для витрины (только «Выдан» без долга). Утренний прогон пересобирает его сам, "
+            "когда непрозвоненных меньше окна витрины или пулу 7 дней. Записи прозвона — в «Работа → Отзывы»."
+        ),
+        "status": "idle",
+        "message": (f"Пул {batch.get('day')}: {batch.get('count') or 0} кандидатов" if batch.get("day") else None),
+        "started_at": None,
+        "finished_at": batch.get("built_at"),
+        "actions": [
+            {"id": "reviews-batch", "label": "Собрать пул", "kind": "primary"},
+            {"id": "reviews-export", "label": "Экспорт в Pages", "kind": "muted"},
+            {"id": "reviews-publish", "label": "Опубликовать витрину отзывов", "kind": "muted"},
+        ],
+        "pages": _read_pages_export_meta("docs/reviews/data.json"),
+    }
+
+
+# ───────────────────────────── пульт системы ─────────────────────────────
+
+_rebuild_proc: subprocess.Popen | None = None
+_rebuild_started_at: str | None = None
+REBUILD_LOG = settings.data_dir / "rebuild_last.log"
+
+
+def _rebuild_state() -> dict[str, Any]:
+    running = _rebuild_proc is not None and _rebuild_proc.poll() is None
+    code = None if (_rebuild_proc is None or running) else _rebuild_proc.returncode
+    return {"running": running, "started_at": _rebuild_started_at, "exit_code": code, "log": str(REBUILD_LOG)}
+
+
+async def _connection_checks() -> list[tuple[str, str, Any]]:
+    async def gincore() -> str:
+        client = await _gincore_client()
+        try:
+            await client.ensure_login()
+        finally:
+            await client.aclose()
+        return "вход выполнен"
+
+    async def worker() -> str:
+        fb = _feedback_client()
+        if not fb.configured:
+            raise RuntimeError("не настроено (.env)")
+        await fb.get_config()
+        return "отвечает"
+
+    async def telegram() -> str:
+        token = (settings.telegram_bot_token_2 or settings.telegram_bot_token or "").strip()
+        if not token:
+            raise RuntimeError("токен бота не задан (.env)")
+        import httpx
+
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(f"https://api.telegram.org/bot{token}/getMe")
+        data = r.json() if r.content else {}
+        if not data.get("ok"):
+            raise RuntimeError(f"Telegram ответил {r.status_code}")
+        return f"бот @{(data.get('result') or {}).get('username') or '—'}"
+
+    async def ai() -> str:
+        app_cfg = await db.get_setting("app", {}) or {}
+        base = (app_cfg.get("llm_base_url") or settings.llm_base_url or "").rstrip("/")
+        key = app_cfg.get("llm_api_key") or settings.llm_api_key or ""
+        if not base:
+            raise RuntimeError("адрес не задан")
+        import httpx
+
+        async with httpx.AsyncClient(timeout=8) as client:
+            r = await client.get(f"{base}/models", headers={"Authorization": f"Bearer {key}"} if key else {})
+        if r.status_code >= 400:
+            raise RuntimeError(f"ответил {r.status_code}")
+        return "отвечает"
+
+    return [
+        ("gincore", "Gincore CRM", gincore),
+        ("worker", "Облако (Worker)", worker),
+        ("telegram", "Telegram-бот", telegram),
+        ("ai", "ИИ", ai),
+    ]
+
+
+def _derived_connections(modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Источники, которые проверяются самой работой блоков: Google Таблицы, Binotel, GitHub Pages."""
+    by_id = {m.get("id"): m for m in modules}
+
+    def from_block(cid: str, title: str, block_id: str) -> dict[str, Any]:
+        m = by_id.get(block_id) or {}
+        ok = m.get("state") != "error"
+        note = "последнее обновление с ошибкой" if not ok else (
+            f"по блоку «{m.get('title')}»" if m.get("updated_at") else "ещё не обновлялось")
+        return {"id": cid, "title": title, "ok": ok, "note": note, "at": m.get("updated_at"), "derived": True}
+
+    pages_at = system.latest_export(modules)
+    return [
+        from_block("sheets", "Google Таблицы", "processes-upsell"),
+        from_block("binotel", "Binotel", "monitor"),
+        {"id": "pages", "title": "GitHub Pages", "ok": True, "note": "последний экспорт снимков", "at": pages_at,
+         "derived": True},
+    ]
+
+
+async def _cash_attention() -> list[dict[str, Any]]:
+    if not cash_auto_service:
+        return []
+    state = await cash_auto_service.get_state()
+    out = []
+    for j in state.get("journals") or []:
+        notes = list(j.get("warnings") or [])
+        mismatch = int((j.get("counts") or {}).get("mismatch") or 0)
+        if mismatch:
+            notes.append(f"сверка «Касса: …» не сошлась: {mismatch}")
+        if notes:
+            out.append({"title": j.get("title"), "warning": "; ".join(notes)})
+    return out
+
+
+@app.get("/api/system/status")
+async def system_status_endpoint(refresh: bool = False) -> dict[str, Any]:
+    """Главная админки: сводка блоков, «требует внимания», подключения, последние прогоны."""
+    modules = system.annotate_updates(await _updates_modules())
+    await system.add_errors(db, system.block_errors(modules))
+    conns = await system.run_checks(await _connection_checks(), refresh=refresh)
+    connections = conns["items"] + _derived_connections(modules)
+    runs = await system.list_runs(db)
+    debt_pending = 0
+    if vyrobotka_service:
+        try:
+            debt_pending = int((await vyrobotka_service.list_debt_pending()).get("count") or 0)
+        except Exception:  # noqa: BLE001
+            debt_pending = 0
+    feedback_new = None
+    fb = _feedback_client()
+    if fb.configured:
+        try:
+            items = await asyncio.wait_for(fb.list_requests(), 10)
+            feedback_new = sum(1 for it in items if it.get("status") == "new")
+        except Exception:  # noqa: BLE001
+            feedback_new = None
+    items = system.attention(
+        modules,
+        last_run=runs[0] if runs else None,
+        connections=connections,
+        cash=await _cash_attention(),
+        debt_pending=debt_pending,
+    )
+    return {
+        "ok": True,
+        "blocks": system.blocks_summary(modules),
+        "attention": items,
+        "connections": connections,
+        "connections_checked_at": conns["checked_at"],
+        "runs": runs[:5],
+        "pages_exported_at": system.latest_export(modules),
+        "debt_pending": debt_pending,
+        "feedback_new": feedback_new,
+        "rebuild": _rebuild_state(),
+    }
+
+
+@app.get("/api/system/connections")
+async def system_connections(refresh: bool = False) -> dict[str, Any]:
+    """Проверка подключений (экран «Подключения»); без refresh — результат последних 5 минут."""
+    modules = system.annotate_updates(await _updates_modules())
+    conns = await system.run_checks(await _connection_checks(), refresh=refresh)
+    return {"ok": True, "items": conns["items"] + _derived_connections(modules), "checked_at": conns["checked_at"]}
+
+
+@app.get("/api/system/journal")
+async def system_journal() -> dict[str, Any]:
+    """Сбои и журнал: прогоны, ошибки шагов и блоков, текущие блоки в ошибке."""
+    modules = system.annotate_updates(await _updates_modules())
+    await system.add_errors(db, system.block_errors(modules))
+    return {
+        "ok": True,
+        "runs": await system.list_runs(db),
+        "errors": await system.list_errors(db),
+        "failing": [m for m in modules if m.get("state") == "error"],
+        "rebuild": _rebuild_state(),
+    }
+
+
+@app.post("/api/system/runs")
+async def system_add_run(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Итог прогона scripts/rebuild.py (скрипт присылает его сам в конце)."""
+    return {"ok": True, "run": await system.add_run(db, body)}
+
+
+@app.post("/api/system/rebuild")
+async def system_rebuild_start() -> dict[str, Any]:
+    """Запустить scripts/rebuild.py -y в фоне (тот же полный прогон, что из терминала); вывод — в rebuild_last.log."""
+    global _rebuild_proc, _rebuild_started_at
+    if _rebuild_state()["running"]:
+        return {"ok": True, "started": False, "rebuild": _rebuild_state()}
+    REBUILD_LOG.parent.mkdir(parents=True, exist_ok=True)
+    log = open(REBUILD_LOG, "w", encoding="utf-8")  # noqa: SIM115 — файл держит дочерний процесс
+    _rebuild_proc = subprocess.Popen(
+        [sys.executable, str(ROOT / "scripts" / "rebuild.py"), "-y", "--base", f"http://127.0.0.1:{settings.port}"],
+        cwd=str(ROOT),
+        stdout=log,
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        env={**os.environ, "PYTHONUNBUFFERED": "1"},  # вывод в журнал по строке, а не пачками
+    )
+    log.close()
+    _rebuild_started_at = system.now_iso()
+    return {"ok": True, "started": True, "rebuild": _rebuild_state()}
+
+
+@app.get("/api/system/rebuild")
+async def system_rebuild_status(tail: int = 40) -> dict[str, Any]:
+    lines: list[str] = []
+    if REBUILD_LOG.is_file():
+        try:
+            lines = REBUILD_LOG.read_text(encoding="utf-8", errors="replace").splitlines()[-max(1, min(tail, 400)):]
+        except OSError:
+            lines = []
+    return {"ok": True, "rebuild": _rebuild_state(), "tail": lines}
 
 
 @app.get("/api/vitrine/access-options")
