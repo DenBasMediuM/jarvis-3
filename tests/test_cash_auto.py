@@ -46,18 +46,30 @@ def test_match_lines():
         {"id": "op-0", "action": "cash_in", "order_id": "125899", "amount": 2500, "raw": "125899 +2500"},
         {"id": "op-1", "action": "card_in", "order_id": "126277", "amount": 2700, "raw": "126277 +2700 на карту"},
         {"id": "op-2", "action": "cash_out", "order_id": None, "amount": 1000, "raw": "-1000 грн Петренко аванс"},
+        {"id": "op-4", "action": "cash_out", "order_id": None, "amount": 1000, "raw": "-1000 Вовчук"},
+        {"id": "op-5", "action": "cash_out", "order_id": "120088", "amount": 1600, "raw": "120088 - 1600 - тонер"},
+        {"id": "op-6", "action": "cash_out", "order_id": None, "amount": 50, "raw": "50 грн курьер"},
         {"id": "op-3", "action": "cash_in", "order_id": "125454", "amount": 3600, "raw": "125454 +3600"},
         {"id": "u-0", "action": "ignore", "amount": 884, "raw": "Касса: 884", "is_checkpoint": True},
     ]
     txs = [
         {"id": "1", "movement": "1, Сегодня Каретный new ← Оплаты за заказы с сайта Заказ: 125899", "income": 2500, "expense": 0},
         {"id": "2", "movement": "2, Сегодня (2 транз.) Заказ: 126277", "income": 3450, "expense": 0},
-        {"id": "3", "movement": "3, Сегодня Каретный new → Зарплаты", "income": 0, "expense": 1000},
+        {"id": "5", "movement": "5, Сегодня Каретный new → Зарплаты", "income": 0, "expense": 1000,
+         "contractor": "Садоян Дмитрий", "note": "-1000 грн Са..."},   # другой аванс на ту же сумму
+        {"id": "3", "movement": "3, Сегодня Каретный new → Зарплаты", "income": 0, "expense": 1000,
+         "contractor": "Петренко Иван", "note": "-1000 грн Петренко..."},
         {"id": "4", "movement": "4, Сегодня Каретный new ← Оплаты за заказы с сайта Заказ: 999", "income": 3600, "expense": 0},
+        {"id": "6", "movement": "6, Сегодня Каретный new → Оплата заказа поставщику Зак. пост.: 130336", "income": 0,
+         "expense": 1600, "contractor": "prom.ua", "note": "Выплата за з..."},
+        {"id": "7", "movement": "7, Сегодня Каретный new → Почтовые расходы, логистика", "income": 0, "expense": 50,
+         "contractor": "курьер", "note": ""},
     ]
     matched, hints = match_lines(lines, txs, "Каретный new", "Каретный, безнал")
-    assert set(matched) == {"op-0", "op-2"}
+    assert set(matched) == {"op-0", "op-2", "op-5", "op-6"}
     assert matched["op-0"]["id"] == "1" and matched["op-2"]["id"] == "3"
+    assert matched["op-5"]["id"] == "6" and matched["op-6"]["id"] == "7"
+    assert "op-4" not in matched                       # «-1000 Вовчук» ≠ аванс Садояну на ту же сумму
     assert "op-3" not in matched                       # сумма та же, но квитанция другая
     assert "3450" in hints["op-1"]                      # по квитанции уже есть другая оплата
 
