@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,560;9..144,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261120-refund2" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261224-salary1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -769,11 +769,33 @@
       <section id="view-finance" class="view">
         <header class="view-header">
           <h1>Финансы</h1>
-          <p>Раздел в подготовке — сюда позже попадут финансовые отчёты и касса.</p>
+          <p>
+            Зарплаты мастеров: отчёты Али из группы «Борги по зп майстрів…» + выплаты из кассы Gincore →
+            сводная таблица долгов. Суммы Али сверяются с отчётами мастеров на Drive.
+          </p>
         </header>
-        <div class="finance-empty">
-          <p class="quality-empty">Пока пусто. Блок зарезервирован под будущие модули.</p>
-        </div>
+        <section class="salary" id="salary-root">
+          <div class="salary-toolbar">
+            <button type="button" class="cj-import-btn is-primary" id="salary-recount-btn">Пересчитать</button>
+            <button type="button" class="cj-import-btn is-success" id="salary-commit-btn" disabled>Зафиксировать</button>
+            <button type="button" class="cj-import-btn is-muted" id="salary-send-btn" disabled>Отправить в чат</button>
+            <span class="status" id="salary-status"></span>
+          </div>
+          <div id="salary-main"><p class="quality-empty">Загрузка…</p></div>
+          <details class="salary-box" id="salary-masters-box">
+            <summary>Мастера и настройки</summary>
+            <div id="salary-settings"></div>
+            <div id="salary-masters"></div>
+          </details>
+          <details class="salary-box" id="salary-start-box">
+            <summary>Стартовая точка (итоги последней таблицы)</summary>
+            <div id="salary-start"></div>
+          </details>
+          <details class="salary-box" id="salary-import-box">
+            <summary>История чата до подключения бота</summary>
+            <div id="salary-import"></div>
+          </details>
+        </section>
       </section>
 
       <section id="view-updates" class="view">
@@ -913,6 +935,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/app.js?v=20261224-cash1"></script>
+  <script src="/static/app.js?v=20261224-salary1"></script>
 </body>
 </html>

@@ -37,8 +37,11 @@ export function messageContent(msg) {
   if (Array.isArray(msg?.photo) && msg.photo.length) f = msg.photo[msg.photo.length - 1]; // самый крупный размер
   else for (const k of ["voice", "video_note", "video", "document", "audio", "animation", "sticker"]) if (msg?.[k]?.file_id) { f = msg[k]; break; }
   if (!text && !f) return null;
+  const r = msg?.reply_to_message;
+  const rt = isReply(msg) ? (typeof r?.text === "string" ? r.text : typeof r?.caption === "string" ? r.caption : "") : "";
   return {
     text: text || null,
+    reply_text: rt ? [...rt].slice(0, 500).join("") : null,
     file_id: f?.file_id || null,
     file_unique_id: f?.file_unique_id || null,
     file_name: f?.file_name ? String(f.file_name).slice(0, 200) : null,
@@ -102,6 +105,7 @@ export function parseUpdate(update) {
       kind: messageKind(msg),
       length: [...text].length,
       is_reply: isReply(msg) ? 1 : 0,
+      reply_to: isReply(msg) ? msg.reply_to_message.message_id ?? null : null,
       is_forward: msg.forward_origin || msg.forward_date ? 1 : 0,
       media_group_id: msg.media_group_id ? String(msg.media_group_id) : null,
       thread_id: msg.is_topic_message ? msg.message_thread_id ?? null : null,

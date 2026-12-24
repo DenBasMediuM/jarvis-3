@@ -71,6 +71,11 @@ function showView(view, opts = {}) {
   } else {
     stopUpdatesPoll();
   }
+  if (resolved === "finance") {
+    loadSalary();
+  } else {
+    stopSalaryPoll();
+  }
 }
 
 function setProcessesTab(tab) {
@@ -8175,4 +8180,324 @@ $("#diag-sync-btn")?.addEventListener("click", async () => {
   } catch (err) {
     if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
   }
+});
+
+
+// ---------- Финансы: зарплаты мастеров ----------
+
+let salaryState = null;
+let salaryPoll = null;
+const SALARY_STATUS = {
+  ok: ["✓", "совпало"],
+  diff: ["⚠", "расхождение"],
+  no_total: ["…", "итога нет"],
+  no_report: ["⚠", "нет в отчёте"],
+  no_ali: ["?", "нет у Али"],
+  no_folder: ["—", "нет папки"],
+};
+
+function salaryMoney(v) {
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  if (!n) return "0";
+  return n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+}
+
+function salaryDate(iso, withTime = true) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return withTime
+    ? d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("ru-RU");
+}
+
+async function salaryApi(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers: opts.body ? { "Content-Type": "application/json" } : undefined,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
+  return data;
+}
+
+function stopSalaryPoll() {
+  if (salaryPoll) clearInterval(salaryPoll);
+  salaryPoll = null;
+}
+
+async function loadSalary({ quiet = false } = {}) {
+  const statusEl = $("#salary-status");
+  try {
+    salaryState = await salaryApi("/api/salary/state");
+    renderSalary();
+    const sync = salaryState.sync || {};
+    if (sync.status === "running") {
+      if (statusEl) statusEl.textContent = sync.message || "Считаю…";
+      if (!salaryPoll) salaryPoll = setInterval(() => loadSalary({ quiet: true }), 2000);
+    } else {
+      stopSalaryPoll();
+      if (statusEl && !quiet) {
+        statusEl.textContent = sync.status === "error" ? `Ошибка: ${sync.message || ""}` : "";
+      } else if (statusEl && sync.status === "error") {
+        statusEl.textContent = `Ошибка: ${sync.message || ""}`;
+      } else if (statusEl && quiet) {
+        statusEl.textContent = sync.message || "";
+      }
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
+  }
+}
+
+function salaryChecksCell(checks) {
+  if (!checks || !checks.length) return "";
+  return checks
+    .map((c) => {
+      const [icon, title] = SALARY_STATUS[c.status] || ["", c.status];
+      return `<span class="salary-check is-${escapeHtml(c.status)}" title="${escapeHtml(`${c.label} ${title}: ${c.note || ""}`)}">${icon}&nbsp;${escapeHtml(c.label || "")}</span>`;
+    })
+    .join(" ");
+}
+
+function salaryDetails(r) {
+  const parts = [];
+  if (r.added_items && r.added_items.length) {
+    parts.push(
+      `<div><b>Добавилось (сообщения Али):</b> ${r.added_items
+        .map((x) => `${escapeHtml(x.label)} — ${salaryMoney(x.amount)}${x.before ? ` (было ${salaryMoney(x.before)}, +${salaryMoney(x.delta)})` : ""}`)
+        .join("; ")}</div>`,
+    );
+  }
+  if (r.payouts && r.payouts.length) {
+    parts.push(
+      `<div><b>Выдано (Gincore):</b> ${r.payouts
+        .map((x) => `${escapeHtml(x.date || "")} — ${salaryMoney(x.amount)} · ${escapeHtml(x.contractor)}${x.note ? ` · ${escapeHtml(x.note)}` : ""}`)
+        .join("; ")}</div>`,
+    );
+  }
+  if (r.checks && r.checks.length) {
+    parts.push(
+      `<div><b>Отчёты мастера:</b><ul>${r.checks
+        .map((c) => {
+          const [icon, title] = SALARY_STATUS[c.status] || ["", c.status];
+          const link = c.file_id ? ` · <a href="https://drive.google.com/open?id=${encodeURIComponent(c.file_id)}" target="_blank" rel="noopener">${escapeHtml(c.file || "файл")}</a>` : "";
+          return `<li class="salary-check is-${escapeHtml(c.status)}">${icon} ${escapeHtml(c.label || "")} ${escapeHtml(title)}: ${escapeHtml(c.note || "")}${link}</li>`;
+        })
+        .join("")}</ul></div>`,
+    );
+  }
+  return parts.join("") || "<div>Изменений нет.</div>";
+}
+
+function salaryTable(rows, { withChecks = false, onlyTotal = false } = {}) {
+  if (!rows || !rows.length) return `<p class="quality-empty">Нет строк.</p>`;
+  const head = onlyTotal
+    ? "<th>Сотрудник</th><th>Итог</th>"
+    : `<th>Сотрудник</th><th>Было</th><th>Добавилось</th><th>Выдано</th><th>Итог</th>${withChecks ? "<th>Проверка по отчётам</th>" : ""}`;
+  const body = rows
+    .map((r, i) => {
+      if (onlyTotal) return `<tr><td>${escapeHtml(r.name || "")}</td><td class="num">${salaryMoney(r.total)}</td></tr>`;
+      const neg = Number(r.total) < 0 ? " is-neg" : "";
+      return `<tr class="salary-row" data-i="${i}"><td>${escapeHtml(r.name || "")}</td><td class="num">${salaryMoney(r.was)}</td><td class="num">${r.added ? salaryMoney(r.added) : ""}</td><td class="num">${r.paid ? salaryMoney(r.paid) : ""}</td><td class="num${neg}"><b>${salaryMoney(r.total)}</b></td>${withChecks ? `<td>${salaryChecksCell(r.checks)}</td>` : ""}</tr>
+      <tr class="salary-detail" data-i="${i}" hidden><td colspan="${withChecks ? 6 : 5}">${salaryDetails(r)}</td></tr>`;
+    })
+    .join("");
+  return `<table class="salary-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function salaryStavka(rows) {
+  if (!rows || !rows.length) return "";
+  const body = rows
+    .map((r) => {
+      const bal = Number(r.balance);
+      const txt = bal < 0 ? `перебрал ${salaryMoney(-bal)}` : bal > 0 ? `недобрал ${salaryMoney(bal)}` : "в расчёте";
+      return `<tr><td>${escapeHtml(r.name)}</td><td class="num">${salaryMoney(r.rate)}</td><td>${escapeHtml(r.rate_from || "")} (${r.months} мес.)</td><td class="num">${salaryMoney(r.due)}</td><td class="num">${salaryMoney(r.paid)}</td><td class="num${bal < 0 ? " is-neg" : ""}"><b>${txt}</b></td><td class="num">${salaryMoney(r.paid_this_month)}</td></tr>`;
+    })
+    .join("");
+  return `<h3>Ставка</h3><table class="salary-table"><thead><tr><th>Мастер</th><th>Ставка</th><th>С месяца</th><th>Положено</th><th>Выдано</th><th>Сальдо</th><th>В этом месяце взял</th></tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function salaryIssues(d) {
+  const out = [];
+  if (d.unmatched && d.unmatched.length) {
+    out.push(
+      `<div class="salary-issue"><b>Выплаты без мастера (${d.unmatched.length})</b> — укажите контрагента в настройках мастера, иначе после фиксации они не попадут в таблицу:<ul>${d.unmatched
+        .map((x) => `<li>${escapeHtml(x.date || "")} — ${salaryMoney(x.amount)} · ${escapeHtml(x.contractor || "без контрагента")}${x.note ? ` · ${escapeHtml(x.note)}` : ""}</li>`)
+        .join("")}</ul></div>`,
+    );
+  }
+  if (d.unknown && d.unknown.length) {
+    out.push(
+      `<div class="salary-issue"><b>Не узнал мастера в сообщениях Али</b> — добавьте вариант написания:<ul>${d.unknown
+        .map((x) => `<li>${salaryDate(x.at)} — «${escapeHtml(x.line)}»</li>`)
+        .join("")}</ul></div>`,
+    );
+  }
+  if (d.unresolved && d.unresolved.length) {
+    out.push(
+      `<div class="salary-issue"><b>Ответы с суммами, у которых не понял период</b>:<ul>${d.unresolved
+        .map((x) => `<li>${salaryDate(x.at)} — «${escapeHtml(x.text)}»</li>`)
+        .join("")}</ul></div>`,
+    );
+  }
+  if (d.warnings && d.warnings.length) {
+    out.push(`<div class="salary-issue"><b>Предупреждения</b><ul>${d.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul></div>`);
+  }
+  return out.join("");
+}
+
+function renderSalary() {
+  const st = salaryState || {};
+  const main = $("#salary-main");
+  const recs = st.recounts || [];
+  const last = recs[recs.length - 1];
+  const draft = st.draft;
+  const running = (st.sync || {}).status === "running";
+  $("#salary-recount-btn").disabled = running || !recs.length;
+  $("#salary-commit-btn").disabled = running || !draft;
+  $("#salary-send-btn").disabled = running || !last || last.kind !== "recount";
+  let html = "";
+  if (!recs.length) {
+    html = `<p class="quality-empty">Сначала добавьте мастеров и задайте стартовую точку — итоги последней таблицы (ниже).</p>`;
+  } else if (draft) {
+    html += `<p class="salary-caption">Расчёт ${salaryDate(draft.at)} · от пересчёта ${salaryDate(draft.prev_at)} · выплаты с ${escapeHtml(draft.tx_from)} · сообщений ${draft.messages}. Не зафиксирован: «Зафиксировать» сделает его точкой отсчёта для следующего.</p>`;
+    html += salaryTable(draft.rows, { withChecks: true });
+    html += salaryStavka(draft.stavka);
+    html += salaryIssues(draft);
+  } else {
+    html += `<p class="salary-caption">Последний пересчёт: ${salaryDate(last.at)}${last.kind === "start" ? " (стартовая точка)" : ""}. Нажмите «Пересчитать».</p>`;
+    html += salaryTable(last.rows, { onlyTotal: last.kind === "start" });
+    html += salaryStavka(last.stavka);
+  }
+  if (recs.length) {
+    html += `<details class="salary-box"><summary>История пересчётов (${recs.length})</summary><ul>${recs
+      .map((r) => `<li>${salaryDate(r.at)} — ${r.kind === "start" ? "стартовая точка" : "пересчёт"}</li>`)
+      .join("")}</ul><button type="button" class="cj-import-btn is-muted" id="salary-undo-btn">Отменить последний</button></details>`;
+  }
+  main.innerHTML = html;
+  main.querySelectorAll(".salary-row").forEach((tr) =>
+    tr.addEventListener("click", () => {
+      const det = main.querySelector(`.salary-detail[data-i="${tr.dataset.i}"]`);
+      if (det) det.hidden = !det.hidden;
+    }),
+  );
+  $("#salary-undo-btn")?.addEventListener("click", async () => {
+    if (!confirm("Удалить последний пересчёт? Следующий расчёт пойдёт от предыдущего.")) return;
+    await salaryAction(() => salaryApi("/api/salary/recounts/last", { method: "DELETE" }));
+  });
+  renderSalarySettings();
+}
+
+function renderSalarySettings() {
+  const st = salaryState || {};
+  const cfg = st.config || {};
+  const masters = cfg.masters || [];
+  $("#salary-settings").innerHTML = `<div class="salary-form">
+    <label>Группа Telegram (chat id) <input id="salary-chat-id" value="${escapeHtml(cfg.chat_id ?? "")}" /></label>
+    <label>Статья зарплат в Gincore (id) <input id="salary-category" value="${escapeHtml(cfg.category_id ?? "")}" /></label>
+    <button type="button" class="cj-import-btn is-muted" id="salary-settings-save">Сохранить</button></div>`;
+  $("#salary-settings-save").addEventListener("click", () =>
+    salaryAction(() =>
+      salaryApi("/api/salary/settings", { method: "POST", body: { chat_id: $("#salary-chat-id").value, category_id: $("#salary-category").value } }),
+    ),
+  );
+  const row = (m) => `<tr data-id="${escapeHtml(m.id || "")}">
+    <td><input data-f="name" value="${escapeHtml(m.name || "")}" placeholder="Фамилия Имя" /></td>
+    <td><input data-f="aliases" value="${escapeHtml((m.aliases || []).join(", "))}" placeholder="через запятую" /></td>
+    <td><input data-f="contractor" value="${escapeHtml(m.contractor || "")}" placeholder="авто по фамилии" /></td>
+    <td><select data-f="scheme"><option value="reports"${m.scheme !== "stavka" ? " selected" : ""}>по отчётам</option><option value="stavka"${m.scheme === "stavka" ? " selected" : ""}>ставка</option></select></td>
+    <td><input data-f="rate" type="number" value="${m.rate || ""}" placeholder="в месяц" /></td>
+    <td><input data-f="rate_from" type="month" value="${escapeHtml(m.rate_from || "")}" /></td>
+    <td><input data-f="opening" type="number" value="${m.opening || ""}" placeholder="0" /></td>
+    <td><input data-f="drive_folder" value="${escapeHtml(m.drive_folder || "")}" placeholder="авто по фамилии" /></td>
+    <td><input data-f="active" type="checkbox"${m.active !== false ? " checked" : ""} /></td>
+    <td class="salary-actions"><button type="button" class="cj-import-btn is-muted" data-act="save">Сохранить</button>${m.id ? `<button type="button" class="cj-import-btn is-skip" data-act="del">Удалить</button>` : ""}</td></tr>`;
+  $("#salary-masters").innerHTML = `<table class="salary-table salary-masters"><thead><tr><th>Мастер</th><th>Варианты написания у Али</th><th>Контрагент Gincore</th><th>Схема</th><th>Ставка</th><th>Ставка с</th><th>Сальдо на старт ставки</th><th>Папка Drive</th><th>Активен</th><th></th></tr></thead><tbody>${masters
+    .map(row)
+    .join("")}${row({ active: true })}</tbody></table>
+    <p class="salary-hint">Ставка: сальдо = «Сальдо на старт» + ставка × месяцев (с «Ставка с» по текущий) − выдано; плюс — недобрал, минус — перебрал. Суммы Али по мастерам на ставке в таблицу не идут.</p>`;
+  $("#salary-masters").querySelectorAll("tr[data-id]").forEach((tr) => {
+    tr.querySelector('[data-act="save"]')?.addEventListener("click", () => {
+      const body = { id: tr.dataset.id || undefined };
+      tr.querySelectorAll("[data-f]").forEach((el) => {
+        const f = el.dataset.f;
+        if (el.type === "checkbox") body[f] = el.checked;
+        else if (el.type === "number") body[f] = el.value === "" ? 0 : Number(el.value);
+        else body[f] = el.value;
+      });
+      salaryAction(() => salaryApi("/api/salary/masters", { method: "POST", body }));
+    });
+    tr.querySelector('[data-act="del"]')?.addEventListener("click", () => {
+      if (!confirm("Удалить мастера из списка? (лучше снять «Активен», если он просто не работает)")) return;
+      salaryAction(() => salaryApi(`/api/salary/masters/${encodeURIComponent(tr.dataset.id)}`, { method: "DELETE" }));
+    });
+  });
+  // стартовая точка
+  const recs = st.recounts || [];
+  const first = recs[0];
+  const startTotals = {};
+  (first?.rows || []).forEach((r) => (startTotals[r.master_id] = r.total));
+  $("#salary-start").innerHTML = `<p class="salary-hint">Итоги последней таблицы, которую вы отправили в группу. Всё, что Аля написала до этого времени, считается уже учтённым; выплаты считаются с указанной даты. Сохранение удаляет все пересчёты.</p>
+    <div class="salary-form"><label>Время таблицы <input id="salary-start-at" type="datetime-local" value="" /></label>
+    <label>Выплаты считать с <input id="salary-start-tx" type="date" value="${escapeHtml(first?.tx_from || "")}" /></label></div>
+    <table class="salary-table"><thead><tr><th>Мастер</th><th>Итог в таблице</th></tr></thead><tbody>${masters
+      .filter((m) => m.scheme !== "stavka")
+      .map((m) => `<tr><td>${escapeHtml(m.name)}</td><td><input type="number" data-start="${escapeHtml(m.id)}" value="${startTotals[m.id] ?? ""}" /></td></tr>`)
+      .join("")}</tbody></table>
+    <button type="button" class="cj-import-btn is-muted" id="salary-start-save">Сохранить стартовую точку</button>`;
+  $("#salary-start-save").addEventListener("click", () => {
+    const at = $("#salary-start-at").value;
+    const tx = $("#salary-start-tx").value;
+    if (!at || !tx) return alert("Укажите время таблицы и дату начала выплат");
+    if (recs.length && !confirm("Стартовая точка заменит все пересчёты. Продолжить?")) return;
+    const totals = {};
+    document.querySelectorAll("[data-start]").forEach((el) => {
+      if (el.value !== "") totals[el.dataset.start] = Number(el.value);
+    });
+    salaryAction(() => salaryApi("/api/salary/baseline", { method: "POST", body: { at, tx_from: tx, totals } }));
+  });
+  const imp = st.import || {};
+  $("#salary-import").innerHTML = `<p class="salary-hint">Бот видит группу только с момента подключения. Более ранние сообщения вставьте текстом (скопировав из Telegram, формат «[18.12.2026 18:53] Аля: …»). Сейчас: ${imp.messages ? `${imp.messages} сообщ., ${salaryDate(imp.from)} — ${salaryDate(imp.to)}` : "нет"}.</p>
+    <textarea id="salary-import-text" rows="6" placeholder="[18.12.2026 18:53] Аля: ЗВІТ 09-15 …"></textarea>
+    <button type="button" class="cj-import-btn is-muted" id="salary-import-btn">Загрузить историю</button>`;
+  $("#salary-import-btn").addEventListener("click", () =>
+    salaryAction(async () => {
+      const r = await salaryApi("/api/salary/import", { method: "POST", body: { text: $("#salary-import-text").value } });
+      const res = r.result || {};
+      $("#salary-status").textContent = `Загружено сообщений: ${res.messages}, строк отчётов: ${res.entries}${res.unknown?.length ? `, не узнал: ${res.unknown.map((u) => u.name).join(", ")}` : ""}`;
+      return r;
+    }, { keepStatus: true }),
+  );
+}
+
+async function salaryAction(fn, { keepStatus = false } = {}) {
+  const statusEl = $("#salary-status");
+  try {
+    if (!keepStatus) statusEl.textContent = "…";
+    await fn();
+    if (!keepStatus) statusEl.textContent = "Сохранено";
+  } catch (err) {
+    statusEl.textContent = `Ошибка: ${err.message || err}`;
+  }
+  await loadSalary({ quiet: true });
+}
+
+$("#salary-recount-btn")?.addEventListener("click", async () => {
+  try {
+    await salaryApi("/api/salary/recount", { method: "POST" });
+  } catch (err) {
+    $("#salary-status").textContent = `Ошибка: ${err.message || err}`;
+  }
+  await loadSalary({ quiet: true });
+});
+$("#salary-commit-btn")?.addEventListener("click", () => {
+  if (!confirm("Зафиксировать расчёт? Он станет точкой отсчёта («Было») для следующего.")) return;
+  salaryAction(() => salaryApi("/api/salary/commit", { method: "POST" }));
+});
+$("#salary-send-btn")?.addEventListener("click", () => {
+  if (!confirm("Отправить таблицу последнего пересчёта в группу Telegram?")) return;
+  salaryAction(() => salaryApi("/api/salary/send", { method: "POST" }));
 });

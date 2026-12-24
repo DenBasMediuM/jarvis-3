@@ -22,8 +22,9 @@ async def send_telegram_message(
     *,
     chat_id: str | None = None,
     parse_mode: str | None = None,
+    token: str | None = None,
 ) -> dict[str, Any]:
-    token = (settings.telegram_bot_token or "").strip()
+    token = (token or settings.telegram_bot_token or "").strip()
     chat = (chat_id or settings.telegram_chat_id or "").strip()
     if not token or not chat:
         raise RuntimeError(

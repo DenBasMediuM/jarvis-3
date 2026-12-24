@@ -27,7 +27,7 @@ from modules import load_modules
 from modules.base import BaseModule, ToolSpec
 from modules.cash_journal.parser import is_parts_attach_line
 from modules.gincore.module import GincoreModule
-from core.telegram import send_telegram_messages, telegram_configured
+from core.telegram import send_telegram_message, send_telegram_messages, telegram_configured
 from modules.gincore.quality import QualityService, compute_quality_metrics
 from modules.gincore.quality_tg import format_quality_analysis_tg_blocks
 from modules.gincore.branch_kpi import BranchKpiService
@@ -39,6 +39,7 @@ from modules.logistics import LogisticsService
 from modules.monitor.binotel import BinotelClient
 from modules.monitor.service import MonitorService
 from modules.outsource import OutsourceService
+from modules.salary import SalaryService
 from modules.masters_kpi.service import MastersKpiService
 from modules.vyrobotka.service import VyrobotkaService
 from modules.reviews.service import ReviewsService
@@ -65,6 +66,7 @@ clients_service: ClientsService | None = None
 diag_service: DiagService | None = None
 logistics_service: LogisticsService | None = None
 monitor_service: MonitorService | None = None
+salary_service: SalaryService | None = None
 tech_service: TechService | None = None
 masters_kpi_service: MastersKpiService | None = None
 reviews_service: ReviewsService | None = None
@@ -175,7 +177,7 @@ async def build_llm() -> LLMService:
 async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
-    global logistics_service, monitor_service
+    global logistics_service, monitor_service, salary_service
     global tech_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
@@ -249,6 +251,18 @@ async def lifespan(_: FastAPI):
         gincore_client_factory=_outsource_gincore,
         feedback_client_factory=_feedback_client,
         binotel_client_factory=lambda: BinotelClient(settings.binotel_api_key, settings.binotel_api_secret),
+    )
+    async def _salary_send(text: str, *, chat_id: str, parse_mode: str | None = None):
+        return await send_telegram_message(
+            text, chat_id=chat_id, parse_mode=parse_mode, token=settings.telegram_bot_token_2 or None
+        )
+
+    salary_service = SalaryService(
+        db,
+        gincore_client_factory=_outsource_gincore,
+        feedback_client_factory=_feedback_client,
+        drive_settings_factory=lambda: get_module_settings("vyrobotka"),
+        send_message=_salary_send,
     )
     tech_service = TechService(
         db,
@@ -830,6 +844,107 @@ async def monitor_sync_start(body: MonitorSyncBody | None = None) -> dict[str, A
     try:
         return await monitor_service.sync(include_old=body.include_old if body else None)
     except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+
+
+# ---------- Зарплаты мастеров (Финансы) ----------
+
+
+def _salary() -> SalaryService:
+    if not salary_service:
+        raise HTTPException(503, "Модуль «Зарплаты мастеров» не готов")
+    return salary_service
+
+
+async def _salary_call(coro: Any) -> dict[str, Any]:
+    try:
+        res = await coro
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return res if isinstance(res, dict) and "ok" in res else {"ok": True, "result": res}
+
+
+class SalarySettingsBody(BaseModel):
+    chat_id: str | None = None
+    category_id: str | None = None
+
+
+class SalaryMasterBody(BaseModel):
+    id: str | None = None
+    name: str
+    aliases: list[str] | str | None = None
+    contractor: str | None = None
+    scheme: str | None = None
+    rate: float | None = None
+    rate_from: str | None = None
+    opening: float | None = None
+    drive_folder: str | None = None
+    active: bool | None = None
+
+
+class SalaryImportBody(BaseModel):
+    text: str
+
+
+class SalaryBaselineBody(BaseModel):
+    at: str            # местное время таблицы, ГГГГ-ММ-ДДTЧЧ:ММ
+    tx_from: str       # с какой даты считать выплаты, ГГГГ-ММ-ДД
+    totals: dict[str, float]
+
+
+@app.get("/api/salary/state")
+async def salary_state() -> dict[str, Any]:
+    return await _salary().get_state()
+
+
+@app.post("/api/salary/settings")
+async def salary_settings(body: SalarySettingsBody) -> dict[str, Any]:
+    return await _salary_call(_salary().save_settings(chat_id=body.chat_id, category_id=body.category_id))
+
+
+@app.post("/api/salary/masters")
+async def salary_master_save(body: SalaryMasterBody) -> dict[str, Any]:
+    return await _salary_call(_salary().save_master(body.model_dump(exclude_none=True)))
+
+
+@app.delete("/api/salary/masters/{master_id}")
+async def salary_master_delete(master_id: str) -> dict[str, Any]:
+    return await _salary_call(_salary().delete_master(master_id))
+
+
+@app.post("/api/salary/import")
+async def salary_import(body: SalaryImportBody) -> dict[str, Any]:
+    return await _salary_call(_salary().import_chat(body.text))
+
+
+@app.post("/api/salary/baseline")
+async def salary_baseline(body: SalaryBaselineBody) -> dict[str, Any]:
+    try:
+        return await _salary_call(_salary().create_baseline(body.at, body.tx_from, body.totals))
+    except (TypeError, KeyError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/salary/recount")
+async def salary_recount() -> dict[str, Any]:
+    return await _salary_call(_salary().recount())
+
+
+@app.post("/api/salary/commit")
+async def salary_commit() -> dict[str, Any]:
+    return await _salary_call(_salary().commit_draft())
+
+
+@app.delete("/api/salary/recounts/last")
+async def salary_delete_last() -> dict[str, Any]:
+    return await _salary_call(_salary().delete_last_recount())
+
+
+@app.post("/api/salary/send")
+async def salary_send() -> dict[str, Any]:
+    try:
+        return await _salary_call(_salary().send_to_chat())
+    except RuntimeError as exc:
         raise HTTPException(400, str(exc)) from exc
 
 

@@ -412,6 +412,7 @@ CREATE TABLE IF NOT EXISTS tg_messages (
   thread_id INTEGER,              -- тема форума
   edited_at TEXT,
   edit_count INTEGER NOT NULL DEFAULT 0,
+  reply_to INTEGER,               -- message_id сообщения, на которое ответили (0014)
   PRIMARY KEY (chat_id, message_id)
 );
 CREATE INDEX IF NOT EXISTS idx_tg_messages_at ON tg_messages(at);
@@ -428,6 +429,7 @@ CREATE TABLE IF NOT EXISTS tg_texts (
   file_name TEXT,
   mime_type TEXT,
   file_size INTEGER,
+  reply_text TEXT,                -- начало текста сообщения, на которое ответили (до 500 символов, 0014)
   PRIMARY KEY (chat_id, message_id)
 );
 

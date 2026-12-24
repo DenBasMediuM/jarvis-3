@@ -152,6 +152,7 @@ curl -s "https://api.telegram.org/bot$TOKEN/setWebhook" \
 |---|---|---|
 | POST | `/tg/webhook` | обновления Telegram; заголовок `X-Telegram-Bot-Api-Secret-Token` = `TG_WEBHOOK_SECRET` |
 | GET | `/admin/tg/summary?days=7` | для Jarvis (`ADMIN_KEY`): чаты и авторы с числом сообщений за N дней (≤ 90) |
+| GET | `/admin/tg/messages?chat_id=…&since=ISO` | для Jarvis (`ADMIN_KEY`): сообщения одного чата — текст (последняя версия и первая), автор, `reply_to` и `reply_text` (начало сообщения, на которое ответили; миграция 0014), до 5000 |
 
 ## Монитор СЦ: привязки менеджеров (`src/monitor.js`)
 
