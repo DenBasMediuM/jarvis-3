@@ -60,3 +60,65 @@ def test_auto_pool_rebuilds_old_pool_and_warns_when_few():
     tickets = [str(i) for i in range(QUEUE_SIZE + 5)]
     res, calls = run(FakeDb((date.today() - timedelta(days=7)).isoformat(), tickets, called=[]), rebuilt_count=4)
     assert res["rebuilt"] and "пулу 7 дн." in res["message"] and "мало кандидатов" in res["message"]
+
+
+def test_update_card_message_uses_saved_pool_description():
+    from core.main import _reviews_card_message
+
+    assert _reviews_card_message({}) is None
+    saved = {"day": "2026-12-25", "message": "Пул 2026-12-25: 27 кандидатов (…)", "tickets_json": "[]"}
+    assert _reviews_card_message(saved) == "Пул 2026-12-25: 27 кандидатов (…)"
+    no_msg = {"day": "2026-12-25", "message": None, "tickets_json": json.dumps(["1", "2", "3"])}
+    assert _reviews_card_message(no_msg) == "Пул 2026-12-25: 3 кандидатов"
+
+
+class FakeClient:
+    async def repair_orders(self, **_kw):
+        orders = [
+            {"id": "101", "status": "Выдан", "location": "Каретный", "phone": "0501110001"},  # уже звонили по квитанции
+            {"id": "102", "status": "Выдан", "location": "Каретный", "phone": "0501110002"},  # уже звонили по телефону
+            {"id": "103", "status": "Выдан", "location": "Сахарова", "phone": "0501110003"},
+            {"id": "104", "status": "Выдан", "location": "Каретный", "phone": "0501110004"},
+        ]
+        return {"orders": orders}
+
+
+class BuildDb:
+    def __init__(self):
+        self.saved = None
+
+    async def reviews_get_batch(self):
+        return None
+
+    async def reviews_called_tickets(self):
+        return {"101"}
+
+    async def reviews_called_phones(self):
+        from modules.reviews.service import normalize_phone
+
+        return {normalize_phone("0501110002")}
+
+    async def reviews_set_batch(self, **kw):
+        self.saved = kw
+
+
+def test_build_batch_counts_already_called():
+    db = BuildDb()
+
+    async def factory():
+        return FakeClient()
+
+    svc = ReviewsService(db, gincore_client_factory=factory)
+
+    async def enrich(_client, cand):
+        return {**cand, "crm_debt": 0}
+
+    async def export():
+        return None
+
+    svc._enrich_card = enrich
+    svc._safe_export = export
+    res = asyncio.run(svc.build_batch(force=True))
+    assert res["count"] == 1
+    assert "уже звонили 2" in db.saved["message"]
+    assert "Сахарова 1" in db.saved["message"]

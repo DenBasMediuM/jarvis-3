@@ -379,10 +379,13 @@ class ReviewsService:
         candidates: list[dict[str, Any]] = []
         seen_phones: set[str] = set()
 
-        skipped = {"status": 0, "branch": 0, "debt": 0, "long": 0}
+        skipped = {"status": 0, "branch": 0, "debt": 0, "long": 0, "called": 0}
         for o in orders:
             ticket = str(o.get("id") or o.get("ticket") or "").strip()
-            if not ticket.isdigit() or ticket in called_tickets:
+            if not ticket.isdigit():
+                continue
+            if ticket in called_tickets:
+                skipped["called"] += 1
                 continue
             status = str(o.get("status") or "").strip()
             if status and status.casefold() != "выдан":
@@ -394,7 +397,10 @@ class ReviewsService:
             # accepted_at в списке CRM — это имя приёмщика, не дата; срок ремонта считаем после enrich
             phone_raw = str(o.get("phone") or o.get("client_phone") or "")
             phone_norm = normalize_phone(phone_raw) if phone_raw else ""
-            if phone_norm and (phone_norm in called_phones or phone_norm in seen_phones):
+            if phone_norm and phone_norm in called_phones:
+                skipped["called"] += 1
+                continue
+            if phone_norm and phone_norm in seen_phones:
                 continue
             if phone_norm:
                 seen_phones.add(phone_norm)
@@ -435,7 +441,10 @@ class ReviewsService:
                 skipped["debt"] += 1  # не оплачен полностью — это дебиторка, а не «успешно закрыт»
                 continue
             pn = card.get("phone_norm") or normalize_phone(card.get("phone"))
-            if pn and (pn in called_phones or any(c.get("phone_norm") == pn for c in cards)):
+            if pn and pn in called_phones:
+                skipped["called"] += 1
+                continue
+            if pn and any(c.get("phone_norm") == pn for c in cards):
                 continue
             if not pn and not card.get("phone"):
                 continue
@@ -482,7 +491,7 @@ class ReviewsService:
         msg = (
             f"Пул {today}: {len(cards)} кандидатов "
             f"(витрина держит {QUEUE_SIZE} в очереди; окно {LOOKBACK_DAYS}д, ремонт ≤{MAX_REPAIR_DAYS}д; "
-            f"только «Выдан» без долга, без Сахарова; отсеяно: Сахарова {skipped['branch']}, "
+            f"только «Выдан» без долга, без Сахарова; отсеяно: уже звонили {skipped['called']}, Сахарова {skipped['branch']}, "
             f"с долгом {skipped['debt']}, другой статус {skipped['status']}, долгий ремонт {skipped['long']}; "
             f"перенесено из прошлого пула {carried})"
         )
