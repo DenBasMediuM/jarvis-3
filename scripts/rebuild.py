@@ -60,6 +60,9 @@ STEPS: List[Dict[str, Any]] = [
     # отчёта Али нет; расчёт с проблемами остаётся черновиком (в сводке — «нужна проверка»).
     {"key": "salary", "title": "Зарплаты мастеров", "url": "/api/salary/auto",
      "body": None, "field": "sync"},
+    # журналы касс из чатов касс (без копирования): ничего не вносит в Gincore, только готовит и считает
+    {"key": "cash", "title": "Кассы", "url": "/api/cash-auto/sync",
+     "body": None, "field": "sync"},
     {"key": "quality", "title": "Качество", "url": "/api/quality/sync",
      "body": {"force": False}, "field": "sync"},
     # full=true обязательно: перечитывает ВСЕ недельные листы (иначе пропускаются недели,
@@ -642,6 +645,11 @@ def print_summary(results, exports, pub, sheets, rep) -> List[str]:
     sal_msg = ((results or {}).get("salary") or {}).get("message") or ""
     if "нужна проверка" in sal_msg or "не отправлено" in sal_msg:
         todo.append(f"Зарплаты мастеров (Финансы): {sal_msg}")
+
+    # ── кассы: есть что внести, непонятные строки, сверка не сошлась, нет точки отсчёта
+    cash_msg = ((results or {}).get("cash") or {}).get("message") or ""
+    if re.search(r"к внесению [1-9]|непонятных [1-9]|не сошлась [1-9]|нет точки отсчёта", cash_msg):
+        todo.append(f"Свести кассы (Финансы → Сведение касс): {cash_msg}")
 
     # ── аномалии
     anomalies = anomalies_from_results(results or {})

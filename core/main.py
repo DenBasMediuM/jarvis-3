@@ -40,6 +40,7 @@ from modules.monitor.binotel import BinotelClient
 from modules.monitor.service import MonitorService
 from modules.outsource import OutsourceService
 from modules.salary import SalaryService
+from modules.cash_auto import CashAutoService
 from modules.masters_kpi.service import MastersKpiService
 from modules.vyrobotka.service import VyrobotkaService
 from modules.reviews.service import ReviewsService
@@ -67,6 +68,7 @@ diag_service: DiagService | None = None
 logistics_service: LogisticsService | None = None
 monitor_service: MonitorService | None = None
 salary_service: SalaryService | None = None
+cash_auto_service: CashAutoService | None = None
 tech_service: TechService | None = None
 masters_kpi_service: MastersKpiService | None = None
 reviews_service: ReviewsService | None = None
@@ -177,7 +179,7 @@ async def build_llm() -> LLMService:
 async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
-    global logistics_service, monitor_service, salary_service
+    global logistics_service, monitor_service, salary_service, cash_auto_service
     global tech_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
@@ -263,6 +265,12 @@ async def lifespan(_: FastAPI):
         feedback_client_factory=_feedback_client,
         drive_settings_factory=lambda: get_module_settings("vyrobotka"),
         send_message=_salary_send,
+    )
+    cash_auto_service = CashAutoService(
+        db,
+        gincore_client_factory=_outsource_gincore,
+        feedback_client_factory=_feedback_client,
+        send_message=_salary_send,  # тот же бот рабочих чатов (он и собирает сообщения касс)
     )
     tech_service = TechService(
         db,
@@ -929,6 +937,71 @@ async def salary_baseline(body: SalaryBaselineBody) -> dict[str, Any]:
 @app.post("/api/salary/recount")
 async def salary_recount() -> dict[str, Any]:
     return await _salary_call(_salary().recount())
+
+
+# ---------- Сведение касс (журналы из чатов касс без копирования) ----------
+def _cash_auto() -> CashAutoService:
+    if not cash_auto_service:
+        raise HTTPException(503, "Модуль «Сведение касс» не готов")
+    return cash_auto_service
+
+
+class CashAutoChatBody(BaseModel):
+    chat_id: str
+    title: str | None = None
+    enabled: bool | None = None
+    cash_box: str | None = None
+    card_box: str | None = None
+
+
+class CashAutoUnmarkBody(BaseModel):
+    chat_id: str
+    key: str
+    on: bool = True
+
+
+class CashAutoBalancesBody(BaseModel):
+    chat_id: str
+    cash: float
+    card: float
+
+
+@app.get("/api/cash-auto/state")
+async def cash_auto_state() -> dict[str, Any]:
+    return await _cash_auto().get_state()
+
+
+@app.post("/api/cash-auto/discover")
+async def cash_auto_discover() -> dict[str, Any]:
+    return await _salary_call(_cash_auto().discover())
+
+
+@app.post("/api/cash-auto/chats")
+async def cash_auto_chat(body: CashAutoChatBody) -> dict[str, Any]:
+    return await _salary_call(_cash_auto().save_chat(
+        body.chat_id, title=body.title, enabled=body.enabled, cash_box=body.cash_box, card_box=body.card_box
+    ))
+
+
+@app.post("/api/cash-auto/unmark")
+async def cash_auto_unmark(body: CashAutoUnmarkBody) -> dict[str, Any]:
+    return await _salary_call(_cash_auto().set_unmark(body.chat_id, body.key, body.on))
+
+
+@app.post("/api/cash-auto/send-balances")
+async def cash_auto_send_balances(body: CashAutoBalancesBody) -> dict[str, Any]:
+    return await _salary_call(_cash_auto().send_balances(body.chat_id, body.cash, body.card))
+
+
+@app.post("/api/cash-auto/sync")
+async def cash_auto_sync() -> dict[str, Any]:
+    """Собрать журналы касс из чатов (фоном); тот же адрес GET — статус (шаг «Кассы» в scripts/rebuild.py)."""
+    return await _salary_call(_cash_auto().sync())
+
+
+@app.get("/api/cash-auto/sync")
+async def cash_auto_sync_state() -> dict[str, Any]:
+    return {"sync": await _cash_auto().get_sync_state()}
 
 
 @app.post("/api/salary/auto")

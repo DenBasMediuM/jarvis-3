@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,560;9..144,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261224-salary4" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261224-cash1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -796,6 +796,22 @@
             <div id="salary-import"></div>
           </details>
         </section>
+        <section class="cashauto" id="cashauto-root">
+          <h2 class="cashauto-title">Сведение касс</h2>
+          <p class="salary-caption">
+            Журналы касс собираются из чатов касс сами (бот в чате) — копировать не нужно. Журнал — от вашего утреннего
+            «Касса: … / Карта: …». Строки, которые уже есть в кассе Gincore, отмечены «внесено» и не предлагаются повторно.
+          </p>
+          <div class="salary-toolbar">
+            <button type="button" class="cj-import-btn is-primary" id="cashauto-sync-btn">Собрать журналы</button>
+            <span class="status" id="cashauto-status"></span>
+          </div>
+          <div id="cashauto-main"><p class="quality-empty">Загрузка…</p></div>
+          <details class="salary-box" id="cashauto-settings-box">
+            <summary>Чаты касс и кассы Gincore</summary>
+            <div id="cashauto-settings"></div>
+          </details>
+        </section>
       </section>
 
       <section id="view-updates" class="view">
@@ -935,6 +951,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/app.js?v=20261224-salary5"></script>
+  <script src="/static/app.js?v=20261224-cash1"></script>
 </body>
 </html>

@@ -73,8 +73,10 @@ function showView(view, opts = {}) {
   }
   if (resolved === "finance") {
     loadSalary();
+    loadCashAuto();
   } else {
     stopSalaryPoll();
+    stopCashAutoPoll();
   }
 }
 
@@ -8547,4 +8549,200 @@ $("#salary-commit-btn")?.addEventListener("click", () => {
 $("#salary-send-btn")?.addEventListener("click", () => {
   if (!confirm("Отправить таблицу последнего пересчёта в группу Telegram?")) return;
   salaryAction(() => salaryApi("/api/salary/send", { method: "POST" }));
+});
+
+
+// ---------- Финансы → Сведение касс (журналы из чатов касс; блок журнала — старый renderCashJournal) ----------
+var cashAutoState = null;
+var cashAutoPoll = null;
+var cashAutoBoxes = [];
+
+function stopCashAutoPoll() {
+  if (cashAutoPoll) clearInterval(cashAutoPoll);
+  cashAutoPoll = null;
+}
+
+async function loadCashAuto({ quiet = false } = {}) {
+  const statusEl = $("#cashauto-status");
+  try {
+    const prevSync = (cashAutoState || {}).sync || {};
+    cashAutoState = await salaryApi("/api/cash-auto/state");
+    const sync = cashAutoState.sync || {};
+    // журнал перерисовываем только при новом сборе — иначе пропадут правки строк в блоке журнала
+    if (!quiet || prevSync.finished_at !== sync.finished_at || !$("#cashauto-main").dataset.ready) renderCashAuto();
+    renderCashAutoSettings();
+    if (sync.status === "running") {
+      if (statusEl) statusEl.textContent = sync.message || "Собираю…";
+      if (!cashAutoPoll) cashAutoPoll = setInterval(() => loadCashAuto({ quiet: true }), 2000);
+    } else {
+      stopCashAutoPoll();
+      if (statusEl) statusEl.textContent = sync.status === "error" ? `Ошибка: ${sync.message || ""}` : "";
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Ошибка: ${err.message || err}`;
+  }
+}
+
+function cashAutoAnchorText(a) {
+  if (!a) return "";
+  const src = a.source === "bot" ? "отправлено из Jarvis" : `в чате${a.author ? `, ${escapeHtml(a.author)}` : ""}`;
+  return `Касса ${salaryMoney(a.cash)} · Карта ${salaryMoney(a.card)} — ${escapeHtml(a.local || "")} (${src})`;
+}
+
+function renderCashAuto() {
+  const main = $("#cashauto-main");
+  main.dataset.ready = "1";
+  const st = cashAutoState || {};
+  const chats = Object.keys((st.config || {}).chats || {});
+  const journals = st.journals || [];
+  $("#cashauto-sync-btn").disabled = (st.sync || {}).status === "running";
+  if (!chats.length) {
+    main.innerHTML = `<p class="quality-empty">Чаты касс ещё не настроены: откройте «Чаты касс и кассы Gincore» ниже и нажмите «Найти чаты».</p>`;
+    return;
+  }
+  if (!journals.length) {
+    main.innerHTML = `<p class="quality-empty">Журналы ещё не собирались — нажмите «Собрать журналы».</p>`;
+    return;
+  }
+  main.innerHTML = `<p class="salary-caption">Собрано ${salaryDate(st.synced_at)}.</p>`;
+  journals.forEach((j) => {
+    const box = document.createElement("div");
+    box.className = "cashauto-chat";
+    const c = j.counts || {};
+    let html = `<h3>${escapeHtml(j.title)}</h3>`;
+    if (j.anchor) {
+      html += `<p class="salary-caption">Точка отсчёта: ${cashAutoAnchorText(j.anchor)} · сообщений после неё ${j.messages}</p>
+        <div class="cashauto-pills">
+          <span class="cashauto-pill${c.to_import ? " is-warn" : ""}">к внесению <b>${c.to_import}</b></span>
+          <span class="cashauto-pill">уже в Gincore <b>${c.in_gincore}</b></span>
+          <span class="cashauto-pill${c.unclear ? " is-warn" : ""}">непонятных <b>${c.unclear}</b></span>
+          <span class="cashauto-pill${c.mismatch ? " is-bad" : ""}">сверка не сошлась <b>${c.mismatch}</b></span>
+        </div>`;
+    }
+    if ((j.warnings || []).length) {
+      html += `<div class="salary-issue"><b>Предупреждения</b><ul>${j.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul></div>`;
+    }
+    box.innerHTML = html;
+    if (j.journal) {
+      box.appendChild(renderCashJournal(j.journal));
+      const extra = document.createElement("div");
+      let ex = "";
+      if ((j.in_gincore || []).length) {
+        ex += `<details class="salary-box"><summary>Уже в Gincore (${j.in_gincore.length})</summary><ul class="cashauto-list">${j.in_gincore
+          .map(
+            (x) => `<li class="${x.off ? "is-off" : ""}">${escapeHtml(x.raw || "")} — <span class="cashauto-tx">№${escapeHtml(x.tx_id)} ${escapeHtml(x.movement || "")}</span>
+              <button type="button" class="salary-chip cashauto-unmark" data-chat="${escapeHtml(j.chat_id)}" data-key="${escapeHtml(x.key)}" data-on="${x.off ? "0" : "1"}">${x.off ? "считать внесённым" : "не внесено"}</button></li>`,
+          )
+          .join("")}</ul><p class="salary-caption">Совпадение по кассе, сумме и квитанции. Если совпало не то — «не внесено», строка снова будет к внесению (после «Собрать журналы»).</p></details>`;
+      }
+      if ((j.hints || []).length) {
+        ex += `<div class="salary-issue"><b>По квитанции в Gincore уже есть другая оплата — проверьте</b><ul>${j.hints
+          .map((h) => `<li>${escapeHtml(h.raw || "")}: ${escapeHtml(h.hint)}</li>`)
+          .join("")}</ul></div>`;
+      }
+      if ((j.edited || []).length) {
+        ex += `<div class="salary-issue"><b>Исправленные сообщения</b><ul>${j.edited
+          .map((e) => `<li>${escapeHtml(e.at)} ${escapeHtml(e.author || "")}: «${escapeHtml(e.was || "")}» → «${escapeHtml(e.now || "")}»</li>`)
+          .join("")}</ul></div>`;
+      }
+      if ((j.photos || []).length) {
+        ex += `<p class="salary-caption">Фото/файлы без текста: ${j.photos.length} (${j.photos
+          .map((p) => `${escapeHtml(p.at.slice(11))} ${escapeHtml(p.author || "")}`)
+          .join(", ")}) — суммы в них не распознаются.</p>`;
+      }
+      ex += `<div class="salary-form cashauto-balances">
+          <label>Касса <input type="number" step="0.01" data-f="cash" value="${Number(j.closing_cash) || 0}" /></label>
+          <label>Карта <input type="number" step="0.01" data-f="card" value="${Number(j.closing_card) || 0}" /></label>
+          <button type="button" class="cj-import-btn is-success cashauto-send" data-chat="${escapeHtml(j.chat_id)}">Отправить остатки в чат</button>
+          <span class="salary-caption">Остатки по разбору; если меняли строки в журнале — поправьте. Бот напишет «Касса: … / Карта: …» в чат, это станет новой точкой отсчёта.</span>
+        </div>`;
+      extra.innerHTML = ex;
+      box.appendChild(extra);
+    }
+    main.appendChild(box);
+  });
+  main.querySelectorAll(".cashauto-unmark").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try {
+        await salaryApi("/api/cash-auto/unmark", { method: "POST", body: { chat_id: b.dataset.chat, key: b.dataset.key, on: b.dataset.on === "1" } });
+        b.textContent = b.dataset.on === "1" ? "отмечено: не внесено" : "отмечено: внесено";
+        b.disabled = true;
+      } catch (err) {
+        alert(err.message || err);
+      }
+    }),
+  );
+  main.querySelectorAll(".cashauto-send").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const wrap = b.closest(".cashauto-balances");
+      const cash = Number(wrap.querySelector('[data-f="cash"]').value);
+      const card = Number(wrap.querySelector('[data-f="card"]').value);
+      if (!confirm(`Отправить в чат кассы «Касса: ${cash} / Карта: ${card}»? Это станет новой точкой отсчёта.`)) return;
+      try {
+        await salaryApi("/api/cash-auto/send-balances", { method: "POST", body: { chat_id: b.dataset.chat, cash, card } });
+        b.textContent = "Отправлено";
+        b.disabled = true;
+      } catch (err) {
+        alert(err.message || err);
+      }
+    }),
+  );
+}
+
+function renderCashAutoSettings() {
+  const st = cashAutoState || {};
+  const chats = (st.config || {}).chats || {};
+  const ids = Object.keys(chats);
+  const opts = cashAutoBoxes.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("");
+  $("#cashauto-settings").innerHTML = `<datalist id="cashauto-boxes">${opts}</datalist>
+    <p class="salary-caption">Чаты, где есть бот. Кассы — названия, как в проводках Gincore («Каретный new», «Сегедская, безнал»): по ним ищется «уже внесено».</p>
+    ${
+      ids.length
+        ? `<table class="salary-table salary-masters"><thead><tr><th>Чат</th><th>Касса наличных</th><th>Касса карты</th><th>Включён</th><th></th></tr></thead><tbody>${ids
+            .map((id) => {
+              const c = chats[id];
+              return `<tr data-id="${escapeHtml(id)}"><td>${escapeHtml(c.title || id)}</td>
+                <td><input data-f="cash_box" list="cashauto-boxes" value="${escapeHtml(c.cash_box || "")}" /></td>
+                <td><input data-f="card_box" list="cashauto-boxes" value="${escapeHtml(c.card_box || "")}" placeholder="если есть" /></td>
+                <td><input data-f="enabled" type="checkbox"${c.enabled !== false ? " checked" : ""} /></td>
+                <td><button type="button" class="cj-import-btn is-muted" data-act="save">Сохранить</button></td></tr>`;
+            })
+            .join("")}</tbody></table>`
+        : ""
+    }
+    <button type="button" class="cj-import-btn is-muted" id="cashauto-discover-btn">Найти чаты</button>`;
+  $("#cashauto-discover-btn").addEventListener("click", async () => {
+    const statusEl = $("#cashauto-status");
+    statusEl.textContent = "Ищу чаты и кассы…";
+    try {
+      const res = await salaryApi("/api/cash-auto/discover", { method: "POST" });
+      cashAutoBoxes = (res.result || res).boxes || [];
+      statusEl.textContent = `Чатов касс: ${((res.result || res).chats || []).length}, касс в Gincore: ${cashAutoBoxes.length}`;
+    } catch (err) {
+      statusEl.textContent = `Ошибка: ${err.message || err}`;
+    }
+    await loadCashAuto({ quiet: true });
+  });
+  $("#cashauto-settings").querySelectorAll('[data-act="save"]').forEach((b) =>
+    b.addEventListener("click", async () => {
+      const tr = b.closest("tr");
+      const body = { chat_id: tr.dataset.id, enabled: tr.querySelector('[data-f="enabled"]').checked };
+      ["cash_box", "card_box"].forEach((f) => (body[f] = tr.querySelector(`[data-f="${f}"]`).value));
+      try {
+        await salaryApi("/api/cash-auto/chats", { method: "POST", body });
+        $("#cashauto-status").textContent = "Сохранено";
+      } catch (err) {
+        $("#cashauto-status").textContent = `Ошибка: ${err.message || err}`;
+      }
+    }),
+  );
+}
+
+$("#cashauto-sync-btn")?.addEventListener("click", async () => {
+  try {
+    await salaryApi("/api/cash-auto/sync", { method: "POST" });
+  } catch (err) {
+    $("#cashauto-status").textContent = `Ошибка: ${err.message || err}`;
+  }
+  await loadCashAuto({ quiet: true });
 });
