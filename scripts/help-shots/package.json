@@ -1,0 +1,12 @@
+{
+  "name": "jarvis-help-shots",
+  "private": true,
+  "type": "module",
+  "description": "Скриншоты для справки витрины на демо-данных (без реальных имён и телефонов)",
+  "scripts": {
+    "shoot": "node shoot.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}
