@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261225-side3" />
-  <link rel="stylesheet" href="./styles.css?v=20261225-mon3" />
-  <script src="../shared/auth.js?v=20261225-mon3"></script>
-  <script src="./app.js?v=20261225-mon3" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261225-mon4" />
+  <script src="../shared/auth.js?v=20261225-mon4"></script>
+  <script src="./app.js?v=20261225-mon4" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -62,9 +62,13 @@
       <article class="card">
         <div class="mn-card-head">
           <h3>День по менеджерам</h3>
+          <div class="mn-scale" id="mn-scale" hidden>
+            <button type="button" class="mn-chip" data-scale="now">До сейчас</button>
+            <button type="button" class="mn-chip" data-scale="day">Весь день</button>
+          </div>
           <div class="mn-legend" id="mn-legend"></div>
         </div>
-        <p class="card-sub">У каждого менеджера 4 дорожки: звонки (ширина — длительность разговора), Gincore, Telegram, витрина. Фон — смена, штриховка — больше <span id="mn-gap-min">45</span> мин без следов. Нажмите на строку или штрих — ниже откроется список.</p>
+        <p class="card-sub">У каждого менеджера 4 дорожки сверху вниз: звонки (ширина — длительность разговора), Gincore, Telegram, витрина. Фон — смена, штриховка — больше <span id="mn-gap-min">45</span> мин без следов. Нажмите на строку или штрих — ниже откроется список.</p>
         <div class="mn-timeline-wrap"><div class="mn-timeline" id="mn-timeline"></div></div>
         <p class="mn-muted" id="mn-hidden" hidden></p>
         <p class="mn-muted" id="mn-nohours" hidden>У части смен нет часов: не заданы часы филиала («Расписание» → «Настройки») — «без следов» для них не считается.</p>
