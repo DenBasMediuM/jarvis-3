@@ -264,7 +264,7 @@ const REQUEST_SELECT = `
     (SELECT GROUP_CONCAT(login) FROM votes v WHERE v.request_id = r.id) AS voters
   FROM requests r`;
 
-async function handle(request, env) {
+async function handle(request, env, ctx) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method;
@@ -459,7 +459,7 @@ async function handle(request, env) {
   // ---------- Монитор СЦ: бот Telegram ----------
   const tg = await handleTelegram({ request, env, path, method, requireAdmin, HttpError });
   if (tg !== undefined) return tg;
-  const monitor = await handleMonitor({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
+  const monitor = await handleMonitor({ request, env, ctx, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
   if (monitor !== undefined) return monitor;
 
   // ---------- админ (Jarvis) ----------
@@ -556,11 +556,11 @@ async function handle(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
-      const data = await handle(request, env);
+      const data = await handle(request, env, ctx);
       return new Response(JSON.stringify(data), {
         headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
       });

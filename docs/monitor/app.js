@@ -354,11 +354,18 @@ function renderNoHours() {
   $("#mn-nohours").hidden = !no;
 }
 
+const stamp = (iso, withDay) =>
+  new Date(iso).toLocaleString("ru-RU", { timeZone: "Europe/Kyiv", hour: "2-digit", minute: "2-digit", ...(withDay ? { day: "numeric", month: "long" } : {}) });
+
 function renderMeta() {
   const s = DATA.synced_at;
-  $("#mn-meta").textContent = s
-    ? `Gincore и звонки собраны: ${new Date(s).toLocaleString("ru-RU", { timeZone: "Europe/Kyiv", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Telegram и витрина — сразу.`
-    : "События Gincore и звонки ещё не собирались (Jarvis → Обновления → «Монитор СЦ»).";
+  const today = DAY === todayKyiv();
+  const parts = [];
+  if (DATA.calls_at) parts.push(`Звонки — ${stamp(DATA.calls_at, !today)}${today ? " (обновляются раз в 5 мин)" : ""}`);
+  parts.push(s ? `Gincore — ${stamp(s, true)}` : "Gincore ещё не собирался (Jarvis → Обновления → «Монитор СЦ»)");
+  parts.push("Telegram и витрина — сразу");
+  const err = DATA.live?.calls_error ? ` Звонки не обновились: ${DATA.live.calls_error}` : "";
+  $("#mn-meta").textContent = parts.join(" · ") + "." + err;
 }
 
 function render(focus) {
@@ -370,8 +377,21 @@ function render(focus) {
   renderUnlinked();
 }
 
+// Сегодня страница обновляется сама: раз в минуту, пока вкладка видна. Облако подтягивает звонки
+// в фоне (не чаще раза в 5 минут) — если подтягивает сейчас, перечитываем через 15 секунд.
+const AUTO_MS = 60_000;
+let autoTimer = null;
+let loadedAt = 0;
+function scheduleAuto(ms) {
+  clearTimeout(autoTimer);
+  autoTimer = null;
+  if (DAY !== todayKyiv() || document.hidden) return;
+  autoTimer = setTimeout(() => load(DAY), ms);
+}
+
 async function load(day) {
   DAY = day;
+  loadedAt = Date.now();
   $("#mn-date").value = day;
   $("#mn-daytitle").textContent = dayTitle(day);
   $("#mn-today").disabled = day === todayKyiv();
@@ -382,8 +402,10 @@ async function load(day) {
     if (SELECTED != null && !rowsOf().some((m) => m.id === SELECTED)) SELECTED = null;
     showError(null);
     render();
+    scheduleAuto(data.refreshing ? 15_000 : AUTO_MS);
   } catch (e) {
     showError(e);
+    scheduleAuto(AUTO_MS);
   }
 }
 
@@ -413,6 +435,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#mn-date").addEventListener("change", (e) => e.target.value && load(e.target.value));
   $("#mn-today").addEventListener("click", () => load(todayKyiv()));
   $("#mn-reload").addEventListener("click", () => load(DAY));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return scheduleAuto(0); // на скрытой вкладке не дёргаем облако
+    if (DAY === todayKyiv()) Date.now() - loadedAt >= AUTO_MS ? load(DAY) : scheduleAuto(AUTO_MS - (Date.now() - loadedAt));
+  });
   const want = new URLSearchParams(location.search).get("date");
   load(/^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : todayKyiv());
 });
