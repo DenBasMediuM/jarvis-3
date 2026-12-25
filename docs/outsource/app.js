@@ -132,6 +132,7 @@ function applyReadonly() {
   document.body.classList.toggle("is-readonly", ro);
   const h = document.querySelector(".mod-sub");
   if (h && ro && !h.querySelector(".ro-note")) h.insertAdjacentHTML("beforeend", '<span class="ro-note">режим просмотра</span>');
+  if (h && !ro) h.querySelector(".ro-note")?.remove(); // права пришли из облака позже
 }
 
 function applyState(data) {
