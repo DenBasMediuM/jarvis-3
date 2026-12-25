@@ -813,7 +813,14 @@ body > .shell > .shell-nav {
 .home-head p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
 .home-group { margin-bottom: 22px; }
 .home-group h2 { margin: 0 0 10px; font-size: 16px; font-weight: 650; }
-.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.home-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* 4 колонки (S — четверть, M — половина, L — вся ширина); узко — 2, телефон — 1 */
+#home-groups { container-type: inline-size; }
+@container (max-width: 899px) { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 519px) { .home-grid { grid-template-columns: minmax(0, 1fr); } #home-groups .home-grid > .is-s2 { grid-column: auto; } }
+@media (min-width: 900px) {
+  body > .shell > .home-head, body > .shell > .home-editbar, body > .shell > #home-groups { max-width: 1680px; }
+}
 .home-tile {
   display: flex;
   flex-direction: column;
@@ -840,7 +847,6 @@ body > .shell > .shell-nav {
 /* главная: своя раскладка (право «Настройка главной») — блоки, размеры, графики разделов */
 .home-grid > .is-s2 { grid-column: span 2; }
 .home-grid > .is-s4 { grid-column: 1 / -1; }
-@media (max-width: 640px) { .home-grid > .is-s2 { grid-column: auto; } }
 .home-group.is-empty { display: none; }
 .home-grid:has(.home-widget) > .home-tile { align-self: start; }
 body.home-editing .home-tile strong, body.home-editing .hw-head { padding-right: 104px; }
@@ -977,4 +983,6 @@ html.is-embed .embed-path {
 html.is-embed .embed-path > :not(.embed-path):not(.embed-target) { display: none !important; }
 html.is-embed .embed-target { margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; max-width: none !important; }
 html.is-embed .embed-target > h3,
-html.is-embed .embed-target > h3 + .card-sub { display: none !important; }
+html.is-embed .embed-target > h3 + .card-sub,
+html.is-embed .embed-target > .mn-card-head > h3,
+html.is-embed .embed-target > .mn-card-head + .card-sub { display: none !important; }
