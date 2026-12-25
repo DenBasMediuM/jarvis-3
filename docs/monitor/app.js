@@ -8,28 +8,45 @@ const esc = (s) =>
     .replace(/"/g, "&quot;");
 
 const GAP_MIN = 45; // «без следов» внутри смены
+// Цвет — по семейству (одинаково на шкале, в списке и в фильтрах): звонки зелёные (входящий темнее),
+// Gincore и отзывы фиолетовые, Telegram голубой, витрина малиновая, не отвечено красное.
+const C_CALL_IN = "#15803d";
+const C_CALL_OUT = "#6cb33f";
+const C_GINCORE = "#7a5af8";
+const C_TG = "#229ed9";
+const C_VITRINE = "#c0267f";
 const KINDS = {
-  accepted: { label: "Приёмка", color: "#0f6e56" },
-  issued: { label: "Выдача", color: "#1f6fd1" },
-  status: { label: "Статус", color: "#7a5af8" },
-  master: { label: "Мастер", color: "#c45c26" },
-  comment: { label: "Комментарий", color: "#5d6b7c" },
-  comment_private: { label: "Внутр. комментарий", color: "#a3afbd" },
-  sms: { label: "SMS", color: "#0e9f9a" },
-  review_call: { label: "Звонок по отзыву", color: "#c99700" },
-  call_in: { label: "Входящий", color: "#15803d" },
-  call_out: { label: "Исходящий", color: "#65a30d" },
+  accepted: { label: "Приёмка", color: C_GINCORE },
+  issued: { label: "Выдача", color: C_GINCORE },
+  status: { label: "Статус", color: C_GINCORE },
+  master: { label: "Мастер", color: C_GINCORE },
+  comment: { label: "Комментарий", color: C_GINCORE },
+  comment_private: { label: "Внутр. комментарий", color: C_GINCORE },
+  sms: { label: "SMS", color: C_GINCORE },
+  review_call: { label: "Звонок по отзыву", color: C_GINCORE },
+  call_in: { label: "Входящий", color: C_CALL_IN },
+  call_out: { label: "Исходящий", color: C_CALL_OUT },
   call_missed: { label: "Не отвечено", color: "#dc2626" },
-  tg_message: { label: "Telegram", color: "#229ed9" },
-  vitrine_action: { label: "Витрина", color: "#b0307a" },
+  tg_message: { label: "Telegram", color: C_TG },
+  vitrine_action: { label: "Витрина", color: C_VITRINE },
 };
 // На шкале — 4 семейства событий, у каждого своя дорожка (виды различаются в подсказке и в списке).
 const FAMILY = {
-  call: { label: "Звонки", color: "#1f6fd1" },
-  gincore: { label: "Gincore и отзывы", color: "#0f6e56" },
-  telegram: { label: "Telegram", color: "#229ed9" },
-  vitrine: { label: "Витрина", color: "#b0307a" },
+  call: { label: "Звонки", color: C_CALL_IN },
+  gincore: { label: "Gincore и отзывы", color: C_GINCORE },
+  telegram: { label: "Telegram", color: C_TG },
+  vitrine: { label: "Витрина", color: C_VITRINE },
 };
+const LANES = ["call", "gincore", "telegram", "vitrine"];
+// Масштаб сегодняшней шкалы: «now» — до «сейчас + 1 ч», «day» — весь день.
+const SCALE_KEY = "jv_monitor_scale";
+let SCALE = (() => {
+  try {
+    return localStorage.getItem(SCALE_KEY) === "day" ? "day" : "now";
+  } catch {
+    return "now";
+  }
+})();
 const familyOf = (e) => (isCall(e) ? "call" : e.source === "telegram" ? "telegram" : e.source === "vitrine" ? "vitrine" : "gincore");
 const SUMMARY_GROUPS = [
   ["Звонки", "call", [["call_in", "Вх."], ["call_out", "Исх."], ["@talk", "Разговор"]]],
@@ -181,7 +198,10 @@ function axisRange(managers) {
       hi = Math.max(hi, x + 1 + (isCall(e) ? callMin(e) : 0));
     }
   }
-  return [Math.floor(lo / 60) * 60, Math.min(24 * 60, Math.ceil(hi / 60) * 60)];
+  lo = Math.floor(lo / 60) * 60;
+  hi = Math.min(24 * 60, Math.ceil(hi / 60) * 60);
+  if (isToday() && SCALE === "now") hi = Math.min(hi, Math.max(lo + 180, Math.ceil((nowMinute() + 60) / 60) * 60));
+  return [lo, hi];
 }
 
 const shiftText = (sh) => (sh.start && sh.end ? `${sh.branch_name} ${sh.start}–${sh.end}` : sh.branch_name);
@@ -216,8 +236,11 @@ function callParts(e) {
 
 // ---------- отрисовка ----------
 function renderLegend() {
-  $("#mn-legend").innerHTML = Object.values(FAMILY)
-    .map((k) => `<span class="mn-chip"><i style="background:${k.color}"></i>${esc(k.label)}</span>`)
+  $("#mn-legend").innerHTML = [
+    `<span class="mn-chip"><i style="background:${C_CALL_IN}"></i>Входящий</span>`,
+    `<span class="mn-chip"><i style="background:${C_CALL_OUT}"></i>Исходящий</span>`,
+  ]
+    .concat(LANES.slice(1).map((f) => `<span class="mn-chip"><i style="background:${FAMILY[f].color}"></i>${esc(FAMILY[f].label)}</span>`))
     .concat(
       `<span class="mn-chip"><i style="background:${KINDS.call_missed.color}"></i>Не отвечено</span>`,
       `<span class="mn-chip"><i class="mn-chip-gap"></i>Без следов</span>`,
@@ -242,7 +265,12 @@ function renderTimeline() {
   const hours = [];
   for (let h = lo; h <= hi; h += 60) hours.push(h);
   const ticksHead = hours.map((h) => `<span class="mn-hour${h === lo ? " is-first" : h === hi ? " is-last" : ""}" style="left:${pct(h)}">${fmtMin(h).slice(0, 2)}</span>`).join("");
-  const grid = hours.map((h) => `<span class="mn-gridline" style="left:${pct(h)}"></span>`).join("");
+  const half = span <= 6 * 60 ? hours.slice(0, -1).map((h) => `<span class="mn-gridline is-half" style="left:${pct(h + 30)}"></span>`).join("") : "";
+  const grid = hours.map((h) => `<span class="mn-gridline" style="left:${pct(h)}"></span>`).join("") + half;
+  const bands = LANES.map((f, i) => `<span class="mn-lane" style="top:${6 + i * 22}px"></span>`).join("");
+  const sc = $("#mn-scale");
+  sc.hidden = !isToday();
+  sc.querySelectorAll("[data-scale]").forEach((b) => b.classList.toggle("is-on", b.dataset.scale === SCALE));
   const n = isToday() ? nowMinute() : null;
   const showNow = n != null && n >= lo && n <= hi;
   // сейчас: красная линия, подпись времени над шкалой, будущая часть дня бледнее
@@ -267,7 +295,7 @@ function renderTimeline() {
     const evs = m.events
       .map((e, i) => {
         const fam = familyOf(e);
-        const color = e.kind === "call_missed" ? KINDS.call_missed.color : FAMILY[fam].color;
+        const color = KINDS[e.kind]?.color || FAMILY[fam].color;
         const w = isCall(e) && callMin(e) > 1 ? `;width:calc(${((callMin(e) / span) * 100).toFixed(3)}% + 2px)` : "";
         return `<button type="button" class="mn-ev is-${fam}${e.callback_at === null ? " is-nocb" : ""}" style="left:${pct(minutesOf(e.at))};background:${color}${w}" data-m="${m.id}" data-i="${i}" title="${esc(eventTitle(e))}"></button>`;
       })
@@ -279,7 +307,7 @@ function renderTimeline() {
         : "нет смены";
     return `<div class="mn-row ${SELECTED === m.id ? "is-selected" : ""}${m.pseudo ? " is-pseudo" : ""}" data-row="${m.id}" style="--mc:${color}">
       <button type="button" class="mn-name" data-pick="${m.id}"><b>${esc(m.name)}</b><small>${esc(sub)}</small></button>
-      <div class="mn-track">${grid}${shifts}${gaps}${nowLine}${evs}</div>
+      <div class="mn-track">${grid}${shifts}${m.pseudo ? "" : bands}${gaps}${nowLine}${evs}</div>
     </div>`;
   });
   box.innerHTML = `<div class="mn-row mn-axis"><span></span><div class="mn-track mn-track-head">${ticksHead}${nowLabel}</div></div>${rows.join("")}`;
@@ -543,6 +571,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (evBtn) return pick(evBtn.dataset.m, Number(evBtn.dataset.i));
     const p = ev.target.closest("[data-pick]");
     if (p) return pick(p.dataset.pick, p.dataset.i != null ? Number(p.dataset.i) : undefined);
+    const scBtn = ev.target.closest("[data-scale]");
+    if (scBtn) {
+      SCALE = scBtn.dataset.scale;
+      try {
+        localStorage.setItem(SCALE_KEY, SCALE);
+      } catch {
+        /* приватный режим — масштаб только до перезагрузки */
+      }
+      return renderTimeline();
+    }
     const f = ev.target.closest("[data-filter]");
     if (f) {
       FILTER = f.dataset.filter;

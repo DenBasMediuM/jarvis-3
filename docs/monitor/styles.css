@@ -73,11 +73,11 @@ button.mn-chip.is-on { background: var(--ink); color: #fff; }
   cursor: pointer;
   min-width: 0;
 }
-.mn-name b { font-size: 0.95rem; }
+.mn-name b { font-size: 1.05rem; }
 .mn-name small { color: var(--muted); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mn-track {
   position: relative;
-  height: 60px;
+  height: 96px;
   border-radius: 10px;
   background: rgba(28, 36, 48, 0.035);
   overflow: hidden;
@@ -87,7 +87,11 @@ button.mn-chip.is-on { background: var(--ink); color: #fff; }
 .mn-hour.is-first { transform: none; }
 .mn-hour.is-last { transform: translateX(-100%); }
 .mn-unlinked summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
-.mn-gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(28, 36, 48, 0.07); }
+.mn-gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(28, 36, 48, 0.09); }
+.mn-gridline.is-half { background: rgba(28, 36, 48, 0.04); }
+.mn-lane { position: absolute; left: 0; right: 0; height: 18px; background: rgba(28, 36, 48, 0.035); border-radius: 4px; }
+.mn-scale { display: inline-flex; gap: 4px; margin-right: auto; margin-left: 12px; }
+.mn-scale[hidden] { display: none; }
 .mn-shift {
   position: absolute;
   top: 0;
@@ -123,7 +127,7 @@ button.mn-chip.is-on { background: var(--ink); color: #fff; }
 }
 .mn-ev {
   position: absolute;
-  width: 4px;
+  width: 5px;
   margin-left: -2px;
   padding: 0;
   border: 0;
@@ -133,13 +137,13 @@ button.mn-chip.is-on { background: var(--ink); color: #fff; }
   opacity: 0.9;
 }
 /* дорожки: звонки, Gincore, Telegram, витрина */
-.mn-ev.is-call { top: 4px; height: 10px; min-width: 4px; border-radius: 3px; }
-.mn-ev.is-gincore { top: 16px; height: 10px; }
-.mn-ev.is-telegram { top: 28px; height: 10px; }
-.mn-ev.is-vitrine { top: 40px; height: 10px; }
-.mn-row.is-pseudo .mn-ev.is-call { top: 10px; height: 22px; }
+.mn-ev.is-call { top: 7px; height: 16px; min-width: 6px; border-radius: 3px; }
+.mn-ev.is-gincore { top: 29px; height: 16px; }
+.mn-ev.is-telegram { top: 51px; height: 16px; }
+.mn-ev.is-vitrine { top: 73px; height: 16px; }
+.mn-row.is-pseudo .mn-ev.is-call { top: 12px; height: 28px; }
 .mn-ev.is-nocb { box-shadow: 0 0 0 1.5px #7f1d1d; }
-.mn-row.is-pseudo .mn-track { height: 46px; }
+.mn-row.is-pseudo .mn-track { height: 52px; }
 .mn-row.is-pseudo .mn-name { background: #fff5f5; }
 .mn-calls { margin: 10px 0 0; font-size: 0.92rem; }
 
