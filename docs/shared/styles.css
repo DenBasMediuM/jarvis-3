@@ -831,5 +831,8 @@ body > .shell > .shell-nav {
 .home-tile strong { font-size: 15px; }
 .home-tile-value { margin-top: 6px; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .home-tile-text { font-size: 12px; color: var(--muted); }
+.home-tile-text b { font-weight: 600; }
+.home-tone-bad { color: #b42318; }
+.home-tone-warn { color: #b26a00; }
 .home-tile.is-soon { border-style: dashed; color: var(--muted); }
 .home-empty { color: var(--muted); }
