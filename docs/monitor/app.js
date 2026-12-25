@@ -23,18 +23,18 @@ const KINDS = {
   tg_message: { label: "Telegram", color: "#229ed9" },
   vitrine_action: { label: "Витрина", color: "#b0307a" },
 };
-const SUMMARY_COLS = [
-  ["call_in", "Вх."],
-  ["call_out", "Исх."],
-  ["accepted", "Приём."],
-  ["issued", "Выдачи"],
-  ["status", "Статусы"],
-  ["master", "Мастер"],
-  ["comment+comment_private", "Коммент."],
-  ["sms", "SMS"],
-  ["review_call", "Отзывы"],
-  ["tg_message", "TG"],
-  ["vitrine_action", "Витрина"],
+// На шкале — 4 семейства событий, у каждого своя дорожка (виды различаются в подсказке и в списке).
+const FAMILY = {
+  call: { label: "Звонки", color: "#1f6fd1" },
+  gincore: { label: "Gincore и отзывы", color: "#0f6e56" },
+  telegram: { label: "Telegram", color: "#229ed9" },
+  vitrine: { label: "Витрина", color: "#b0307a" },
+};
+const familyOf = (e) => (isCall(e) ? "call" : e.source === "telegram" ? "telegram" : e.source === "vitrine" ? "vitrine" : "gincore");
+const SUMMARY_GROUPS = [
+  ["Звонки", "call", [["call_in", "Вх."], ["call_out", "Исх."], ["@talk", "Разговор"]]],
+  ["Заказы", "gincore", [["accepted", "Приём."], ["issued", "Выдачи"], ["status", "Статусы"], ["master", "Мастер"], ["comment+comment_private", "Коммент."], ["sms", "SMS"], ["review_call", "Отзывы"]]],
+  ["Связь", "telegram", [["tg_message", "TG"], ["vitrine_action", "Витрина"]]],
 ];
 const TG_KIND = { text: "текст", photo: "фото", video: "видео", voice: "голосовое", video_note: "кружок", document: "файл", audio: "аудио", sticker: "стикер", animation: "GIF", poll: "опрос" };
 
@@ -67,6 +67,8 @@ const parseHm = (s) => {
 const fmtMin = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
 const fmtDur = (n) => (n >= 60 ? `${Math.floor(n / 60)} ч${n % 60 ? ` ${n % 60} мин` : ""}` : `${n} мин`);
 const todayKyiv = () => kyivDayFmt.format(new Date());
+const isToday = () => DAY === todayKyiv();
+const nowMinute = () => minutesOf(new Date().toISOString());
 function addDays(key, n) {
   const d = new Date(`${key}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
@@ -137,6 +139,32 @@ function gapsOf(m) {
   return out;
 }
 
+/** Смена, которая идёт прямо сейчас (только сегодня). */
+function shiftNow(m) {
+  if (!isToday()) return null;
+  const n = nowMinute();
+  return m.shifts.find((sh) => {
+    const a = parseHm(sh.start);
+    const b = parseHm(sh.end);
+    return a != null && b != null && a <= n && n < b;
+  }) || null;
+}
+
+/** Тишина «до сих пор»: менеджер в смене, последний промежуток без следов доходит до текущей минуты. */
+function silenceNow(m) {
+  if (!shiftNow(m)) return null;
+  const n = nowMinute();
+  return gapsOf(m).find(([, y]) => y >= n - 1) || null;
+}
+
+const talkSec = (m) => m.events.filter(isCall).reduce((x, e) => x + (Number(e.duration_sec) || 0), 0);
+const people = () => rowsOf().filter((m) => !m.pseudo);
+const plural = (n, one, few, many) => {
+  const a = n % 10;
+  const b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+};
+
 function axisRange(managers) {
   let lo = 9 * 60;
   let hi = 19 * 60;
@@ -188,15 +216,22 @@ function callParts(e) {
 
 // ---------- отрисовка ----------
 function renderLegend() {
-  $("#mn-legend").innerHTML = Object.entries(KINDS)
-    .map(([, k]) => `<span class="mn-chip"><i style="background:${k.color}"></i>${esc(k.label)}</span>`)
+  $("#mn-legend").innerHTML = Object.values(FAMILY)
+    .map((k) => `<span class="mn-chip"><i style="background:${k.color}"></i>${esc(k.label)}</span>`)
+    .concat(
+      `<span class="mn-chip"><i style="background:${KINDS.call_missed.color}"></i>Не отвечено</span>`,
+      `<span class="mn-chip"><i class="mn-chip-gap"></i>Без следов</span>`,
+    )
     .join("");
   $("#mn-gap-min").textContent = GAP_MIN;
 }
 
 function renderTimeline() {
   const box = $("#mn-timeline");
-  const managers = rowsOf();
+  const all = rowsOf();
+  // без смены и без единого события — не занимаем строку, перечисляем под шкалой
+  const idle = all.filter((m) => !m.pseudo && !m.shifts.length && !m.events.length);
+  const managers = all.filter((m) => !idle.includes(m));
   if (!managers.length) {
     box.innerHTML = `<p class="mn-muted">Нет карточек менеджеров для этого дня.</p>`;
     return;
@@ -208,13 +243,11 @@ function renderTimeline() {
   for (let h = lo; h <= hi; h += 60) hours.push(h);
   const ticksHead = hours.map((h) => `<span class="mn-hour${h === lo ? " is-first" : h === hi ? " is-last" : ""}" style="left:${pct(h)}">${fmtMin(h).slice(0, 2)}</span>`).join("");
   const grid = hours.map((h) => `<span class="mn-gridline" style="left:${pct(h)}"></span>`).join("");
-  const nowLine =
-    DAY === todayKyiv()
-      ? (() => {
-          const n = minutesOf(new Date().toISOString());
-          return n >= lo && n <= hi ? `<span class="mn-now" style="left:${pct(n)}" title="Сейчас ${fmtMin(n)}"></span>` : "";
-        })()
-      : "";
+  const n = isToday() ? nowMinute() : null;
+  const showNow = n != null && n >= lo && n <= hi;
+  // сейчас: красная линия, подпись времени над шкалой, будущая часть дня бледнее
+  const nowLine = showNow ? `<span class="mn-future" style="left:${pct(n)}"></span><span class="mn-now" style="left:${pct(n)}" title="Сейчас ${fmtMin(n)}"></span>` : "";
+  const nowLabel = showNow ? `<span class="mn-nowlbl" style="left:${pct(n)}">${fmtMin(n)}</span>` : "";
 
   const rows = managers.map((m) => {
     const color = m.color || "#5d6b7c";
@@ -225,7 +258,7 @@ function renderTimeline() {
         if (a == null || b == null) {
           return `<span class="mn-shift is-nohours" style="left:0;width:100%" title="${esc(`${sh.branch_name}: часы филиала не заданы`)}">${esc(sh.branch_name)} · часы не заданы</span>`;
         }
-        return `<span class="mn-shift" style="left:${pct(a)};width:${(((b - a) / span) * 100).toFixed(3)}%" title="${esc(`${sh.branch_name}: ${sh.start}–${sh.end}`)}">${esc(sh.branch_name)}</span>`;
+        return `<span class="mn-shift" style="left:${pct(a)};width:${(((b - a) / span) * 100).toFixed(3)}%" title="${esc(`${sh.branch_name}: ${sh.start}–${sh.end}`)}"></span>`;
       })
       .join("");
     const gaps = gapsOf(m)
@@ -233,10 +266,10 @@ function renderTimeline() {
       .join("");
     const evs = m.events
       .map((e, i) => {
-        const k = KINDS[e.kind] || { color: "#888" };
-        const lane = isCall(e) ? "is-call" : e.source === "telegram" || e.source === "vitrine" ? "is-low" : "is-high";
+        const fam = familyOf(e);
+        const color = e.kind === "call_missed" ? KINDS.call_missed.color : FAMILY[fam].color;
         const w = isCall(e) && callMin(e) > 1 ? `;width:calc(${((callMin(e) / span) * 100).toFixed(3)}% + 2px)` : "";
-        return `<button type="button" class="mn-ev ${lane}${e.callback_at === null ? " is-nocb" : ""}" style="left:${pct(minutesOf(e.at))};background:${k.color}${w}" data-m="${m.id}" data-i="${i}" title="${esc(eventTitle(e))}"></button>`;
+        return `<button type="button" class="mn-ev is-${fam}${e.callback_at === null ? " is-nocb" : ""}" style="left:${pct(minutesOf(e.at))};background:${color}${w}" data-m="${m.id}" data-i="${i}" title="${esc(eventTitle(e))}"></button>`;
       })
       .join("");
     const sub = m.pseudo
@@ -249,39 +282,123 @@ function renderTimeline() {
       <div class="mn-track">${grid}${shifts}${gaps}${nowLine}${evs}</div>
     </div>`;
   });
-  box.innerHTML = `<div class="mn-row mn-axis"><span></span><div class="mn-track mn-track-head">${ticksHead}</div></div>${rows.join("")}`;
+  box.innerHTML = `<div class="mn-row mn-axis"><span></span><div class="mn-track mn-track-head">${ticksHead}${nowLabel}</div></div>${rows.join("")}`;
+  const notes = [];
+  if (idle.length) notes.push(`Без смены и без событий: ${idle.map((m) => m.name).join(", ")}.`);
+  if (DATA.hidden_off_shift) notes.push(`Подменные без смены в этот день не показаны (событий: ${DATA.hidden_off_shift}).`);
   const hidden = $("#mn-hidden");
-  hidden.hidden = !DATA.hidden_off_shift;
-  hidden.textContent = DATA.hidden_off_shift ? `Подменные без смены в этот день не показаны (событий: ${DATA.hidden_off_shift}).` : "";
+  hidden.hidden = !notes.length;
+  hidden.textContent = notes.join(" ");
 }
 
 function count(m, key) {
   return key.split("+").reduce((s, k) => s + (m.summary.by_kind[k] || 0), 0);
 }
+const zero = `<span class="mn-zero">—</span>`;
 function renderSummary() {
-  const head = `<thead><tr><th>Менеджер</th><th>Смена</th><th>Первое – последнее</th><th>Всего</th>${SUMMARY_COLS.map(([, l]) => `<th>${l}</th>`).join("")}<th title="Сумма разговоров по телефону">Разговор</th><th title="Промежутки в смене больше ${GAP_MIN} мин без событий (разговор по телефону считается занятостью)">Без следов</th></tr></thead>`;
-  const body = rowsOf()
-    .filter((m) => !m.pseudo)
+  const cols = SUMMARY_GROUPS.flatMap(([, , list]) => list);
+  const groupRow = `<tr class="mn-groups"><th colspan="3"></th>${SUMMARY_GROUPS.map(([label, fam, list]) => `<th colspan="${list.length}" style="--gc:${FAMILY[fam].color}"><span>${label}</span></th>`).join("")}<th></th></tr>`;
+  const head = `<thead>${groupRow}<tr><th>Менеджер</th><th>Смена · активен</th><th class="mn-num">Всего</th>${cols.map(([k, l]) => `<th class="mn-num"${k === "@talk" ? ` title="Сумма разговоров по телефону"` : ""}>${l}</th>`).join("")}<th class="mn-num" title="Промежутки в смене больше ${GAP_MIN} мин без событий (разговор по телефону считается занятостью)">Без следов</th></tr></thead>`;
+  const body = people()
     .map((m) => {
-      const talk = m.events.filter(isCall).reduce((x, e) => x + (Number(e.duration_sec) || 0), 0);
+      const talk = talkSec(m);
       const gaps = gapsOf(m);
       const gapMin = gaps.reduce((s, [a, b]) => s + (b - a), 0);
-      const shift = m.shifts.length ? m.shifts.map((sh) => esc(shiftText(sh))).join("<br>") : `<span class="mn-muted">—</span>`;
-      const span = m.summary.first_at ? `${hhmm(m.summary.first_at)} – ${hhmm(m.summary.last_at)}` : "—";
-      const warn = [];
-      if (!m.linked.gincore) warn.push("нет привязки Gincore");
-      if (!m.linked.telegram) warn.push("нет привязки Telegram");
+      const shift = m.shifts.length ? m.shifts.map((sh) => esc(shiftText(sh))).join("<br>") : `<span class="mn-muted">нет смены</span>`;
+      const span = m.summary.first_at ? `<small class="mn-muted">активен ${hhmm(m.summary.first_at)}–${hhmm(m.summary.last_at)}</small>` : "";
+      const cell = ([k]) => {
+        if (k === "@talk") return `<td class="mn-num">${talk ? fmtDur(Math.round(talk / 60)) : zero}</td>`;
+        return `<td class="mn-num">${count(m, k) || zero}</td>`;
+      };
       return `<tr class="${SELECTED === m.id ? "is-selected" : ""}" data-pick="${m.id}">
-        <td><span class="mn-dot" style="background:${m.color || "#5d6b7c"}"></span><b>${esc(m.name)}</b>${warn.length ? `<br><small class="mn-muted">${esc(warn.join(", "))}</small>` : ""}</td>
-        <td>${shift}</td><td>${span}</td><td><b>${m.summary.total}</b></td>
-        ${SUMMARY_COLS.map(([k]) => `<td>${count(m, k) || `<span class="mn-muted">·</span>`}</td>`).join("")}
-        <td>${talk ? fmtDur(Math.round(talk / 60)) : `<span class="mn-muted">·</span>`}</td>
-        <td>${gaps.length ? `${gaps.length} · ${fmtDur(gapMin)}` : `<span class="mn-muted">—</span>`}</td>
+        <td class="mn-nowrap"><span class="mn-dot" style="background:${m.color || "#5d6b7c"}"></span><b>${esc(m.name)}</b></td>
+        <td class="mn-shiftcell">${shift}${span ? `<br>${span}` : ""}</td><td class="mn-num"><b>${m.summary.total || zero}</b></td>
+        ${cols.map(cell).join("")}
+        <td class="mn-num">${gaps.length ? `<b class="mn-warn" title="${gaps.length} ${plural(gaps.length, "промежуток", "промежутка", "промежутков")}">${fmtDur(gapMin)}</b>` : zero}</td>
       </tr>`;
     })
     .join("");
   $("#mn-summary").innerHTML = head + `<tbody>${body}</tbody>`;
   renderCalls();
+}
+
+/** Плашки над шкалой: смена, звонки, не отвечено, тишина. */
+function renderKpis() {
+  const today = isToday();
+  const list = people();
+  const branchesOf = (arr) => {
+    const by = {};
+    for (const sh of arr) by[sh.branch_name] = (by[sh.branch_name] || 0) + 1;
+    return Object.entries(by).map(([b, k]) => `${b} ${k}`).join(" · ");
+  };
+  const onShift = today ? list.filter(shiftNow) : list.filter((m) => m.shifts.length);
+  const shiftSub = today ? branchesOf(onShift.map(shiftNow)) : branchesOf(onShift.flatMap((m) => m.shifts));
+
+  const c = DATA.calls || {};
+  const missed = c.missed || [];
+  const noCb = missed.filter((e) => !e.callback_at).length;
+  const out = list.reduce((s, m) => s + (m.summary.by_kind.call_out || 0), 0);
+  const talk = Math.round(list.reduce((s, m) => s + talkSec(m), 0) / 60);
+
+  const quiet = today
+    ? list.map((m) => ({ m, g: silenceNow(m) })).filter((x) => x.g).map(({ m, g }) => ({ m, min: g[1] - g[0] }))
+    : list.map((m) => ({ m, min: gapsOf(m).reduce((s, [a, b]) => s + (b - a), 0) })).filter((x) => x.min);
+  quiet.sort((a, b) => b.min - a.min);
+  const quietSub = quiet.length ? quiet.slice(0, 3).map(({ m, min }) => `${m.name} — ${fmtDur(min)}`).join(" · ") : today ? "все в смене оставляют следы" : "у всех смены без длинных пауз";
+
+  const card = (cls, label, value, sub, pickId) =>
+    `<div class="mn-kpi ${cls}"${pickId ? ` data-pick="${pickId}" role="button" tabindex="0"` : ""}><small>${label}</small><b>${value}</b><span>${esc(sub)}</span></div>`;
+  $("#mn-kpis").innerHTML = [
+    card("", today ? "В смене сейчас" : "Было в смене", `${onShift.length} из ${list.length}`, shiftSub || "по расписанию никого"),
+    card("", "Звонков", (c.incoming || 0) + out, `вх. ${c.incoming || 0} · исх. ${out} · разговоров ${fmtDur(talk)}`),
+    card(noCb ? "is-bad" : missed.length ? "is-ok" : "", "Не отвечено", missed.length, missed.length ? (noCb ? `не перезвонили ${noCb}` : "всем перезвонили") : "пропущенных нет", missed.length ? MISSED_ID : ""),
+    card(quiet.length ? "is-warn" : "", today ? `Тишина больше ${GAP_MIN} мин сейчас` : `Без следов больше ${GAP_MIN} мин`, quiet.length, quietSub),
+  ].join("");
+}
+
+/** «Требует внимания»: на что отреагировать — не перезвонили, тишина сейчас, звонки без менеджера, привязки. */
+function renderAttention() {
+  const today = isToday();
+  const items = [];
+  const missed = DATA.calls?.missed || [];
+  const noCb = missed.map((e, i) => ({ e, i })).filter(({ e }) => !e.callback_at);
+  const now = Date.now();
+  for (const { e, i } of noCb.slice(-5).reverse()) {
+    const ago = today ? ` · прошло ${fmtDur(Math.max(0, Math.round((now - new Date(e.at)) / 60000)))}` : "";
+    items.push({
+      cls: "is-bad",
+      pick: MISSED_ID,
+      i,
+      html: `<b>Не перезвонили</b> · ${hhmm(e.at)}, ${esc(LINE_NAMES[e.line] || e.line || "")}<small>${esc([e.phone, `звонил ${fmtSec(e.wait_sec)}`, e.detail === "VM" ? "нерабочее время" : ""].filter(Boolean).join(" · "))}${ago}</small>`,
+    });
+  }
+  if (noCb.length > 5) items.push({ cls: "is-bad", pick: MISSED_ID, html: `И ещё ${noCb.length - 5} без перезвона<small>все — в строке «Не отвечено» на шкале</small>` });
+  if (today) {
+    for (const m of people()) {
+      const g = silenceNow(m);
+      if (!g) continue;
+      const last = m.events.filter((e) => minutesOf(e.at) <= g[0]).at(-1);
+      items.push({
+        cls: "is-warn",
+        pick: m.id,
+        html: `<b>${esc(m.name)}</b>: в смене, нет следов ${fmtDur(g[1] - g[0])}<small>${last ? `последнее — ${esc(eventTitle(last))}` : "с начала смены событий нет"}</small>`,
+      });
+    }
+  }
+  const un = Object.entries(DATA.calls?.unassigned || {}).map(([b, n]) => `${BRANCH_NAMES[b] || b} ${n}`);
+  if (un.length) items.push({ cls: "is-warn", html: `<b>Звонки без менеджера в смене</b>: ${esc(un.join(", "))}<small>на филиале линии никто не стоит в «Расписании» — звонок не к кому привязать</small>` });
+  if (DATA.live?.calls_error) items.push({ cls: "is-warn", html: `<b>Звонки не обновились</b><small>${esc(DATA.live.calls_error)}</small>` });
+  const g = DATA.unlinked?.gincore || [];
+  const t = DATA.unlinked?.telegram || [];
+  if (g.length + t.length) items.push({ cls: "is-info", html: `<b>Не привязаны к карточкам: ${g.length + t.length}</b><small>их события в монитор не попали — список внизу страницы</small>` });
+  const noLink = people().filter((m) => !m.linked.gincore || !m.linked.telegram);
+  if (noLink.length) {
+    const what = (m) => [!m.linked.gincore && "Gincore", !m.linked.telegram && "Telegram"].filter(Boolean).join(", ");
+    items.push({ cls: "is-info", html: `<b>Нет привязки</b>: ${esc(noLink.map((m) => `${m.name} (${what(m)})`).join("; "))}<small>«Расписание» → «Менеджеры» → карточка → «Монитор СЦ»</small>` });
+  }
+  $("#mn-attn-list").innerHTML = items.length
+    ? items.map((x) => `<li class="${x.cls}"${x.pick ? ` data-pick="${x.pick}"${x.i != null ? ` data-i="${x.i}"` : ""} role="button" tabindex="0"` : ""}>${x.html}</li>`).join("")
+    : `<li class="is-fine">Всё в порядке: ${missed.length ? "всем пропущенным перезвонили" : "пропущенных звонков нет"}${today ? ", тишины в сменах нет" : ""}.</li>`;
 }
 
 /** Итог по звонкам дня: входящие по линиям, пропущенные, перезвоны, звонки без менеджера в смене. */
@@ -370,6 +487,8 @@ function renderMeta() {
 
 function render(focus) {
   renderMeta();
+  renderKpis();
+  renderAttention();
   renderTimeline();
   renderNoHours();
   renderSummary();
@@ -423,7 +542,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const evBtn = ev.target.closest(".mn-ev");
     if (evBtn) return pick(evBtn.dataset.m, Number(evBtn.dataset.i));
     const p = ev.target.closest("[data-pick]");
-    if (p) return pick(p.dataset.pick);
+    if (p) return pick(p.dataset.pick, p.dataset.i != null ? Number(p.dataset.i) : undefined);
     const f = ev.target.closest("[data-filter]");
     if (f) {
       FILTER = f.dataset.filter;
@@ -431,6 +550,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const d = ev.target.closest("[data-day]");
     if (d) return load(addDays(DAY, Number(d.dataset.day)));
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target.matches?.('[data-pick][role="button"]')) ev.target.click();
   });
   $("#mn-date").addEventListener("change", (e) => e.target.value && load(e.target.value));
   $("#mn-today").addEventListener("click", () => load(todayKyiv()));
