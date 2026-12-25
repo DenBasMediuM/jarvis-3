@@ -24,6 +24,7 @@ import { handleTech } from "./tech.js";
 import { handleSchedule } from "./schedule.js";
 import { handleTelegram } from "./telegram.js";
 import { handleMonitor } from "./monitor.js";
+import { handleHome } from "./home.js";
 import { handleOutsource } from "./outsource.js";
 
 class HttpError extends Error {
@@ -461,6 +462,10 @@ async function handle(request, env, ctx) {
   if (tg !== undefined) return tg;
   const monitor = await handleMonitor({ request, env, ctx, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
   if (monitor !== undefined) return monitor;
+
+  // ---------- Главная витрины: своя раскладка ----------
+  const home = await handleHome({ request, env, path, method, requireUser, loadUsers, readJson, HttpError });
+  if (home !== undefined) return home;
 
   // ---------- админ (Jarvis) ----------
   if (path.startsWith("/admin/")) {

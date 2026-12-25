@@ -464,3 +464,10 @@ CREATE TABLE IF NOT EXISTS monitor_events (
   branch_id TEXT                  -- binotel: филиал по линии; NULL — пропущенный (группа 822) или чужая линия
 );
 CREATE INDEX IF NOT EXISTS idx_monitor_events_day ON monitor_events(day, actor);
+
+-- Главная витрины: своя раскладка (блоки, карточки, графики) — только с правом home.custom
+CREATE TABLE IF NOT EXISTS home_layouts (
+  login TEXT PRIMARY KEY,         -- логин витрины (нижний регистр)
+  layout_json TEXT NOT NULL,      -- {v, blocks: [{t, items: [{id, s}]}], known: [id]}
+  updated_at TEXT NOT NULL
+);

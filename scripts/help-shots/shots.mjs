@@ -26,7 +26,20 @@ export const SHOTS = [
   {
     name: "home",
     url: "",
+    // обычная главная — без права «Настройка главной» (своя раскладка — снимок home-edit)
+    access: ["quality", "processes", "finance", "processes.upsell", "processes.debt", "processes.branch_kpi", "processes.reviews", "processes.reviews_stats", "processes.buffer_quality", "processes.logistics", "processes.diag", "processes.tech", "processes.clients", "processes.outsource", "processes.schedule", "processes.monitor"],
     marks: [[".shell-mods .sn-group", 1], [".home-tile", 2], [".home-tile .home-tile-text b", 3], [".sn-foot", 4]],
+  },
+  {
+    name: "home-edit",
+    url: "",
+    wait: 2500,
+    viewport: { width: 1440, height: 900 },
+    before: async (page) => {
+      await page.click("#home-edit");
+      await page.waitForTimeout(1500);
+    },
+    marks: [["#home-editbar", 1], ["[data-block] .hb-head", 2], ['[data-item="tile:processes.debt"]', 3], ["#home-catalog .hc-group", 4, "right"]],
   },
   {
     name: "phone-menu",
