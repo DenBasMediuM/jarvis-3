@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jarvis · Витрина</title>
-  <link rel="stylesheet" href="./shared/styles.css?v=20261225-side1" />
+  <link rel="stylesheet" href="./shared/styles.css?v=20261225-side2" />
   <script src="./shared/auth.js?v=20261225-side1" defer></script>
 </head>
 <body>
@@ -102,11 +102,17 @@
             const debt = (d.debt_daily || []).slice(-1)[0];
             if (debt) setTile("processes.debt", `${fmt(debt.crm_debt_sum)} грн`, `долг по CRM · ${day(debt.day)}`);
             const sheet = (d.upsell_sheets || []).slice(-1)[0];
+            const pad = (n) => String(n).padStart(2, "0");
+            const weekLabel = (s) => {
+              const m = String(s.sort_ym || "").slice(4, 6);
+              if (!s.sort_a || !s.sort_b || !m) return s.sheet_title || "";
+              return s.sort_a <= s.sort_b ? `${pad(s.sort_a)}–${pad(s.sort_b)}.${m}` : `${pad(s.sort_a)}–${pad(s.sort_b)}`;
+            };
             if (sheet && sheet.upsell_ratio != null) {
               setTile(
                 "processes.upsell",
                 `${(sheet.upsell_ratio * 100).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}%`,
-                `доля за неделю ${sheet.sheet_title || ""} · ср. ${fmt(sheet.avg_upsell)} грн`,
+                `доля за неделю ${weekLabel(sheet)} · ср. ${fmt(sheet.avg_upsell)} грн`,
               );
             }
           })

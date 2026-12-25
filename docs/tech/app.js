@@ -546,7 +546,7 @@ function renderHistory() {
   }
   $("#tc-history").innerHTML = `<table class="vtable tc-table">
     <thead><tr><th>Месяц</th><th>Выработка</th><th>Ступень</th><th>Оплата</th><th>Вклад, грн</th>${Object.values(KINDS)
-      .map((k) => `<th title="${esc(k.label)}">${k.icon}</th>`)
+      .map((k) => `<th title="${esc(k.label)}">${esc(k.short)}</th>`)
       .join("")}</tr></thead>
     <tbody>${months
       .map((m) => {
