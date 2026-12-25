@@ -3,7 +3,7 @@
   const SESSION_KEY = "jarvis.vitrine.session";
   // Cloudflare Worker модуля «Улучшения» (серверная проверка пароля + заявки)
   const FEEDBACK_URL = "https://jarvis-feedback.isaev-denis-igorevih.workers.dev";
-  const FEEDBACK_V = "20261225-mon4";
+  const FEEDBACK_V = "20261225-home1";
   // Зафиксировать базу при загрузке скрипта: currentScript пуст в DOMContentLoaded.
   const scriptBase = (() => {
     try {
@@ -22,6 +22,52 @@
   const loginUrlFromHere = scriptBase
     ? new URL("../login.html", scriptBase).href
     : "./login.html";
+
+  // Встраивание на главную: ?embed=<id элемента> — страница показывает только этот блок (график раздела,
+  // блок монитора), без меню и кнопок. Ставит главная (docs/home.js) в карточку-iframe.
+  const EMBED_ID = (() => {
+    try {
+      return window.self !== window.top ? new URLSearchParams(location.search).get("embed") || "" : "";
+    } catch {
+      return "";
+    }
+  })();
+  if (EMBED_ID) {
+    document.documentElement.classList.add("is-embed");
+    // Снимки разделов (data.json): каждый встроенный график не качает файл заново, а сверяет версию
+    // с сервером (ETag) и берёт из кэша, если файл не менялся. Сами разделы при этом не меняются.
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      try {
+        const url = new URL(typeof input === "string" ? input : input.url, location.href);
+        if (url.origin === location.origin && url.pathname.endsWith("/data.json")) {
+          url.searchParams.delete("t");
+          return nativeFetch(url.href, { ...(init || {}), cache: "no-cache" });
+        }
+      } catch {
+        /* не адрес — как есть */
+      }
+      return nativeFetch(input, init);
+    };
+  }
+  function applyEmbed() {
+    const el = document.getElementById(EMBED_ID);
+    if (!el) return;
+    const target = el.closest(".card") || el;
+    target.classList.add("embed-target");
+    for (let p = target.parentElement; p && p !== document.documentElement; p = p.parentElement) p.classList.add("embed-path");
+    // &embed_tab=<вкладка> — раздел рисует график только при открытии вкладки («Качество»): нажимаем её,
+    // пока график не появится (данные раздела грузятся не сразу), но не дольше 15 с
+    const tab = new URLSearchParams(location.search).get("embed_tab");
+    if (!tab || el.tagName !== "CANVAS") return;
+    let tries = 0;
+    const tick = () => {
+      if (window.Chart?.getChart?.(el) || tries++ > 30) return;
+      document.querySelector(`[data-tab="${CSS.escape(tab)}"]`)?.click();
+      setTimeout(tick, 500);
+    };
+    setTimeout(tick, 300);
+  }
 
   function session() {
     try {
@@ -168,6 +214,7 @@
 
   // Кнопки справа внизу: «Справка» (help*.js) и «Предложить улучшение» (feedback.js)
   function loadFeedbackModule() {
+    if (EMBED_ID) return; // встроенный блок на главной — без кнопок справки и заявок
     if (!session()?.login || document.getElementById("login-form")) return;
     if (document.querySelector("script[data-jarvis-feedback]")) return;
     const asset = (name) =>
@@ -440,11 +487,14 @@
     feedbackToken,
     setFeedbackToken,
     fetchFeedbackToken,
+    embed: EMBED_ID,
   };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", loadFeedbackModule);
+    if (EMBED_ID) document.addEventListener("DOMContentLoaded", applyEmbed);
   } else {
     loadFeedbackModule();
+    if (EMBED_ID) applyEmbed();
   }
 })();

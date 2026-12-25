@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jarvis · Витрина</title>
-  <link rel="stylesheet" href="./shared/styles.css?v=20261225-side3" />
-  <script src="./shared/auth.js?v=20261225-mon4" defer></script>
+  <link rel="stylesheet" href="./shared/styles.css?v=20261225-home1" />
+  <script src="./shared/auth.js?v=20261225-home1" defer></script>
+  <script src="./home.js?v=20261225-home1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -25,230 +26,24 @@
         <h1 id="home-hello">Добрый день</h1>
         <p id="home-date">Снимки из локального Jarvis</p>
       </div>
+      <button type="button" class="home-edit-btn" id="home-edit" hidden>⚙ Настроить главную</button>
     </header>
 
+    <div class="home-editbar" id="home-editbar" hidden>
+      <span>Режим настройки: перетаскивайте карточки и графики, меняйте размер (S · M · L), убирайте ненужное. Видите только вы. <b id="home-edit-msg"></b></span>
+      <button type="button" id="home-reset">Вернуть как было</button>
+      <button type="button" id="home-cancel">Отмена</button>
+      <button type="button" class="is-primary" id="home-save">Сохранить</button>
+    </div>
+
     <main id="home-groups"></main>
+
+    <aside class="home-catalog" id="home-catalog" hidden aria-label="Добавить на главную">
+      <h3>Добавить на главную</h3>
+      <p>Перетащите в нужный блок или нажмите — добавится в первый блок.</p>
+      <input type="search" id="hc-search" placeholder="Поиск: дебиторка, буфер, рейтинг…" />
+      <div id="hc-lists"></div>
+    </aside>
   </div>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const auth = window.JarvisVitrineAuth;
-      if (!auth?.requireAuth()) return;
-      const s = auth.session();
-      auth.applyShellNav(null);
-
-      const esc = (v) =>
-        String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-      const h = new Date().getHours();
-      document.getElementById("home-hello").textContent =
-        h < 5 ? "Доброй ночи" : h < 12 ? "Доброе утро" : h < 18 ? "Добрый день" : "Добрый вечер";
-      document.getElementById("home-date").textContent = new Date().toLocaleDateString("ru-RU", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-
-      const box = document.getElementById("home-groups");
-      const groups = auth.navGroups(s.access);
-      if (!groups.length) {
-        box.innerHTML = `<p class="home-empty">В вашей учётной записи не отмечены разделы. Обратитесь к администратору Jarvis.</p>`;
-        return;
-      }
-      box.innerHTML = groups
-        .map(
-          (g) => `<section class="home-group" aria-label="${esc(g.title)}">
-            <h2>${esc(g.title)}</h2>
-            <div class="home-grid">${g.items
-              .map(
-                (it) => `<a class="home-tile${it.soon ? " is-soon" : ""}" href="./${it.path}" data-tile="${it.id}">
-                  <strong>${esc(it.label)}</strong>
-                  <span class="home-tile-value" hidden></span>
-                  <span class="home-tile-text">${esc(it.text)}</span>
-                </a>`,
-              )
-              .join("")}</div>
-          </section>`,
-        )
-        .join("");
-
-      // Мини-сводка плитки: крупная цифра + одна строка. Данные — те же снимки и облачные состояния,
-      // что читают разделы; нет данных или нет связи — остаётся описание раздела.
-      const fmt = (n) => Number(n || 0).toLocaleString("ru-RU", { maximumFractionDigits: 0 });
-      const num1 = (n) => Number(n).toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      const pad = (n) => String(n).padStart(2, "0");
-      const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      const today = dayKey(new Date());
-      const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
-      const MONTHS_GEN = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
-      const MONTHS_PREP = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
-      const FORMS = { gen: MONTHS_GEN, prep: MONTHS_PREP };
-      const monthOf = (ym, form) => (FORMS[form] || MONTHS)[Number(String(ym).slice(5, 7)) - 1] || "";
-      // часть строки: текст или {t, tone: "bad" | "warn"} — подсвечивается только то, что требует внимания
-      const part = (p) => (typeof p === "string" ? esc(p) : `<b class="home-tone-${p.tone}">${esc(p.t)}</b>`);
-      const setTile = (id, value, parts, title) => {
-        const tile = box.querySelector(`[data-tile="${id}"]`);
-        if (!tile || value === null || value === undefined || value === "") return;
-        const v = tile.querySelector(".home-tile-value");
-        v.textContent = value;
-        v.hidden = false;
-        if (parts) tile.querySelector(".home-tile-text").innerHTML = [].concat(parts).filter(Boolean).map(part).join(" · ");
-        if (title) tile.title = title;
-      };
-      const load = async (path) => {
-        const res = await fetch(`./${path}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(String(res.status));
-        return res.json();
-      };
-      const cloud = async (path) => {
-        const base = auth.feedbackUrl?.() || "";
-        const token = auth.feedbackToken?.() || "";
-        if (!base || !token) throw new Error("нет облака");
-        const res = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.ok === false) throw new Error(String(res.status));
-        return data;
-      };
-      const has = (id) => !!box.querySelector(`[data-tile="${id}"]`);
-      const run = (ids, fn) => {
-        if ([].concat(ids).some(has)) fn().catch(() => {});
-      };
-      const warnIf = (cond, t) => (cond ? { t, tone: "warn" } : t);
-      const badIf = (cond, t) => (cond ? { t, tone: "bad" } : t);
-
-      // ---- снимки (как раньше, без облака) ----
-      run("quality", async () => {
-        const d = await load("quality/data.json");
-        const a = d.analysis || {};
-        const urgent = Number(a.urgent_total) || 0;
-        const kpi = a.portfolio?.avg_order_kpi;
-        setTile("quality", fmt(d.counts?.orders ?? (d.orders || []).length), [
-          "заказов в работе",
-          badIf(urgent > 0, `срочных ${fmt(urgent)}`),
-          kpi != null ? `KPI ${fmt(kpi)}` : "",
-        ]);
-      });
-      run("processes.buffer_quality", async () => {
-        const d = await load("buffer-quality/data.json");
-        const l = d.live || d.latest;
-        if (!l) return;
-        const over = Number(l.buffer_over_3d) || 0;
-        setTile("processes.buffer_quality", `${fmt(l.buffer_count)} в буфере`, [
-          warnIf(over > 0, `дольше 3 дн. ${fmt(over)}`),
-          d.latest?.assigned_from_buffer != null ? `мастерам ${fmt(d.latest.assigned_from_buffer)}` : "",
-        ]);
-      });
-      run("processes.logistics", async () => {
-        const d = await load("logistics/data.json");
-        const s = d.summary;
-        if (!s || s.month_total == null) return;
-        setTile("processes.logistics", `${fmt(s.month_total)} грн`, [
-          `за ${monthOf(s.month)}`,
-          s.prev_month_total != null ? `в ${monthOf(s.prev_month, "prep")} ${fmt(s.prev_month_total)}` : "",
-        ]);
-      });
-      run(["processes.debt", "processes.upsell"], async () => {
-        const d = await load("vyrobotka/data.json");
-        const debt = (d.debt_daily || []).slice(-1)[0];
-        if (debt) {
-          const red = Number(d.debt_table_counts?.red) || 0;
-          const pending = Number(d.debt_table_counts?.pending ?? d.counts?.pending) || 0;
-          setTile("processes.debt", `${fmt(debt.crm_debt_sum)} грн`, [
-            badIf(red > 0, `красных ${fmt(red)}`),
-            warnIf(pending > 0, `на модерации ${fmt(pending)}`),
-          ]);
-        }
-        const sheet = (d.upsell_sheets || []).slice(-1)[0];
-        const weekLabel = (x) => {
-          const m = String(x.sort_ym || "").slice(4, 6);
-          if (!x.sort_a || !x.sort_b || !m) return x.sheet_title || "";
-          return x.sort_a <= x.sort_b ? `${pad(x.sort_a)}–${pad(x.sort_b)}.${m}` : `${pad(x.sort_a)}–${pad(x.sort_b)}`;
-        };
-        if (sheet && sheet.upsell_ratio != null) {
-          setTile("processes.upsell", `${(sheet.upsell_ratio * 100).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}%`, [
-            `неделя ${weekLabel(sheet)}`,
-            `ср. ${fmt(sheet.avg_upsell)} грн`,
-          ]);
-        }
-      });
-      run(["processes.reviews", "processes.reviews_stats"], async () => {
-        const d = await load("reviews/data.json");
-        const names = Object.fromEntries((d.branches || []).map((b) => [b.id, b.name]));
-        const rows = (d.google_latest || []).filter((r) => r.rating != null);
-        const pool = d.counts?.pool ?? (d.cards || []).length;
-        setTile(
-          "processes.reviews",
-          `${fmt(pool)} к звонку`,
-          rows.length ? `Google ★ ${rows.map((r) => num1(r.rating)).join(" · ")}` : "кандидатов в пуле",
-          rows.length ? `Рейтинг Google: ${rows.map((r) => `${names[r.branch_id] || r.branch_id} ${num1(r.rating)}`).join(", ")}` : "",
-        );
-        if (d.will_review_rate != null && d.calls_total) {
-          setTile("processes.reviews_stats", `${Math.round(d.will_review_rate * 100)}%`, ["оставят отзыв", `звонков ${fmt(d.calls_total)}`]);
-        }
-      });
-      run("processes.branch_kpi", async () => {
-        const d = await load("branch-kpi/data.json");
-        const rows = d.months || [];
-        if (!rows.length) return;
-        const key = (r) => r.year * 100 + r.month;
-        const last = Math.max(...rows.map(key));
-        const cur = rows.filter((r) => key(r) === last);
-        const acc = cur.reduce((x, r) => x + (Number(r.acceptances) || 0), 0);
-        const net = cur.reduce((x, r) => x + (Number(r.net_profit) || 0), 0);
-        setTile("processes.branch_kpi", `${fmt(acc)} приёмок`, [MONTHS[(last % 100) - 1] || "", badIf(net < 0, `чистая ${fmt(net)} грн`)]);
-      });
-      run("processes.outsource", async () => {
-        const d = await load("outsource/data.json");
-        const list = Object.values(d.outsourcers || {});
-        if (!list.length) return;
-        const sum = (k) => list.reduce((x, o) => x + (Number(o[k]) || 0), 0);
-        const long = sum("long_at_master");
-        setTile("processes.outsource", `${fmt(sum("in_work"))} устр.`, [warnIf(long > 0, `долго у мастера ${fmt(long)}`), `готово ${fmt(sum("ready"))}`]);
-      });
-
-      // ---- облако (только разделы, к которым есть доступ; ошибка — плитка остаётся с описанием) ----
-      run("processes.tech", async () => {
-        const d = await cloud("/tech/state");
-        const months = d.pay_months || [];
-        const m = months.find((x) => x.in_progress) || months[months.length - 1];
-        if (!m) return;
-        setTile("processes.tech", `${fmt(m.total)} грн`, [`выработка ${monthOf(m.month, "gen")}`, m.pct != null ? `ступень ${String(m.pct).replace(".", ",")}%` : ""]);
-      });
-      run("processes.diag", async () => {
-        const d = await cloud("/diag/state");
-        const cases = d.cases || [];
-        const plan = Number(d.plan?.daily_agreed) || 1;
-        const t = new Date();
-        const monday = new Date(t.getFullYear(), t.getMonth(), t.getDate() - ((t.getDay() + 6) % 7));
-        const ws = dayKey(monday);
-        const agreed = cases.filter((c) => c.status === "agreed" && (c.status_at || c.updated_at)).map((c) => dayKey(new Date(c.status_at || c.updated_at)));
-        const todayN = agreed.filter((x) => x === today).length;
-        const weekN = agreed.filter((x) => x >= ws).length;
-        setTile("processes.diag", `${todayN} / ${plan}`, [warnIf(todayN < plan, "согласовано сегодня"), `за неделю ${fmt(weekN)}`]);
-      });
-      run("processes.clients", async () => {
-        const d = await cloud("/clients/state");
-        const cl = d.clients || [];
-        const regular = cl.filter((c) => c.stage === "active").length;
-        const funnel = cl.filter((c) => ["found", "contacted", "offer", "trial"].includes(c.stage)).length;
-        const contracts = (d.contracts || []).filter((c) => c.status === "active" && (!c.valid_to || c.valid_to >= today)).length;
-        setTile("processes.clients", `${fmt(regular)} постоянных`, [`в воронке ${fmt(funnel)}`, `договоров ${fmt(contracts)}`]);
-      });
-      run("processes.schedule", async () => {
-        const d = await cloud("/schedule/state");
-        const shifts = (d.shifts || []).filter((x) => x.date === today);
-        const people = new Set(shifts.map((x) => x.manager_id)).size;
-        const rows = (d.rows || [])
-          .map((r) => ({ name: r.name, n: new Set(shifts.filter((x) => x.branch_id === r.id).map((x) => x.manager_id)).size }))
-          .filter((r) => r.n);
-        setTile("processes.schedule", `${fmt(people)} сегодня`, rows.length ? rows.map((r) => `${r.name} ${r.n}`) : "смен на сегодня нет");
-      });
-      run("processes.monitor", async () => {
-        const d = await cloud("/monitor/day");
-        const mgr = d.managers || [];
-        const total = mgr.reduce((x, m) => x + (Number(m.summary?.total) || 0), 0);
-        const onShift = mgr.filter((m) => (m.shifts || []).length).length;
-        setTile("processes.monitor", fmt(total), ["действий сегодня", `на смене ${fmt(onShift)}`]);
-      });
-    });
-  </script>
 </body>
 </html>

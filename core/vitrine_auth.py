@@ -108,6 +108,11 @@ ACCESS_OPTIONS: list[dict[str, str]] = [
         "group": "Процессы",
     },
     {"id": "finance", "label": "Финансы", "group": "Финансы"},
+    {
+        "id": "home.custom",
+        "label": "Главная — настраивать свою панель: карточки, графики разделов, блоки",
+        "group": "Витрина",
+    },
 ]
 
 ACCESS_IDS = {o["id"] for o in ACCESS_OPTIONS}

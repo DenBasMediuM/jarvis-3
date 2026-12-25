@@ -174,6 +174,19 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0011_monitor_
 
 Миграция событий: `npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0012_monitor_events.sql`.
 
+## Главная витрины: своя раскладка (`src/home.js`)
+
+Доступ — `home.custom` («Настройка главной»). Таблица `home_layouts` (одна строка на логин).
+
+```bash
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0015_home_layouts.sql
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| GET | `/home/layout` | `{layout, updated_at}`; `layout: null` — раскладка по умолчанию (разделы по группам) |
+| PUT | `/home/layout` | `{layout: {blocks: [{t, items: [{id, s}]}], known}}` — сохранить (≤ 20 блоков, ≤ 80 карточек, `s` — 1/2/4, повторы отбрасываются); `{layout: null}` — сбросить |
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`
