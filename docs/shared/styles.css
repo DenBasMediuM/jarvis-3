@@ -780,6 +780,9 @@ body > .shell > .shell-nav {
 }
 /* Вкладки «Процессов» — теперь пункты меню; сами кнопки остаются (их нажимает страница и меню) */
 .shell .proc-tabs { display: none !important; }
+/* С меню слева места меньше: длинная «Причина» переносится, широкая помесячная логистика прокручивается вбок */
+.shell .debt-ledger-table td:last-child { white-space: normal; min-width: 220px; }
+.shell .table-wrap:has(#tbody-logistics-months) { overflow-x: auto; }
 .shell .kpi { border-radius: 12px; background: #fff; }
 .shell .kpi-value { font-weight: 650; }
 .shell .card { border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
