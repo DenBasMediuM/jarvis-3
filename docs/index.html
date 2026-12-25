@@ -4,11 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jarvis · Витрина</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./shared/styles.css?v=20261010-nav-auth3" />
-  <script src="./shared/auth.js?v=20261123-access1" defer></script>
+  <link rel="stylesheet" href="./shared/styles.css?v=20261225-side1" />
+  <script src="./shared/auth.js?v=20261225-side1" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -23,12 +20,14 @@
       <div class="shell-mods"></div>
     </nav>
 
-    <header class="hub-hero">
-      <h1>Операционные блоки</h1>
-      <p>Качество, процессы и финансы — снимки из локального Jarvis. Вход по выданному логину.</p>
+    <header class="home-head">
+      <div>
+        <h1 id="home-hello">Добрый день</h1>
+        <p id="home-date">Снимки из локального Jarvis</p>
+      </div>
     </header>
 
-    <div class="hub-grid" id="hub-grid"></div>
+    <main id="home-groups"></main>
   </div>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
@@ -36,54 +35,97 @@
       if (!auth?.requireAuth()) return;
       const s = auth.session();
       auth.applyShellNav(null);
-      const cards = [
-        {
-          id: "quality",
-          href: "./quality/",
-          kicker: "Сервис",
-          title: "Качество",
-          text: "KPI по квитанциям, мастера, динамика сроков и операционный анализ.",
-        },
-        {
-          id: "processes",
-          href: "./vyrobotka/",
-          kicker: "Операции",
-          title: "Процессы",
-          text: "Досогласования, дебиторка, КПД филиалов, сбор отзывов, аутсорс мастера, постоянные клиенты, платная диагностика.",
-        },
-        {
-          id: "finance",
-          href: "./finance/",
-          kicker: "Скоро",
-          title: "Финансы",
-          text: "Раздел в подготовке — финансовые отчёты появятся позже.",
-          soon: true,
-        },
-      ];
-      const grid = document.getElementById("hub-grid");
-      grid.innerHTML = cards
-        .filter((c) => auth.canSeeNav(s.access, c.id))
-        .map((c) => {
-          if (c.soon && c.id === "finance") {
-            return `<a class="hub-card" data-mod="${c.id}" href="${c.href}">
-              <span class="hub-card-kicker">${c.kicker}</span>
-              <h2>${c.title}</h2>
-              <p>${c.text}</p>
-              <span class="hub-card-cta">Открыть →</span>
-            </a>`;
-          }
-          return `<a class="hub-card" data-mod="${c.id}" href="${c.href}">
-            <span class="hub-card-kicker">${c.kicker}</span>
-            <h2>${c.title}</h2>
-            <p>${c.text}</p>
-            <span class="hub-card-cta">Открыть →</span>
-          </a>`;
-        })
+
+      const esc = (v) =>
+        String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const h = new Date().getHours();
+      document.getElementById("home-hello").textContent =
+        h < 5 ? "Доброй ночи" : h < 12 ? "Доброе утро" : h < 18 ? "Добрый день" : "Добрый вечер";
+      document.getElementById("home-date").textContent = new Date().toLocaleDateString("ru-RU", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      });
+
+      const box = document.getElementById("home-groups");
+      const groups = auth.navGroups(s.access);
+      if (!groups.length) {
+        box.innerHTML = `<p class="home-empty">В вашей учётной записи не отмечены разделы. Обратитесь к администратору Jarvis.</p>`;
+        return;
+      }
+      box.innerHTML = groups
+        .map(
+          (g) => `<section class="home-group" aria-label="${esc(g.title)}">
+            <h2>${esc(g.title)}</h2>
+            <div class="home-grid">${g.items
+              .map(
+                (it) => `<a class="home-tile${it.soon ? " is-soon" : ""}" href="./${it.path}" data-tile="${it.id}">
+                  <strong>${esc(it.label)}</strong>
+                  <span class="home-tile-value" hidden></span>
+                  <span class="home-tile-text">${esc(it.text)}</span>
+                </a>`,
+              )
+              .join("")}</div>
+          </section>`,
+        )
         .join("");
-      if (!grid.innerHTML) {
-        grid.innerHTML = `<div class="hub-card is-soon"><span class="hub-card-kicker">Доступ</span>
-          <h2>Нет разделов</h2><p>В вашей учётной записи не отмечены блоки. Обратитесь к администратору Jarvis.</p>
-          <span class="hub-card-cta">—</span></div>`;
+
+      // Главная цифра плитки — из тех же снимков, что читают разделы; нет снимка — остаётся описание
+      const fmt = (n) => Number(n || 0).toLocaleString("ru-RU", { maximumFractionDigits: 0 });
+      const day = (iso) => {
+        const d = iso ? new Date(iso) : null;
+        return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" }) : "";
+      };
+      const setTile = (id, value, text) => {
+        const tile = box.querySelector(`[data-tile="${id}"]`);
+        if (!tile) return;
+        const v = tile.querySelector(".home-tile-value");
+        v.textContent = value;
+        v.hidden = !value;
+        if (text) tile.querySelector(".home-tile-text").textContent = text;
+      };
+      const load = async (path) => {
+        const res = await fetch(`./${path}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      };
+      const has = (id) => !!box.querySelector(`[data-tile="${id}"]`);
+
+      if (has("quality")) {
+        load("quality/data.json")
+          .then((d) => setTile("quality", fmt(d.counts?.orders ?? (d.orders || []).length), `заказов в работе · снимок ${day(d.exported_at)}`))
+          .catch(() => {});
+      }
+      if (has("processes.debt") || has("processes.upsell")) {
+        load("vyrobotka/data.json")
+          .then((d) => {
+            const debt = (d.debt_daily || []).slice(-1)[0];
+            if (debt) setTile("processes.debt", `${fmt(debt.crm_debt_sum)} грн`, `долг по CRM · ${day(debt.day)}`);
+            const sheet = (d.upsell_sheets || []).slice(-1)[0];
+            if (sheet && sheet.upsell_ratio != null) {
+              setTile(
+                "processes.upsell",
+                `${(sheet.upsell_ratio * 100).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}%`,
+                `доля за неделю ${sheet.sheet_title || ""} · ср. ${fmt(sheet.avg_upsell)} грн`,
+              );
+            }
+          })
+          .catch(() => {});
+      }
+      if (has("processes.reviews")) {
+        load("reviews/data.json")
+          .then((d) => {
+            const names = Object.fromEntries((d.branches || []).map((b) => [b.id, b.name]));
+            const rows = (d.google_latest || []).filter((r) => r.rating != null);
+            if (rows.length) {
+              setTile(
+                "processes.reviews",
+                rows.map((r) => `★ ${Number(r.rating).toLocaleString("ru-RU")}`).join(" · "),
+                rows.map((r) => names[r.branch_id] || r.branch_id).join(" · "),
+              );
+            }
+          })
+          .catch(() => {});
       }
     });
   </script>

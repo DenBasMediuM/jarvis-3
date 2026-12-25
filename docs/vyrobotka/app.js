@@ -582,6 +582,7 @@ function setTab(tab) {
     const on = btn.getAttribute("data-tab") === tab;
     btn.classList.toggle("is-active", on);
   });
+  window.JarvisVitrineAuth?.setActiveNav?.(`processes.${tab}`);
   document.querySelectorAll("main .panel").forEach((panel) => {
     const on = panel.id === `panel-${tab}`;
     panel.hidden = !on;
@@ -1988,7 +1989,7 @@ async function boot() {
     if (main) {
       main.insertAdjacentHTML(
         "afterbegin",
-        '<article class="card" id="processes-pick"><h3>Выберите раздел</h3><p class="card-sub">Ваши разделы — во вкладках выше.</p></article>',
+        '<article class="card" id="processes-pick"><h3>Выберите раздел</h3><p class="card-sub">Ваши разделы — в меню слева (на телефоне — кнопка «Меню»).</p></article>',
       );
     }
   }

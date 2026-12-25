@@ -3,7 +3,7 @@
   const SESSION_KEY = "jarvis.vitrine.session";
   // Cloudflare Worker модуля «Улучшения» (серверная проверка пароля + заявки)
   const FEEDBACK_URL = "https://jarvis-feedback.isaev-denis-igorevih.workers.dev";
-  const FEEDBACK_V = "20261224-monitor2";
+  const FEEDBACK_V = "20261225-side1";
   // Зафиксировать базу при загрузке скрипта: currentScript пуст в DOMContentLoaded.
   const scriptBase = (() => {
     try {
@@ -209,40 +209,178 @@
     return s;
   }
 
+  // Меню витрины: группы по смыслу. Пункт виден, только если есть доступ (hasAccess — те же правила, что раньше).
+  // Вкладки «Процессов» — ссылки vyrobotka/?tab=…: страница сама открывает вкладку и проверяет доступ.
+  const NAV_GROUPS = [
+    {
+      title: "Сервис",
+      items: [
+        { id: "quality", path: "quality/", label: "Качество", text: "сроки и KPI заказов в работе" },
+        { id: "processes.tech", path: "tech/", label: "Техотдел", text: "выработка и скорость ремонта" },
+        { id: "processes.buffer_quality", path: "vyrobotka/?tab=buffer_quality", tab: "buffer_quality", label: "Качество буфера", text: "квитанции без мастера" },
+        { id: "processes.logistics", path: "vyrobotka/?tab=logistics", tab: "logistics", label: "Логистика", text: "проводки курьера и склада" },
+      ],
+    },
+    {
+      title: "Клиенты",
+      items: [
+        { id: "processes.upsell", path: "vyrobotka/?tab=upsell", tab: "upsell", label: "Досогласования", text: "доля и суммы по неделям" },
+        { id: "processes.diag", path: "diag/", label: "Платная диагностика", text: "кандидаты из буфера" },
+        { id: "processes.clients", path: "clients/", label: "Постоянные клиенты", text: "договоры и воронка" },
+        { id: "processes.reviews", path: "reviews/", label: "Сбор отзывов", text: "рейтинг Google и прозвон" },
+        { id: "processes.reviews_stats", path: "vyrobotka/?tab=reviews_stats", tab: "reviews_stats", label: "Статистика отзывов", text: "звонки по дням и менеджерам" },
+      ],
+    },
+    {
+      title: "Деньги",
+      items: [
+        { id: "processes.debt", path: "vyrobotka/?tab=debt", tab: "debt", label: "Дебиторка", text: "долги и решения по ним" },
+        { id: "processes.branch_kpi", path: "vyrobotka/?tab=branch_kpi", tab: "branch_kpi", label: "КПД филиалов", text: "выручка и возвраты по филиалам" },
+        { id: "finance", path: "finance/", label: "Финансы", text: "раздел в подготовке", soon: true },
+      ],
+    },
+    {
+      title: "Команда",
+      items: [
+        { id: "processes.schedule", path: "schedule/", label: "Расписание менеджеров", text: "смены на неделю" },
+        { id: "processes.outsource", path: "outsource/", label: "Аутсорс мастера", text: "заказы у внешних мастеров" },
+        { id: "processes.monitor", path: "monitor/", label: "Монитор СЦ", text: "день менеджеров на шкале" },
+      ],
+    },
+  ];
+
+  function navRoot() {
+    const base = document.querySelector(".shell-brand")?.getAttribute("href") || "../";
+    return base.endsWith("/") ? base : `${base}/`;
+  }
+
+  /** Группы меню с пунктами, доступными этому сотруднику (пустые группы убраны). */
+  function navGroups(access) {
+    return NAV_GROUPS.map((g) => ({
+      title: g.title,
+      items: g.items.filter((it) => hasAccess(access || [], it.id)),
+    })).filter((g) => g.items.length);
+  }
+
+  function setActiveNav(id) {
+    document.querySelectorAll(".sn-link[data-nav]").forEach((a) => {
+      const on = a.getAttribute("data-nav") === id;
+      a.classList.toggle("is-active", on);
+      if (on) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    // На странице «Процессов» заголовок — название открытой вкладки
+    const title = document.querySelector("[data-nav-title]");
+    if (title) {
+      const item = NAV_GROUPS.flatMap((g) => g.items).find((it) => it.id === id);
+      if (item) title.textContent = item.label;
+    }
+  }
+
   function applyShellNav(active) {
     const s = session();
+    const nav = document.querySelector(".shell-nav");
     const mods = document.querySelector(".shell-mods");
     if (!mods || !s) return;
     const access = s.access || [];
-    const base = document.querySelector(".shell-brand")?.getAttribute("href") || "../";
-    const root = base.endsWith("/") ? base : `${base}/`;
-    // Только верхний уровень. Подразделы Процессов — вкладки на странице, не в шапке.
-    const items = [
-      { id: "quality", href: `${root}quality/`, label: "Качество" },
-      { id: "processes", href: `${root}vyrobotka/`, label: "Процессы" },
-      { id: "finance", href: `${root}finance/`, label: "Финансы" },
-    ];
-
-    const html = items
-      .filter((it) => canSeeNav(access, it.id))
-      .map((it) => {
-        const isActive =
-          active === it.id ||
-          (it.id === "processes" && String(active || "").startsWith("processes"));
-        return `<a class="shell-mod ${isActive ? "is-active" : ""}" href="${it.href}">${it.label}</a>`;
-      })
+    const root = navRoot();
+    const link = (it) =>
+      `<a class="sn-link${it.soon ? " is-soon" : ""}" data-nav="${it.id}"${it.tab ? ` data-tab-link="${it.tab}"` : ""} href="${root}${it.path}">${escapeHtml(it.label)}</a>`;
+    const groups = navGroups(access)
+      .map(
+        (g) => `<div class="sn-group" role="group" aria-label="${escapeHtml(g.title)}">
+          <span class="sn-title">${escapeHtml(g.title)}</span>
+          ${g.items.map(link).join("")}
+        </div>`,
+      )
       .join("");
 
-    mods.innerHTML = `${html}
-      <div class="shell-user">
-        <span class="shell-user-name">${escapeHtml(s.login)}</span>
-        <button type="button" class="shell-logout" id="jarvis-vitrine-logout">Выйти</button>
+    mods.innerHTML = `
+      <div class="sn-group">${link({ id: "home", path: "", label: "Главная" })}</div>
+      ${groups}
+      <div class="sn-foot">
+        <button type="button" class="sn-link sn-action" data-dock="hp-fab">Справка</button>
+        <button type="button" class="sn-link sn-action" data-dock="fb-fab">Предложить улучшение <span class="sn-badge" hidden></span></button>
+        <div class="shell-user">
+          <span class="shell-user-name">${escapeHtml(s.login)}</span>
+          <button type="button" class="shell-logout" id="jarvis-vitrine-logout">Выйти</button>
+        </div>
       </div>`;
+
+    // Кнопка «Меню» для телефона (на компьютере скрыта стилями)
+    if (nav && !nav.querySelector(".sn-toggle")) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "sn-toggle";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.textContent = "Меню";
+      toggle.addEventListener("click", () => {
+        const open = !nav.classList.contains("is-open");
+        nav.classList.toggle("is-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      nav.insertBefore(toggle, mods);
+    }
+    document.body.classList.add("has-sidebar");
+    // На «Процессах» вкладка могла уже открыться (запомненная) — подсвечиваем её, а не стартовую
+    let current = active === null || active === undefined ? "home" : active;
+    const openTab = document.querySelector(".mod-tab.is-active[data-tab]");
+    if (openTab && String(current).startsWith("processes")) current = `processes.${openTab.getAttribute("data-tab")}`;
+    setActiveNav(current);
+
+    // Вкладка «Процессов» при открытой странице «Процессов» — без перезагрузки: нажимаем её кнопку
+    mods.querySelectorAll("a[data-tab-link]").forEach((a) =>
+      a.addEventListener("click", (e) => {
+        const btn = document.querySelector(`.mod-tab[data-tab="${a.getAttribute("data-tab-link")}"]`);
+        if (!btn || btn.hidden) return;
+        e.preventDefault();
+        btn.click();
+        try {
+          history.replaceState(null, "", a.href);
+        } catch {
+          /* ignore */
+        }
+        nav?.classList.remove("is-open");
+      }),
+    );
+
+    // «Справка» и «Предложить улучшение» — нажимают кнопки модулей справки и заявок (их число непрочитанного — сюда же)
+    mods.querySelectorAll("[data-dock]").forEach((b) =>
+      b.addEventListener("click", () => {
+        document.querySelector(`.${b.getAttribute("data-dock")}`)?.click();
+        nav?.classList.remove("is-open");
+      }),
+    );
+    mirrorFeedbackBadge(mods);
 
     document.getElementById("jarvis-vitrine-logout")?.addEventListener("click", () => {
       clearSession();
       location.href = loginPath();
     });
+  }
+
+  function mirrorFeedbackBadge(mods) {
+    const target = mods.querySelector('[data-dock="fb-fab"] .sn-badge');
+    if (!target || typeof MutationObserver === "undefined") return;
+    const sync = () => {
+      const src = document.querySelector(".fb-fab .fb-fab-badge");
+      const text = src && !src.hidden ? src.textContent.trim() : "";
+      target.textContent = text;
+      target.hidden = !text;
+    };
+    // Кнопка заявок появляется позже (модуль грузится после страницы): ждём её, затем следим только за её счётчиком
+    const attach = () => {
+      const src = document.querySelector(".fb-fab .fb-fab-badge");
+      if (!src) return false;
+      sync();
+      new MutationObserver(sync).observe(src, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+      return true;
+    };
+    if (attach()) return;
+    const wait = new MutationObserver(() => {
+      if (attach()) wait.disconnect();
+    });
+    wait.observe(document.body, { subtree: true, childList: true });
   }
 
   function escapeHtml(s) {
@@ -292,6 +430,8 @@
     logout: clearSession,
     requireAuth,
     applyShellNav,
+    setActiveNav,
+    navGroups,
     hasAccess,
     canSeeNav,
     filterProcessesTabs,

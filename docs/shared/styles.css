@@ -1,4 +1,5 @@
 /* Общий каркас витрин Jarvis (Pages) — модули подключают свои styles поверх */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 :root {
   --ink: #1c2430;
   --muted: #5d6b7c;
@@ -568,3 +569,264 @@ a.ticket-link:hover { color: var(--accent); }
   .mod-meta { text-align: left; }
   .chart-box { height: 240px; }
 }
+
+
+/* ═════════ Новый вид: меню слева, светлый ровный фон ═════════
+   Только страницы с каркасом (body > .shell) и вход. «КПД мастеров» без каркаса — остаётся как был. */
+:root:has(body > .shell),
+:root:has(body.login-page) {
+  --ink: #1b1f1d;
+  --muted: #5f6763;
+  --line: #e3e6e1;
+  --line-soft: #eef0ec;
+  --accent: #1f5a4a;
+  --accent-ink: #143d32;
+  --accent-soft: #e7efec;
+  --bg0: #f4f5f2;
+  --bg1: #f4f5f2;
+  --card: #fff;
+  --shadow: 0 1px 2px rgba(27, 31, 29, 0.04);
+  --radius: 12px;
+  --font: Inter, -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  --display: var(--font);
+}
+html:has(body > .shell),
+html:has(body > .shell) body,
+html:has(body.login-page),
+body.login-page { background: #f4f5f2; }
+
+/* —— меню —— */
+body > .shell > .shell-nav {
+  border-color: var(--line);
+  background: #fff;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.shell .shell-mark {
+  font-family: var(--font);
+  font-size: 16px;
+  background: var(--accent);
+  box-shadow: none;
+}
+.shell .shell-brand-name { font-family: var(--font); font-size: 15px; }
+.shell .shell-brand-sub { font-size: 12px; }
+.shell-nav .shell-mods {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 16px;
+  margin-left: 0;
+}
+.sn-group { display: flex; flex-direction: column; gap: 2px; }
+.sn-title {
+  padding: 0 12px 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b736f;
+}
+.sn-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #3b423f;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sn-link:hover { background: #eceeea; color: var(--ink); }
+.sn-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sn-link.is-active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.sn-link.is-soon { color: #6b736f; }
+.sn-badge {
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--accent-2);
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 7px;
+}
+.sn-badge[hidden] { display: none; }
+.sn-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.shell-nav .shell-user {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0;
+  padding: 4px 12px 0;
+  border-left: 0;
+}
+.sn-toggle {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  body > .shell {
+    max-width: none;
+    margin: 0;
+    padding: 26px 36px 64px 284px;
+  }
+  body > .shell > :not(.shell-nav) { max-width: 1320px; }
+  body > .shell > .shell-nav {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 248px;
+    margin: 0;
+    padding: 20px 14px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 20px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+    overflow-y: auto;
+  }
+  .shell-nav .shell-mods { flex: 1; }
+  .shell-nav .shell-brand { padding: 0 6px; }
+  .sn-toggle { display: none; }
+  /* «Справка» и «Предложить улучшение» — в меню; плавающие кнопки прячем (их нажимает меню) */
+  body.has-sidebar .jv-dock,
+  body.has-sidebar .fb-fab { display: none !important; }
+}
+@media (max-width: 899px) {
+  body > .shell > .shell-nav { margin-bottom: 16px; }
+  .shell-nav .shell-mods { display: none; width: 100%; }
+  .shell-nav.is-open .shell-mods { display: flex; }
+  .sn-action { display: none; }
+}
+
+/* —— шапка раздела, вкладки, карточки, таблицы —— */
+.shell .mod-top { margin-bottom: 14px; }
+.shell .mod-top h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.shell .mod-sub { font-size: 14px; }
+.shell .mod-meta { font-size: 13px; }
+.shell .mod-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: #f4f5f2;
+  backdrop-filter: none;
+}
+.shell .mod-tab {
+  margin-bottom: -1px;
+  padding: 10px 14px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+  color: var(--muted);
+}
+.shell .mod-tab:hover { background: none; color: var(--ink); }
+.shell .mod-tab.is-active {
+  background: none;
+  box-shadow: none;
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+/* Вкладки «Качества» (свои классы .tabs/.tab) — тот же вид */
+.shell .tabs {
+  gap: 2px;
+  margin: 0 0 16px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  background: #f4f5f2;
+  backdrop-filter: none;
+}
+.shell .tabs .tab {
+  margin-bottom: -1px;
+  padding: 10px 14px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.shell .tabs .tab:hover { background: none; color: var(--ink); }
+.shell .tabs .tab.is-active {
+  background: none;
+  box-shadow: none;
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+/* Вкладки «Процессов» — теперь пункты меню; сами кнопки остаются (их нажимает страница и меню) */
+.shell .proc-tabs { display: none !important; }
+.shell .kpi { border-radius: 12px; background: #fff; }
+.shell .kpi-value { font-weight: 650; }
+.shell .card { border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+.shell .table-wrap { border-radius: 12px; }
+.shell .vtable th {
+  background: #fafbf9;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.shell .vtable tbody tr:nth-child(even) td { background: transparent; }
+.shell .vtable tbody tr:hover td { background: #fafbf9; }
+.shell .empty { border-radius: 12px; background: #fff; }
+
+/* —— вход —— */
+.login-page .login-card { border-radius: 12px; background: #fff; box-shadow: var(--shadow); }
+.login-page .login-card h1 { font-size: 24px; }
+.login-page .login-submit { background: var(--accent); }
+.login-page .login-submit:hover { background: var(--accent-ink); }
+.login-page .shell-mark { font-family: var(--font); background: var(--accent); box-shadow: none; }
+
+/* —— главная —— */
+.home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.home-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+.home-head p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.home-group { margin-bottom: 22px; }
+.home-group h2 { margin: 0 0 10px; font-size: 16px; font-weight: 650; }
+.home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-tile:hover { border-color: #b9c7c1; }
+.home-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.home-tile strong { font-size: 15px; }
+.home-tile-value { margin-top: 6px; font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.home-tile-text { font-size: 12px; color: var(--muted); }
+.home-tile.is-soon { border-style: dashed; color: var(--muted); }
+.home-empty { color: var(--muted); }
