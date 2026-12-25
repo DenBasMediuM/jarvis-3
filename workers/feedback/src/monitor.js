@@ -7,9 +7,11 @@
  *   GET  /admin/monitor/links      — Jarvis (ADMIN_KEY): привязки для сборки событий
  * Шаг 4 — события.
  *   PUT  /admin/monitor/events     — Jarvis (ADMIN_KEY): {events: [...]} из лент Gincore и «Сбора отзывов»
- *   GET  /monitor/day?date=        — день по менеджерам: смены, события (Gincore, Telegram, витрина), сводка
+ *   GET  /monitor/day?date=        — день по менеджерам: смены, события (Gincore, Telegram, витрина), сводка;
+ *                                    за сегодня в фоне подтягивает звонки Binotel и «Сбора отзывов» (monitor_live.js)
  */
 import { readEntries } from "./schedule.js";
+import { liveDue, readLive, refreshLive } from "./monitor_live.js";
 
 export const MONITOR_ACCESS = "processes.monitor";
 const AUTHORS_KEY = "monitor_gincore_authors";
@@ -97,6 +99,35 @@ export function kyivOffsetMin(ts) {
   );
   const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
   return Math.round((local - Math.floor(ts / 60000) * 60000) / 60000);
+}
+
+/** Местная дата (Киев) для UTC ISO. */
+export function kyivDay(iso) {
+  const ts = Date.parse(iso);
+  return new Date(ts + kyivOffsetMin(ts) * 60000).toISOString().slice(0, 10);
+}
+
+/** Записать события (INSERT OR IGNORE по key) → сколько новых. */
+async function insertEvents(env, list) {
+  const at = now();
+  const insert = env.DB.prepare(
+    `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at, duration_sec, wait_sec, phone, branch_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const rows = [];
+  let bad = 0;
+  for (const raw of list) {
+    const e = normalizeEvent(raw);
+    if (e) rows.push(insert.bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at, e.duration_sec, e.wait_sec, e.phone, e.branch_id));
+    else bad++;
+  }
+  let saved = 0;
+  // Пачками через batch: по одному запросу 500 строк не укладываются в таймаут Jarvis.
+  for (let k = 0; k < rows.length; k += 100) {
+    const res = await env.DB.batch(rows.slice(k, k + 100));
+    for (const r of res) if (r.meta?.changes) saved++;
+  }
+  return { saved, bad };
 }
 
 /** Границы местного дня (Киев) в UTC ISO: [from, to). */
@@ -212,6 +243,16 @@ async function readDay(env, day) {
     m.events.push({ at: r.at, source: "telegram", kind: "tg_message", detail: r.kind, chat: r.chat, text: r.text, length: r.length });
   }
 
+  // Звонки «Сбора отзывов», ещё не забранные Jarvis (снимок inbox); уже присланные Jarvis — не дублируем
+  const live = await readLive(env);
+  if (live.day === day) {
+    for (const x of live.reviews || []) {
+      const m = byLogin.get(String(x.manager).toLowerCase());
+      if (!m || m.events.some((e) => e.kind === "review_call" && e.order_id === x.ticket)) continue;
+      m.events.push({ at: x.at, source: "jarvis", kind: "review_call", order_id: x.ticket, detail: x.outcome, text: null });
+    }
+  }
+
   for (const { table, area } of LOG_TABLES) {
     const r = await env.DB.prepare(`SELECT at, login, action, text FROM ${table} WHERE at >= ? AND at < ? ORDER BY at`).bind(from, to).all();
     for (const x of r.results || []) {
@@ -247,11 +288,15 @@ async function readDay(env, day) {
   }
   const tgNames = new Map(((await tgUsers(env)) || []).map((u) => [Number(u.user_id), u.name]));
   const synced = await env.DB.prepare("SELECT MAX(synced_at) AS at FROM monitor_events WHERE source = 'gincore'").first();
+  const callsSynced = await env.DB.prepare("SELECT MAX(synced_at) AS at FROM monitor_events WHERE source = 'binotel' AND day = ?").bind(day).first();
+  const liveToday = live.day === day;
   return {
     ok: true,
     date: day,
     range: { from, to },
     synced_at: synced?.at || null,
+    calls_at: (liveToday && live.calls_at) || callsSynced?.at || null,
+    live: liveToday ? { tried_at: live.tried_at || null, calls_error: live.calls_error || null, reviews_error: live.reviews_error || null } : null,
     managers: out,
     hidden_off_shift: hidden,
     calls,
@@ -262,7 +307,7 @@ async function readDay(env, day) {
   };
 }
 
-export async function handleMonitor({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError }) {
+export async function handleMonitor({ request, env, ctx, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError }) {
   let m;
   if (path === "/admin/monitor/gincore-authors" && method === "PUT") {
     requireAdmin(request, env);
@@ -279,24 +324,7 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
     requireAdmin(request, env);
     const body = await readJson(request);
     const list = Array.isArray(body.events) ? body.events.slice(0, 2000) : [];
-    let saved = 0;
-    let bad = 0;
-    const at = now();
-    const insert = env.DB.prepare(
-      `INSERT OR IGNORE INTO monitor_events (key, source, day, at, actor, kind, order_id, detail, text, synced_at, duration_sec, wait_sec, phone, branch_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
-    const rows = [];
-    for (const raw of list) {
-      const e = normalizeEvent(raw);
-      if (e) rows.push(insert.bind(e.key, e.source, e.day, e.at, e.actor, e.kind, e.order_id, e.detail, e.text, at, e.duration_sec, e.wait_sec, e.phone, e.branch_id));
-      else bad++;
-    }
-    // Пачками через batch: по одному запросу 500 строк не укладываются в таймаут Jarvis.
-    for (let k = 0; k < rows.length; k += 100) {
-      const res = await env.DB.batch(rows.slice(k, k + 100));
-      for (const r of res) if (r.meta?.changes) saved++;
-    }
+    const { saved, bad } = await insertEvents(env, list);
     return { ok: true, received: list.length, saved, bad };
   }
   if (path === "/admin/monitor/links" && method === "GET") {
@@ -341,9 +369,20 @@ export async function handleMonitor({ request, env, path, method, requireUser, r
   }
 
   if (method === "GET" && path === "/monitor/day") {
-    const day = new URL(request.url).searchParams.get("date") || new Date(Date.now() + kyivOffsetMin(Date.now()) * 60000).toISOString().slice(0, 10);
+    const today = kyivDay(new Date().toISOString());
+    const day = new URL(request.url).searchParams.get("date") || today;
     if (!DAY_RE.test(day)) throw new HttpError(400, "bad_date", "Дата — ГГГГ-ММ-ДД");
-    return readDay(env, day);
+    const data = await readDay(env, day);
+    // сегодня: звонки подтягиваются в фоне (не чаще раза в 5 минут), страница покажет их при следующем обновлении
+    const liveOn = (env.BINOTEL_API_KEY && env.BINOTEL_API_SECRET) || (env.REVIEWS_INBOX && env.REVIEWS_INBOX_READ_KEY);
+    if (day === today && liveOn && ctx?.waitUntil && liveDue(await readLive(env), day, Date.now())) {
+      const { from, to } = kyivDayRange(day);
+      ctx.waitUntil(
+        refreshLive(env, { day, from, to, dayOf: kyivDay, saveEvents: async (ev) => (await insertEvents(env, ev)).saved }).catch((e) => console.error("monitor live", e)),
+      );
+      data.refreshing = true;
+    }
+    return data;
   }
 
   if (method === "PUT" && (m = path.match(/^\/monitor\/links\/(\d+)$/))) {

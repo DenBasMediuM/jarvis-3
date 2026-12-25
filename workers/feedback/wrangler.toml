@@ -15,8 +15,14 @@ OPENAI_FALLBACK_MODEL = "gpt-4o-mini"
 MAX_ROUNDS = "3"
 
 # Secrets (wrangler secret put …): OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY
+# Монитор СЦ, звонки при открытии дня: BINOTEL_API_KEY, BINOTEL_API_SECRET, REVIEWS_INBOX_READ_KEY
 
 [[d1_databases]]
 binding = "DB"
 database_name = "jarvis-feedback"
 database_id = "1d8bff26-9d15-4371-abf1-f0d77aeae470"
+
+# Монитор СЦ: чтение звонков «Сбора отзывов» из соседнего воркера (workers.dev → workers.dev напрямую нельзя)
+[[services]]
+binding = "REVIEWS_INBOX"
+service = "jarvis-reviews-inbox"
