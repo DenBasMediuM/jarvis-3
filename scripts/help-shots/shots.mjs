@@ -68,6 +68,6 @@ export const SHOTS = [
   // ---- команда ----
   { name: "schedule", url: "schedule/", clip: "#sc-panel-week", maxHeight: 820, marks: [["#sc-week-label", 1], ["#sc-gridwrap", 2], ["#sc-side", 3]] },
   { name: "outsource", url: "outsource/", before: tab("funnel"), clip: "#os-panel-funnel", maxHeight: 820, marks: [["#os-add-cand", 1], ["#os-todo", 2], ["#os-board", 3]] },
-  { name: "monitor", url: () => `monitor/?date=${prevWorkday()}`, clip: "main", maxHeight: 1200, marks: [["#mn-date", 1], ["#mn-timeline", 2], ["#mn-summary", 3]] },
+  { name: "monitor", url: () => `monitor/?date=${prevWorkday()}`, clip: "main", maxHeight: 1200, marks: [["#mn-kpis", 1], ["#mn-attn", 2], ["#mn-timeline", 3], ["#mn-summary", 4]] },
 ];
 export { clickText };
