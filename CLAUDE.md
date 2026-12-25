@@ -14,7 +14,13 @@
 - Jarvis запускается без reload: после правок Python — перезапуск `python run.py`.
 - При правке `web/static/app.js` / `docs/*/app.js` поднимать `?v=` в соответствующем `index.html`.
 - В `docs/` нельзя класть секреты (репозиторий и Pages публичные). Персональные данные — минимум.
-- Справка витрины — `docs/shared/help-content.js`: при изменении раздела витрины обновлять и её.
+- Справка витрины — `docs/shared/help-content.js`. При добавлении или переделке раздела витрины в том же коммите:
+  1. обновить статью (`need` = id пункта меню; структура: зачем → скриншот с метками → что делать → цифры и цвета → вопросы);
+  2. переснять скриншоты на демо-данных: `cd scripts/help-shots && node shoot.mjs <имя>` (список и метки — `shots.mjs`,
+     облачные демо-ответы — `mocks/`); проверить глазами, что нет настоящих фамилий, телефонов и сумм зарплат;
+  3. поднять `IMG_V` в help-content.js и `FEEDBACK_V` в `docs/shared/auth.js`;
+  4. обновить PRODUCT.md; прогнать `tests/test_help_content.py`.
+  Хук `.claude/hooks/help-check.sh` не даст закоммитить docs/<раздел> без help-content.js; `[help-ok]` в сообщении — осознанный обход.
 - Тесты: `pytest tests`, воркер feedback: `cd workers/feedback && npm test`.
 - Публикация витрины: экспорт пишет `docs/*/data.json`; push — `POST /api/vyrobotka/publish-pages`
   (коммитит всё застейдженное).

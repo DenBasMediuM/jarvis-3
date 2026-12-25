@@ -1,5 +1,5 @@
-/* Справка витрины: кнопка рядом с «Предложить улучшение», статьи по доступным разделам,
-   «Показать на странице» — переключает вкладку и подсвечивает нужный блок. */
+/* Справка витрины: кнопка рядом с «Предложить улучшение», статьи по доступным разделам
+   (со скриншотами), «Показать на странице» — переключает вкладку и подсвечивает нужный блок. */
 (function () {
   const auth = window.JarvisVitrineAuth;
   const ARTICLES = window.JarvisHelpContent || [];
@@ -42,7 +42,7 @@
   function defaultArticle(list) {
     const page = currentPage();
     const byTab = page === "vyrobotka" ? TAB_TO_ARTICLE[activeTab()] : null;
-    const byPage = { quality: "quality", reviews: "reviews", outsource: "outsource", clients: "clients", diag: "diag", schedule: "schedule", monitor: "monitor" }[page];
+    const byPage = { quality: "quality", tech: "tech", reviews: "reviews", outsource: "outsource", clients: "clients", diag: "diag", schedule: "schedule", monitor: "monitor" }[page];
     const want = byTab || byPage || "start";
     return list.find((a) => a.id === want) || list[0];
   }
@@ -185,7 +185,9 @@
     if (!target) return;
     const page = target.page ?? currentPage();
     if (page !== currentPage()) {
-      location.href = `${ROOT}${page ? `${page}/` : ""}#help-show=${encodeURIComponent(art.id)}:${idx}`;
+      // «Процессы»: вкладку открываем адресом (?tab=), как пункт меню
+      const q = page === "vyrobotka" && target.tab ? `?tab=${encodeURIComponent(target.tab)}` : "";
+      location.href = `${ROOT}${page ? `${page}/` : ""}${q}#help-show=${encodeURIComponent(art.id)}:${idx}`;
       return;
     }
     close();
@@ -194,7 +196,8 @@
 
   function spotlight(target) {
     if (target.tab) {
-      const tabBtn = document.querySelector(`.mod-tab[data-tab="${target.tab}"], .tab[data-tab="${target.tab}"]`);
+      // у разделов разные атрибуты вкладок: data-tab, data-tctab, data-cltab, data-dgtab…
+      const tabBtn = [...document.querySelectorAll(".mod-tab, .tab")].find((b) => Object.values(b.dataset).includes(target.tab));
       if (tabBtn && !tabBtn.classList.contains("is-active")) tabBtn.click();
     }
     setTimeout(() => {

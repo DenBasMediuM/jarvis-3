@@ -171,3 +171,25 @@ body.hp-lock { overflow: hidden; }
   0%, 100% { box-shadow: 0 0 0 0 rgba(196, 92, 38, 0.45); }
   50% { box-shadow: 0 0 0 12px rgba(196, 92, 38, 0); }
 }
+
+/* Скриншоты в статьях: картинка + подписи с номерами меток (цвет — как у меток на картинке) */
+.hp-why { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: var(--ink, #1c2430); }
+.hp-shot { margin: 14px 0 18px; padding: 10px; border: 1px solid rgba(28, 36, 48, 0.1); border-radius: 14px; background: #fff; }
+.hp-shot a { display: block; border-radius: 8px; overflow: hidden; cursor: zoom-in; }
+.hp-shot img { display: block; width: 100%; height: auto; border: 1px solid rgba(28, 36, 48, 0.08); border-radius: 8px; background: #f4f5f2; }
+.hp-shot figcaption { margin-top: 10px; font-size: 13px; color: var(--muted, #5d6b7c); }
+.hp-marks { margin: 0; padding: 0; list-style: none; counter-reset: hpm; display: grid; gap: 6px; }
+.hp-marks li { counter-increment: hpm; position: relative; padding-left: 32px; line-height: 1.45; color: var(--ink, #1c2430); }
+.hp-marks li::before {
+  content: counter(hpm);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #d9480f;
+  color: #fff;
+  font: 700 12px/22px var(--font, system-ui, sans-serif);
+  text-align: center;
+}
