@@ -33,6 +33,9 @@
     { id: "block.monitor_attn", group: "Команда", need: "processes.monitor", page: "monitor/", embed: "mn-attn", title: "Монитор СЦ: требует внимания", block: true, s: 4 },
     { id: "block.monitor_timeline", group: "Команда", need: "processes.monitor", page: "monitor/", embed: "mn-timeline", title: "Монитор СЦ: день по менеджерам", block: true, s: 4 },
     { id: "block.monitor_summary", group: "Команда", need: "processes.monitor", page: "monitor/", embed: "mn-summary", title: "Монитор СЦ: сводка", block: true, s: 4 },
+    { id: "block.jarvis_kpis", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-kpis", title: "Монитор Jarvis: плашки дня", block: true, s: 4 },
+    { id: "block.jarvis_timeline", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-timeline", title: "Монитор Jarvis: день по пользователям", block: true, s: 4 },
+    { id: "block.jarvis_summary", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-summary", title: "Монитор Jarvis: сводка", block: true, s: 4 },
   ];
   const CATALOG_GROUPS = ["Деньги", "Клиенты", "Сервис", "Команда"];
   const SIZES = [

@@ -340,10 +340,24 @@
   document.addEventListener("DOMContentLoaded", () => {
     const a = auth();
     const s = a?.session?.();
-    if (!s?.login || a.embed) return; // встроенный на главную блок монитора СЦ — без вкладок
+    const embedJv = String(a?.embed || "").startsWith("jv-"); // блок монитора Jarvis на главной
+    if (!s?.login || (a.embed && !embedJv)) return; // встроенный на главную блок монитора СЦ — без вкладок
     const canSc = a.hasAccess(s.access, "processes.monitor");
     const canJv = a.hasAccess(s.access, "processes.monitor_jarvis");
     if (!canJv) return;
+    if (embedJv) {
+      $("#mn-sc").hidden = true;
+      $("#mn-jv").hidden = false;
+      renderLegend();
+      document.addEventListener("click", (ev) => {
+        const sc = ev.target.closest("[data-jv-scale]");
+        if (!sc) return;
+        SCALE = sc.dataset.jvScale;
+        if (DATA) renderTimeline();
+      });
+      document.addEventListener("visibilitychange", () => !document.hidden && isToday() && Date.now() - loadedAt >= AUTO_MS && load(DAY));
+      return load(todayKyiv());
+    }
     renderLegend();
     $("#mn-views").hidden = !canSc;
     document.querySelectorAll("[data-mview]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.mview, canSc)));
