@@ -1,0 +1,144 @@
+/* Распределение задач */
+.ts-banner {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(196, 92, 38, 0.12);
+  color: #7a3412;
+}
+.ts-muted { color: var(--muted); }
+.ts-nowrap { white-space: nowrap; }
+
+/* цвета статусов */
+.ts-st { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; transform: translateY(1px); }
+.ts-st.is-ok { background: #15803d; }
+.ts-st.is-idle { background: #d4a017; }
+.ts-st.is-noright { background: #e8590c; }
+.ts-st.is-out { background: #fff; border: 2px solid #9aa4b2; width: 6px; height: 6px; }
+
+/* плашки */
+.ts-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ts-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.ts-kpi small { color: var(--muted); font-size: 0.82rem; }
+.ts-kpi b { font-size: 1.7rem; line-height: 1.15; }
+.ts-kpi span { color: var(--muted); font-size: 0.8rem; }
+.ts-kpi.is-ok b { color: #15803d; }
+.ts-kpi.is-warn b { color: #946c00; }
+.ts-kpi.is-bad b { color: #c2410c; }
+.ts-bar { height: 8px; border-radius: 5px; background: #eef0f3; overflow: hidden; display: flex; margin-top: 6px; }
+.ts-bar i { display: block; height: 100%; }
+.ts-bar i.is-ok { background: #15803d; }
+.ts-bar i.is-idle { background: #d4a017; }
+.ts-bar i.is-noright { background: #e8590c; }
+.ts-bar i.is-out { background: #c3c9d2; }
+
+/* люди */
+.ts-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; color: var(--muted); font-size: 0.84rem; }
+.ts-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ts-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ts-person {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--mc);
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.ts-person h4 { margin: 0; font-size: 1.02rem; }
+.ts-person small { color: var(--muted); font-weight: 400; }
+.ts-person ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.ts-person li { display: flex; gap: 8px; align-items: baseline; font-size: 0.88rem; cursor: pointer; }
+.ts-person li:hover span { text-decoration: underline; }
+.ts-person li em { margin-left: auto; font-style: normal; font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+.ts-warn { font-size: 0.78rem; color: #b26a00; margin-top: 6px; }
+.ts-none { margin: 10px 0 0; color: var(--muted); font-size: 0.86rem; }
+
+/* таблица задач */
+.ts-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.ts-tools h3 { margin: 0 8px 0 0; }
+.ts-tools input { width: 180px; }
+.ts-tools select { max-width: 190px; }
+.ts-tools input,
+.ts-tools select,
+.ts-dialog input,
+.ts-dialog select,
+.ts-dialog textarea {
+  font: inherit;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  min-height: 38px;
+}
+.ts-btn,
+.ts-btn-muted,
+.ts-btn-danger {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 9px;
+  border: 0;
+  cursor: pointer;
+}
+.ts-btn { background: var(--accent, #0f6e56); color: #fff; }
+.ts-btn-muted { background: rgba(28, 36, 48, 0.07); color: var(--ink); }
+.ts-btn-danger { background: rgba(194, 65, 12, 0.1); color: #c2410c; }
+.ts-tools .ts-btn { margin-left: auto; }
+.ts-table-wrap { overflow-x: auto; }
+.ts-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.ts-table th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.8rem; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.ts-table td { vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+.ts-table small { font-size: 0.8rem; }
+.ts-mod { background: #eef3f1; border-radius: 6px; padding: 1px 6px; font-size: 0.82rem; white-space: nowrap; }
+.ts-chip { display: inline-block; font-size: 0.78rem; padding: 2px 8px; border-radius: 7px; }
+.ts-chip.is-ok { background: #e7f5ec; color: #15803d; }
+.ts-chip.is-idle { background: #fdf6e0; color: #946c00; }
+.ts-chip.is-noright { background: #fdece2; color: #c2410c; }
+.ts-chip.is-out { background: #f0f2f5; color: #5d6b7c; }
+.ts-icon { border: 0; background: transparent; cursor: pointer; font-size: 1rem; color: var(--muted); padding: 2px 6px; border-radius: 6px; }
+.ts-icon:hover { background: rgba(28, 36, 48, 0.07); color: var(--ink); }
+.ts-free { margin: 10px 0 0; font-size: 0.88rem; color: var(--muted); }
+.ts-free b { color: var(--ink); font-weight: 600; }
+
+/* форма */
+.ts-dialog { border: 0; border-radius: 16px; padding: 0; width: min(640px, calc(100vw - 24px)); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.ts-dialog::backdrop { background: rgba(20, 26, 36, 0.4); }
+.ts-dialog form { display: grid; gap: 12px; padding: 18px 20px; }
+.ts-dialog h3 { margin: 0; }
+.ts-dialog label { display: grid; gap: 4px; font-size: 0.86rem; color: var(--muted); }
+.ts-dialog textarea { resize: vertical; }
+.ts-dialog input:not([type="checkbox"]),
+.ts-dialog select,
+.ts-dialog textarea { width: 100%; box-sizing: border-box; min-width: 0; }
+.ts-row { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 10px; }
+.ts-dialog fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 12px; margin: 0; }
+.ts-dialog legend { font-size: 0.86rem; color: var(--muted); padding: 0 4px; }
+.ts-users { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.ts-dialog label.ts-user { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 0.9rem; }
+.ts-dialog label.ts-user input { min-height: 0; }
+.ts-user-right { margin-left: auto; color: #c2410c; font-size: 0.76rem; }
+.ts-form-msg { margin: 0; min-height: 1em; color: #c2410c; font-size: 0.86rem; }
+.ts-form-actions { display: flex; gap: 8px; }
+.ts-form-actions .ts-btn-danger { margin-right: auto; }
+.ts-form-actions .ts-btn-danger[hidden] { display: none; }
+
+@media (max-width: 1100px) {
+  .ts-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ts-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .ts-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ts-people,
+  .ts-row,
+  .ts-users { grid-template-columns: 1fr; }
+  .ts-tools .ts-btn { margin-left: 0; }
+}

@@ -42,7 +42,7 @@
   function defaultArticle(list) {
     const page = currentPage();
     const byTab = page === "vyrobotka" ? TAB_TO_ARTICLE[activeTab()] : null;
-    const byPage = { quality: "quality", tech: "tech", reviews: "reviews", outsource: "outsource", clients: "clients", diag: "diag", schedule: "schedule", monitor: "monitor" }[page];
+    const byPage = { quality: "quality", tech: "tech", reviews: "reviews", outsource: "outsource", clients: "clients", diag: "diag", schedule: "schedule", monitor: "monitor", tasks: "tasks" }[page];
     const jv = page === "monitor" && document.querySelector("#mn-jv") && !document.querySelector("#mn-jv").hidden;
     const want = byTab || (jv ? "monitor-jarvis" : byPage) || "start";
     return list.find((a) => a.id === want) || list[0];

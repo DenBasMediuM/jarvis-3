@@ -203,6 +203,24 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0016_jv_activ
 
 Облако само пишет `login` (вход), заявки, сохранение своей главной, привязки монитора.
 
+## Распределение задач (`src/tasks.js`)
+
+Доступ — `processes.tasks` («Распределение задач»). Таблицы `ops_tasks` (удаление мягкое, `deleted_at`) и
+`ops_task_users` (исполнители — только логины из `users.json`).
+
+```bash
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0017_ops_tasks.sql
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| GET | `/tasks` | `{users, tasks, usage, tracking_since, usage_days: 14}`: `users` — логины витрины с правами и именем/цветом/Gincore из карточки «Расписания»; `usage` — `{login: {раздел: последнее время}}` по журналу монитора Jarvis и журналам облачных разделов за 14 дней |
+| POST | `/tasks` | `{title, note, module, need, freq: day/week/month/event, logins}` — новая задача |
+| PUT | `/tasks/:id` | то же — изменить |
+| DELETE | `/tasks/:id` | удалить |
+
+Каждый ответ возвращает весь список (как GET). Изменения пишутся в `jv_activity` (раздел «Распределение задач»).
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`

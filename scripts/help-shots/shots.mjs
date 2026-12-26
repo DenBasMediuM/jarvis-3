@@ -83,5 +83,6 @@ export const SHOTS = [
   { name: "outsource", url: "outsource/", before: tab("funnel"), clip: "#os-panel-funnel", maxHeight: 820, marks: [["#os-add-cand", 1], ["#os-todo", 2], ["#os-board", 3]] },
   { name: "monitor", url: () => `monitor/?view=sc&date=${prevWorkday()}`, clip: "main", maxHeight: 1200, marks: [["#mn-kpis", 1], ["#mn-attn", 2], ["#mn-timeline", 3], ["#mn-summary", 4]] },
   { name: "monitor-jarvis", url: () => `monitor/?view=jarvis&date=${prevWorkday()}`, clip: "#mn-jv", maxHeight: 1250, marks: [["#jv-kpis", 1], ["#jv-timeline", 2], ["#jv-summary", 3]] },
+  { name: "tasks", url: "tasks/", clip: "main", maxHeight: 1300, marks: [["#ts-kpis", 1], ["#ts-people", 2], ["#ts-table", 3]] },
 ];
 export { clickText };

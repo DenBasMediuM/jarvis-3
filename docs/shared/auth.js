@@ -3,7 +3,7 @@
   const SESSION_KEY = "jarvis.vitrine.session";
   // Cloudflare Worker модуля «Улучшения» (серверная проверка пароля + заявки)
   const FEEDBACK_URL = "https://jarvis-feedback.isaev-denis-igorevih.workers.dev";
-  const FEEDBACK_V = "20261226-jv2";
+  const FEEDBACK_V = "20261226-ts1";
   // Зафиксировать базу при загрузке скрипта: currentScript пуст в DOMContentLoaded.
   const scriptBase = (() => {
     try {
@@ -123,6 +123,7 @@
     if (id === "processes.tech") return hasAccess(accessList, "processes.tech");
     if (id === "processes.schedule") return hasAccess(accessList, "processes.schedule");
     if (id === "processes.monitor") return hasAccess(accessList, "processes.monitor") || hasAccess(accessList, "processes.monitor_jarvis");
+    if (id === "processes.tasks") return hasAccess(accessList, "processes.tasks");
     if (id === "finance") return hasAccess(accessList, "finance");
     return false;
   }
@@ -362,6 +363,7 @@
         { id: "processes.schedule", path: "schedule/", label: "Расписание менеджеров", text: "смены на неделю" },
         { id: "processes.outsource", path: "outsource/", label: "Аутсорс мастера", text: "заказы у внешних мастеров" },
         { id: "processes.monitor", also: "processes.monitor_jarvis", path: "monitor/", label: "Монитор СЦ", text: "день менеджеров на шкале" },
+        { id: "processes.tasks", path: "tasks/", label: "Распределение задач", text: "кто что делает и что уже в витрине" },
       ],
     },
   ];
@@ -553,6 +555,7 @@
     applyShellNav,
     setActiveNav,
     navGroups,
+    navItems: () => NAV_GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, group: g.title }))),
     hasAccess,
     canSeeNav,
     filterProcessesTabs,
