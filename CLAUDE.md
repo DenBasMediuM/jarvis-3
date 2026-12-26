@@ -21,6 +21,11 @@
   3. поднять `IMG_V` в help-content.js и `FEEDBACK_V` в `docs/shared/auth.js`;
   4. обновить PRODUCT.md; прогнать `tests/test_help_content.py`.
   Хук `.claude/hooks/help-check.sh` не даст закоммитить docs/<раздел> без help-content.js; `[help-ok]` в сообщении — осознанный обход.
+- Главная витрины («Своя главная», право `home.custom`): каждый новый график, плашки или блок со шкалой/сводкой
+  в разделе витрины в том же коммите добавлять в каталог `CATALOG` в `docs/home.js` (`need` — право раздела,
+  `embed` — id элемента; блок должен открываться встроенным `?embed=<id>`: проверить на главной, что он рисуется).
+  Новый раздел с данными — ещё и цифры на его карточке. Обновить список графиков в статье `home-custom` справки.
+  «КПД мастеров» не входит.
 - Тесты: `pytest tests`, воркер feedback: `cd workers/feedback && npm test`.
 - Публикация витрины: экспорт пишет `docs/*/data.json`; push — `POST /api/vyrobotka/publish-pages`
   (коммитит всё застейдженное).

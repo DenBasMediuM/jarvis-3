@@ -566,6 +566,7 @@ function pick(id, focus) {
 document.addEventListener("DOMContentLoaded", () => {
   if (!auth()?.session?.()?.login) return;
   if (!auth().hasAccess(auth().session().access, "processes.monitor")) return; // только «Монитор Jarvis» — jarvis.js
+  if (String(auth().embed || "").startsWith("jv-")) return; // на главной встроен блок монитора Jarvis
   renderLegend();
   document.addEventListener("click", (ev) => {
     const evBtn = ev.target.closest(".mn-ev");
