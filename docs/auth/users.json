@@ -1,8 +1,38 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-26T08:52:03.038199+00:00",
+  "exported_at": "2026-12-26T09:21:58.647048+00:00",
   "pbkdf2_iterations": 200000,
   "users": [
+    {
+      "login": "admin",
+      "salt": "100b42f468cda801bceef79b88eda7f2",
+      "hash": "521a2698b3563745ac776cffe3d701b4aec15278177b64279f37424984543efc",
+      "iters": 200000,
+      "algo": "sha256",
+      "access": [
+        "processes.upsell",
+        "processes.debt",
+        "processes.branch_kpi",
+        "processes.reviews",
+        "processes.reviews_stats",
+        "processes.buffer_quality",
+        "processes.outsource",
+        "processes.outsource_lead",
+        "processes.clients",
+        "processes.clients_lead",
+        "processes.diag",
+        "processes.diag_lead",
+        "processes.logistics",
+        "processes.tech",
+        "processes.tech_lead",
+        "processes.schedule",
+        "processes.schedule_lead",
+        "processes.monitor",
+        "home.custom"
+      ],
+      "fb_salt": "dc8426ae87471a69a3d356d7e0584b57",
+      "fb_verifier": "42fa2faa4895bf802ec3d83d93a6ab6a72a38f13e4857c22a1fd223e9e04db66"
+    },
     {
       "login": "balta",
       "salt": "f2599edb67480403aae70f3a935a9dbc",
@@ -54,6 +84,7 @@
         "processes.schedule",
         "processes.schedule_lead",
         "processes.monitor",
+        "processes.monitor_jarvis",
         "finance",
         "home.custom"
       ],
