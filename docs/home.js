@@ -36,6 +36,8 @@
     { id: "block.jarvis_kpis", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-kpis", title: "Монитор Jarvis: плашки дня", block: true, s: 4 },
     { id: "block.jarvis_timeline", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-timeline", title: "Монитор Jarvis: день по пользователям", block: true, s: 4 },
     { id: "block.jarvis_summary", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-summary", title: "Монитор Jarvis: сводка", block: true, s: 4 },
+    { id: "block.tasks_kpis", group: "Команда", need: "processes.tasks", page: "tasks/", embed: "ts-kpis", title: "Распределение задач: плашки", block: true, s: 4 },
+    { id: "block.tasks_people", group: "Команда", need: "processes.tasks", page: "tasks/", embed: "ts-people", title: "Распределение задач: люди", block: true, s: 4 },
   ];
   const CATALOG_GROUPS = ["Деньги", "Клиенты", "Сервис", "Команда"];
   const SIZES = [
@@ -405,6 +407,13 @@
       const total = mgr.reduce((x, m) => x + (Number(m.summary?.total) || 0), 0);
       const onShift = mgr.filter((m) => (m.shifts || []).length).length;
       setTile("processes.monitor", fmt(total), ["действий сегодня", `на смене ${fmt(onShift)}`]);
+    });
+    run("processes.tasks", async () => {
+      const d = await cloud("/tasks");
+      const tasks = d.tasks || [];
+      const out = tasks.filter((t) => !t.module).length;
+      const pct = tasks.length ? Math.round(((tasks.length - out) / tasks.length) * 100) : 0;
+      setTile("processes.tasks", `${fmt(tasks.length)} задач`, [`в витрине ${pct}%`, warnIf(out > 0, `вне витрины ${fmt(out)}`)]);
     });
   }
 

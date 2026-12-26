@@ -26,6 +26,7 @@ import { handleTelegram } from "./telegram.js";
 import { handleMonitor } from "./monitor.js";
 import { handleHome } from "./home.js";
 import { handleActivity, logActivity } from "./activity.js";
+import { handleTasks } from "./tasks.js";
 import { handleOutsource } from "./outsource.js";
 
 class HttpError extends Error {
@@ -465,6 +466,10 @@ async function handle(request, env, ctx) {
   const tg = await handleTelegram({ request, env, path, method, requireAdmin, HttpError });
   if (tg !== undefined) return tg;
   // ---------- Монитор Jarvis: действия пользователей витрины (до монитора СЦ — у него свой доступ) ----------
+  // ---------- Распределение задач ----------
+  const tasks = await handleTasks({ request, env, path, method, requireUser, loadUsers, readJson, HttpError });
+  if (tasks !== undefined) return tasks;
+
   const activity = await handleActivity({ request, env, path, method, requireUser, loadUsers, readJson, HttpError });
   if (activity !== undefined) return activity;
 

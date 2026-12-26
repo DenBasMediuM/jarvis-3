@@ -53,7 +53,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
 
-const ACCESS = ["quality", "processes", "finance", "processes.upsell", "processes.debt", "processes.branch_kpi", "processes.reviews_lead", "processes.reviews", "processes.reviews_stats", "processes.outsource_lead", "processes.clients_lead", "processes.diag_lead", "processes.tech_lead", "processes.schedule_lead", "processes.logistics", "processes.monitor", "processes.monitor_jarvis", "processes.buffer_quality", "processes.diag", "processes.tech", "processes.clients", "processes.outsource", "processes.schedule", "home.custom"];
+const ACCESS = ["quality", "processes", "finance", "processes.upsell", "processes.debt", "processes.branch_kpi", "processes.reviews_lead", "processes.reviews", "processes.reviews_stats", "processes.outsource_lead", "processes.clients_lead", "processes.diag_lead", "processes.tech_lead", "processes.schedule_lead", "processes.logistics", "processes.monitor", "processes.monitor_jarvis", "processes.tasks", "processes.buffer_quality", "processes.diag", "processes.tech", "processes.clients", "processes.outsource", "processes.schedule", "home.custom"];
 
 // ---- метки ①②③ ----
 async function placeMarks(page, marks) {
