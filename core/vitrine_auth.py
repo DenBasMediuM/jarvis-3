@@ -107,6 +107,11 @@ ACCESS_OPTIONS: list[dict[str, str]] = [
         "label": "Монитор СЦ — активность менеджеров (только администратор)",
         "group": "Процессы",
     },
+    {
+        "id": "processes.monitor_jarvis",
+        "label": "Монитор Jarvis — действия пользователей витрины: входы, просмотры, изменения",
+        "group": "Процессы",
+    },
     {"id": "finance", "label": "Финансы", "group": "Финансы"},
     {
         "id": "home.custom",

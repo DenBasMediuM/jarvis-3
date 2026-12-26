@@ -12,6 +12,7 @@
  */
 import { readEntries } from "./schedule.js";
 import { liveDue, readLive, refreshLive } from "./monitor_live.js";
+import { logActivity } from "./activity.js";
 
 export const MONITOR_ACCESS = "processes.monitor";
 const AUTHORS_KEY = "monitor_gincore_authors";
@@ -151,7 +152,7 @@ function localMin(iso) {
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 }
 
-const LOG_TABLES = [
+export const LOG_TABLES = [
   { table: "outsource_log", area: "Аутсорс мастера" },
   { table: "clients_log", area: "Постоянные клиенты" },
   { table: "diag_log", area: "Платная диагностика" },
@@ -418,6 +419,7 @@ export async function handleMonitor({ request, env, ctx, path, method, requireUs
         .bind(id, gincore, tg, login, now())
         .run();
     }
+    await logActivity(env, { login, kind: "change", area: "Монитор СЦ", action: "изменил привязку", detail: mgr.name });
     return { ok: true, managers: await readLinks(env) };
   }
   throw new HttpError(404, "not_found");

@@ -5,6 +5,8 @@
  * Раскладка: {v: 1, blocks: [{t: "название", items: [{id: "tile:quality" | "chart.debt", s: 1 | 2 | 4}]}], known: [id]}
  * known — какие карточки были при сохранении: новые разделы витрина добавит сама.
  */
+import { logActivity } from "./activity.js";
+
 export const HOME_ACCESS = "home.custom";
 
 const ID_RE = /^[a-z0-9_.:-]{1,64}$/;
@@ -61,6 +63,7 @@ export async function handleHome({ request, env, path, method, requireUser, load
     const at = new Date().toISOString();
     if (body.layout === null) {
       await env.DB.prepare("DELETE FROM home_layouts WHERE login = ?").bind(login).run();
+      await logActivity(env, { login, kind: "change", area: "Главная", action: "вернул главную как у всех" });
       return { ok: true, layout: null, updated_at: at };
     }
     const layout = normalizeLayout(body.layout, HttpError);
@@ -71,6 +74,7 @@ export async function handleHome({ request, env, path, method, requireUser, load
     )
       .bind(login, json, at)
       .run();
+    await logActivity(env, { login, kind: "change", area: "Главная", action: "сохранил свою главную" });
     return { ok: true, layout, updated_at: at };
   }
   throw new HttpError(405, "method_not_allowed");
