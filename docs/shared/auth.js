@@ -3,7 +3,7 @@
   const SESSION_KEY = "jarvis.vitrine.session";
   // Cloudflare Worker модуля «Улучшения» (серверная проверка пароля + заявки)
   const FEEDBACK_URL = "https://jarvis-feedback.isaev-denis-igorevih.workers.dev";
-  const FEEDBACK_V = "20261225-home2";
+  const FEEDBACK_V = "20261226-jv1";
   // Зафиксировать базу при загрузке скрипта: currentScript пуст в DOMContentLoaded.
   const scriptBase = (() => {
     try {
@@ -122,7 +122,7 @@
     if (id === "processes.logistics") return hasAccess(accessList, "processes.logistics");
     if (id === "processes.tech") return hasAccess(accessList, "processes.tech");
     if (id === "processes.schedule") return hasAccess(accessList, "processes.schedule");
-    if (id === "processes.monitor") return hasAccess(accessList, "processes.monitor");
+    if (id === "processes.monitor") return hasAccess(accessList, "processes.monitor") || hasAccess(accessList, "processes.monitor_jarvis");
     if (id === "finance") return hasAccess(accessList, "finance");
     return false;
   }
@@ -240,6 +240,76 @@
     return loginUrlFromHere;
   }
 
+  // Монитор Jarvis: что человек делает на витрине — открыл раздел или вкладку, справку, вышел; раз в минуту —
+  // «вкладка на экране» (a) или «открыта в фоне / без действий 5 мин» (b). Пачкой в облако (POST /activity).
+  // Встроенные на главную графики не считаются. Вход, заявки, свою главную облако пишет само.
+  const TRACK_MS = 60_000;
+  const IDLE_MS = 5 * 60_000;
+  let trackQueue = [];
+  let trackArea = "";
+  let trackTimer = null;
+  let lastInput = Date.now();
+  function track(kind, area, action, detail) {
+    if (EMBED_ID || !feedbackToken()) return;
+    trackQueue.push({ at: new Date().toISOString(), kind, area: area || trackArea || null, action: action || null, detail: detail || null });
+    if (trackQueue.length >= 20) flushTrack(null);
+  }
+  function beatNow() {
+    return document.visibilityState === "visible" && Date.now() - lastInput < IDLE_MS ? "a" : "b";
+  }
+  function flushTrack(beat, keepalive) {
+    const token = feedbackToken();
+    if (EMBED_ID || !token || (!trackQueue.length && !beat)) return;
+    const events = trackQueue.splice(0, 50);
+    // уход со страницы / выход: fetch keepalive с заголовком на другой домен Chrome не шлёт — sendBeacon, токен в теле
+    if (keepalive && navigator.sendBeacon) {
+      const sent = navigator.sendBeacon(`${FEEDBACK_URL}/activity`, new Blob([JSON.stringify({ token, events, beat: beat || null })], { type: "text/plain" }));
+      if (sent) return;
+    }
+    fetch(`${FEEDBACK_URL}/activity`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ events, beat: beat || null }),
+    }).catch(() => {});
+  }
+  function navLabel(id) {
+    if (id === "home") return "Главная";
+    return NAV_GROUPS.flatMap((g) => g.items).find((it) => it.id === id)?.label || "";
+  }
+  /** Нажатая вкладка: вкладка «Процессов» — это свой раздел меню, иначе — вкладка внутри раздела. */
+  function trackTab(btn) {
+    const label = (btn.textContent || "").replace(/\s+/g, " ").trim();
+    const area = navLabel(`processes.${btn.getAttribute("data-tab")}`);
+    if (btn.hasAttribute("data-tab") && area) {
+      trackArea = area;
+      track("view", area, "открыл раздел");
+    } else if (label) track("view", trackArea, `вкладка «${label}»`);
+  }
+  function startTracking(current) {
+    if (EMBED_ID || !feedbackToken()) return;
+    trackArea = navLabel(current) || document.title.replace(/\s*·.*$/, "");
+    track("view", trackArea, "открыл раздел");
+    flushTrack(beatNow());
+    if (trackTimer) return;
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+      document.addEventListener(ev, () => (lastInput = Date.now()), { passive: true, capture: true });
+    }
+    document.addEventListener(
+      "click",
+      (ev) => {
+        const btn = ev.isTrusted && ev.target.closest?.(".mod-tab");
+        if (btn) trackTab(btn);
+      },
+      true,
+    );
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") lastInput = Date.now();
+      flushTrack(beatNow(), document.visibilityState === "hidden");
+    });
+    window.addEventListener("pagehide", () => flushTrack(null, true)); // переход в другой раздел — очередь не теряем
+    trackTimer = setInterval(() => flushTrack(beatNow()), TRACK_MS);
+  }
+
   function requireAuth(need) {
     const s = session();
     if (!s?.login) {
@@ -291,7 +361,7 @@
       items: [
         { id: "processes.schedule", path: "schedule/", label: "Расписание менеджеров", text: "смены на неделю" },
         { id: "processes.outsource", path: "outsource/", label: "Аутсорс мастера", text: "заказы у внешних мастеров" },
-        { id: "processes.monitor", path: "monitor/", label: "Монитор СЦ", text: "день менеджеров на шкале" },
+        { id: "processes.monitor", also: "processes.monitor_jarvis", path: "monitor/", label: "Монитор СЦ", text: "день менеджеров на шкале" },
       ],
     },
   ];
@@ -305,7 +375,7 @@
   function navGroups(access) {
     return NAV_GROUPS.map((g) => ({
       title: g.title,
-      items: g.items.filter((it) => hasAccess(access || [], it.id)),
+      items: g.items.filter((it) => hasAccess(access || [], it.id) || (it.also && hasAccess(access || [], it.also))),
     })).filter((g) => g.items.length);
   }
 
@@ -374,6 +444,7 @@
     const openTab = document.querySelector(".mod-tab.is-active[data-tab]");
     if (openTab && String(current).startsWith("processes")) current = `processes.${openTab.getAttribute("data-tab")}`;
     setActiveNav(current);
+    startTracking(current);
 
     // Вкладка «Процессов» при открытой странице «Процессов» — без перезагрузки: нажимаем её кнопку
     mods.querySelectorAll("a[data-tab-link]").forEach((a) =>
@@ -382,6 +453,7 @@
         if (!btn || btn.hidden) return;
         e.preventDefault();
         btn.click();
+        trackTab(btn);
         try {
           history.replaceState(null, "", a.href);
         } catch {
@@ -401,6 +473,8 @@
     mirrorFeedbackBadge(mods);
 
     document.getElementById("jarvis-vitrine-logout")?.addEventListener("click", () => {
+      track("logout", "Вход", "вышел из витрины");
+      flushTrack(null, true);
       clearSession();
       location.href = loginPath();
     });
@@ -487,6 +561,7 @@
     feedbackToken,
     setFeedbackToken,
     fetchFeedbackToken,
+    track,
     embed: EMBED_ID,
   };
 

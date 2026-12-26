@@ -187,6 +187,22 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0015_home_lay
 | GET | `/home/layout` | `{layout, updated_at}`; `layout: null` — раскладка по умолчанию (разделы по группам) |
 | PUT | `/home/layout` | `{layout: {blocks: [{t, items: [{id, s}]}], known}}` — сохранить (≤ 20 блоков, ≤ 80 карточек, `s` — 1/2/4, повторы отбрасываются); `{layout: null}` — сбросить |
 
+## Монитор Jarvis: действия пользователей витрины (`src/activity.js`)
+
+Чтение — доступ `processes.monitor_jarvis` («Монитор Jarvis»); запись — любой вошедший. Таблицы `jv_activity`
+(действия) и `jv_presence` (присутствие по минутам: `a` — на экране, `b` — в фоне), хранение 90 дней.
+
+```bash
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0016_jv_activity.sql
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| POST | `/activity` | `{events: [{at, kind: view/change/logout, area, action, detail}], beat: "a"/"b"/null}` — ≤ 50 событий; токен в заголовке или полем `token` (sendBeacon при уходе со страницы) |
+| GET | `/monitor/jarvis?date=` | день: `{users: [{login, events, presence: [{s, from, to}]}]}` — свои записи + журналы облачных разделов |
+
+Облако само пишет `login` (вход), заявки, сохранение своей главной, привязки монитора.
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`

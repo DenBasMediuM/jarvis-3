@@ -532,7 +532,7 @@ let loadedAt = 0;
 function scheduleAuto(ms) {
   clearTimeout(autoTimer);
   autoTimer = null;
-  if (DAY !== todayKyiv() || document.hidden) return;
+  if (DAY !== todayKyiv() || document.hidden || $("#mn-sc").hidden) return; // открыта вкладка «Jarvis» — не дёргаем
   autoTimer = setTimeout(() => load(DAY), ms);
 }
 
@@ -565,6 +565,7 @@ function pick(id, focus) {
 
 document.addEventListener("DOMContentLoaded", () => {
   if (!auth()?.session?.()?.login) return;
+  if (!auth().hasAccess(auth().session().access, "processes.monitor")) return; // только «Монитор Jarvis» — jarvis.js
   renderLegend();
   document.addEventListener("click", (ev) => {
     const evBtn = ev.target.closest(".mn-ev");
@@ -596,7 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#mn-today").addEventListener("click", () => load(todayKyiv()));
   $("#mn-reload").addEventListener("click", () => load(DAY));
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return scheduleAuto(0); // на скрытой вкладке не дёргаем облако
+    if (document.hidden || $("#mn-sc").hidden) return scheduleAuto(0); // на скрытой вкладке не дёргаем облако
     if (DAY === todayKyiv()) Date.now() - loadedAt >= AUTO_MS ? load(DAY) : scheduleAuto(AUTO_MS - (Date.now() - loadedAt));
   });
   const want = new URLSearchParams(location.search).get("date");

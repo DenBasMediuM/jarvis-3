@@ -108,6 +108,59 @@ function day(url) {
   };
 }
 
+// Монитор Jarvis: выдуманные пользователи витрины — время на экране, просмотры, изменения
+const JV_USERS = [
+  { login: "director", spans: [["09:05", "11:20", "a"], ["11:20", "12:10", "b"], ["12:10", "15:40", "a"]], areas: ["Дебиторка", "КПД филиалов", "Главная", "Монитор СЦ"], views: 22, changes: 9 },
+  { login: "manager1", spans: [["09:00", "10:15", "a"], ["10:40", "13:50", "a"], ["14:20", "17:30", "a"]], areas: ["Аутсорс мастера", "Постоянные клиенты", "Сбор отзывов"], views: 30, changes: 14 },
+  { login: "tech1", spans: [["10:05", "10:45", "a"], ["10:45", "13:00", "b"], ["13:00", "14:10", "a"]], areas: ["Техотдел"], views: 12, changes: 7 },
+  { login: "manager2", spans: [["09:20", "09:40", "a"], ["11:00", "11:20", "a"], ["15:00", "15:30", "a"]], areas: ["Сбор отзывов", "Платная диагностика"], views: 9, changes: 5 },
+  { login: "admin", spans: [["12:20", "16:10", "a"]], areas: ["Монитор СЦ", "Главная", "Качество"], views: 18, changes: 4 },
+  { login: "manager3", spans: [], areas: [], views: 0, changes: 0 },
+];
+const JV_CHANGES = {
+  "Дебиторка": [["решение по заказу №125912", "оплачено по факту"], ["решение по заказу №125877", "согласовано руководством"]],
+  "Главная": [["сохранил свою главную", null]],
+  "Аутсорс мастера": [["сменил этап", "кандидат → проба"], ["назначил пробный заказ", "№125833"]],
+  "Постоянные клиенты": [["касание клиента", "звонок, обсудили договор"]],
+  "Сбор отзывов": [["звонок по заказу №125801", "Оставит отзыв"], ["звонок по заказу №125790", "Не ответил"]],
+  "Техотдел": [["вопрос мастеру", "№125844: проверить разъём"], ["новая запись", "№125811 · Зависший ремонт выведен"]],
+  "Платная диагностика": [["новый случай", "№125866"]],
+  "Монитор СЦ": [["изменил привязку", "Коваль Ирина"]],
+  "КПД филиалов": [],
+  "Качество": [],
+};
+const JV_TABS = { "КПД филиалов": "вкладка «Чистая прибыль»", "Монитор СЦ": "вкладка «Jarvis»", "Техотдел": "вкладка «Журнал»" };
+function jarvisDay(url) {
+  const asked = url.searchParams.get("date");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(asked || "") ? asked : todayKyiv();
+  const rand = rng(Number(date.replace(/-/g, "")) + 7);
+  const users = JV_USERS.map((u) => {
+    const active = u.spans.filter((x) => x[2] === "a");
+    const at = () => {
+      const [a, b] = active[Math.floor(rand() * active.length)];
+      return kyivIso(date, hm(toMin(a) + Math.floor(rand() * (toMin(b) - toMin(a)))));
+    };
+    const events = [];
+    for (const [a] of active.slice(0, 2)) events.push({ at: kyivIso(date, a), kind: "login", area: "Вход", action: "вошёл в витрину", detail: null });
+    for (let i = 0; i < u.views; i++) {
+      const area = u.areas[Math.floor(rand() * u.areas.length)];
+      const tab = JV_TABS[area] && rand() < 0.3;
+      events.push({ at: at(), kind: "view", area, action: tab ? JV_TABS[area] : "открыл раздел", detail: null });
+    }
+    for (let i = 0; i < u.changes; i++) {
+      const opts = u.areas.flatMap((a) => (JV_CHANGES[a] || []).map((c) => [a, ...c]));
+      if (!opts.length) break;
+      const [area, action, detail] = opts[Math.floor(rand() * opts.length)];
+      events.push({ at: at(), kind: "change", area, action, detail });
+    }
+    if (u.login === "manager2") events.push({ at: kyivIso(date, "15:28"), kind: "logout", area: "Вход", action: "вышел из витрины", detail: null });
+    events.sort((x, y) => (x.at < y.at ? -1 : 1));
+    return { login: u.login, events, presence: u.spans.map(([a, b, s]) => ({ s, from: kyivIso(date, a), to: kyivIso(date, b) })) };
+  });
+  return { ok: true, date, keep_days: 90, users };
+}
+
 export default {
   "GET /monitor/day": ({ url }) => day(url),
+  "GET /monitor/jarvis": ({ url }) => jarvisDay(url),
 };

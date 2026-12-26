@@ -25,6 +25,7 @@ import { handleSchedule } from "./schedule.js";
 import { handleTelegram } from "./telegram.js";
 import { handleMonitor } from "./monitor.js";
 import { handleHome } from "./home.js";
+import { handleActivity, logActivity } from "./activity.js";
 import { handleOutsource } from "./outsource.js";
 
 class HttpError extends Error {
@@ -292,6 +293,7 @@ async function handle(request, env, ctx) {
       throw new HttpError(401, "bad_credentials", "Неверный логин или пароль");
     }
     const token = await signToken(env.TOKEN_SECRET, { login: user.login });
+    await logActivity(env, { login: user.login, kind: "login", area: "Вход", action: "вошёл в витрину" });
     return { ok: true, token, login: user.login };
   }
   if (method === "GET" && path === "/me") {
@@ -325,6 +327,7 @@ async function handle(request, env, ctx) {
       .bind(user.login, JSON.stringify(context), now(), now())
       .run();
     const conv = await loadConversation(env, ins.meta.last_row_id, user.login);
+    await logActivity(env, { login: user.login, kind: "change", area: "Предложить улучшение", action: "начал заявку", detail: text.slice(0, 200) });
     return { ok: true, conversation: await appendAndAnswer(env, conv, text) };
   }
 
@@ -375,6 +378,7 @@ async function handle(request, env, ctx) {
     await env.DB.prepare("UPDATE conversations SET status = 'submitted', updated_at = ? WHERE id = ?")
       .bind(now(), conv.id)
       .run();
+    await logActivity(env, { login: user.login, kind: "change", area: "Предложить улучшение", action: "отправил заявку", detail: draft.title });
     return { ok: true, id: ins.meta.last_row_id };
   }
 
@@ -460,6 +464,10 @@ async function handle(request, env, ctx) {
   // ---------- Монитор СЦ: бот Telegram ----------
   const tg = await handleTelegram({ request, env, path, method, requireAdmin, HttpError });
   if (tg !== undefined) return tg;
+  // ---------- Монитор Jarvis: действия пользователей витрины (до монитора СЦ — у него свой доступ) ----------
+  const activity = await handleActivity({ request, env, path, method, requireUser, loadUsers, readJson, HttpError });
+  if (activity !== undefined) return activity;
+
   const monitor = await handleMonitor({ request, env, ctx, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
   if (monitor !== undefined) return monitor;
 

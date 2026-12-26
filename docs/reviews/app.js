@@ -403,6 +403,7 @@ async function submitGoogleGate() {
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || res.statusText);
+    window.JarvisVitrineAuth?.track?.("change", "Сбор отзывов", "внёс рейтинг Google");
     sessionGoogle = branches;
     GOOGLE_LAST = { day: todayISO(), by: vitrineLogin() || null, at: new Date().toISOString(), branches };
     try {
@@ -661,6 +662,7 @@ async function openCard(ticket) {
         });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(j.error || res.statusText);
+        window.JarvisVitrineAuth?.track?.("change", "Сбор отзывов", `звонок по заказу №${ticket}`, btn.textContent.trim());
         // Worker уже отметил «сделано» в общей очереди; здесь — локально и в кэше браузера
         if (QSTATE) {
           QSTATE.tickets[String(ticket)] = { s: "done", by: vitrineLogin() || null, at: new Date().toISOString() };

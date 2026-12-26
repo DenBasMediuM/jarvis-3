@@ -486,6 +486,7 @@ function openDebtModal(ticket) {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || res.statusText);
+      window.JarvisVitrineAuth?.track?.("change", "Дебиторка", `решение по заказу №${ticket}`, ev.target.selectedOptions?.[0]?.textContent || code);
       const next = debtNextBrowseTicket(ticket);
       debtMarkDecided(ticket);
       renderDebt();
