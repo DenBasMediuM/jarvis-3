@@ -46,7 +46,7 @@ function corsHeaders(request, env) {
   const ok = allowed.includes(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
   return {
     "Access-Control-Allow-Origin": ok ? origin : allowed[0] || "*",
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
