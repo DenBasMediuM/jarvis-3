@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-26T09:42:55.205872+00:00",
+  "exported_at": "2026-12-26T10:49:35.368126+00:00",
   "pbkdf2_iterations": 200000,
   "users": [
     {
@@ -29,6 +29,7 @@
         "processes.schedule_lead",
         "processes.monitor",
         "processes.monitor_jarvis",
+        "processes.tasks",
         "home.custom"
       ],
       "fb_salt": "dc8426ae87471a69a3d356d7e0584b57",
@@ -86,6 +87,7 @@
         "processes.schedule_lead",
         "processes.monitor",
         "processes.monitor_jarvis",
+        "processes.tasks",
         "finance",
         "home.custom"
       ],
