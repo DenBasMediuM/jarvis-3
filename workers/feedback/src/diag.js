@@ -12,6 +12,7 @@
  *   GET   /admin/diag/state      — записи (квитанции) для сверки с CRM
  *   PUT   /admin/diag/snapshot   — кандидаты и статусы квитанций из CRM
  */
+import { peopleByLogin } from "./people.js";
 import {
   DEFAULT_PRICES,
   DG_STATUSES,
@@ -52,10 +53,11 @@ async function logAction(env, { login, action, case_id = null, ticket = null, te
 
 async function readState(env, { full = true } = {}) {
   const since = new Date(Date.now() - LOG_DAYS * 86400_000).toISOString();
-  const [cases, log, snap] = await Promise.all([
+  const [cases, log, snap, people] = await Promise.all([
     env.DB.prepare("SELECT * FROM diag_cases ORDER BY id DESC LIMIT 3000").all(),
     full ? env.DB.prepare("SELECT * FROM diag_log WHERE at >= ? ORDER BY id DESC LIMIT 5000").bind(since).all() : { results: [] },
     full ? env.DB.prepare("SELECT value, updated_at FROM diag_snapshot WHERE key = 'crm'").first() : null,
+    peopleByLogin(env),
   ]);
   const plan = await metaGet(env, K.plan);
   const prices = await metaGet(env, K.prices);
@@ -70,6 +72,7 @@ async function readState(env, { full = true } = {}) {
   return {
     cases: cases.results || [],
     log: log.results || [],
+    people,
     plan: { ...normalizeDiagPlan(plan.value || {}), updated_at: plan.updated_at, updated_by: plan.value?.updated_by || null },
     prices: prices.value ? normalizePrices(prices.value) : DEFAULT_PRICES,
     crm,

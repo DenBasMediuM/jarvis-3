@@ -81,6 +81,9 @@ let STATE = null;
 let RIGHTS = { work: false, lead: false };
 let LOGIN = "";
 let activeTab = null;
+let ACT_DAY = null; // выбранный день на графике «Действия по дням» — журнал только за него
+const EMBED = String(window.JarvisVitrineAuth?.embed || "");
+const PALETTE = ["#0f6e56", "#2f6fb3", "#c45c26", "#6b4fa0", "#b8860b", "#2e8b8b", "#c0267f", "#5d6b7c"];
 let tplKind = "legal";
 
 // ---------- утилиты ----------
@@ -183,6 +186,7 @@ function applyState(data) {
     clients: data.clients || [],
     contracts: data.contracts || [],
     log: data.log || [],
+    people: data.people || STATE?.people || {},
     decisions: data.decisions || [],
     conditions: data.conditions || [],
     settings: data.settings || {},
@@ -378,6 +382,10 @@ function periodRange(kind) {
 function inRange(iso, r) {
   const k = dayKey(iso);
   return k >= r.from && k <= r.to;
+}
+/** Имя сотрудника по логину — из карточки «Расписания» (облако отдаёт people), иначе логин. */
+function personName(login) {
+  return STATE?.people?.[String(login || "").toLowerCase()]?.name || login || "—";
 }
 function factFor(r) {
   const log = (STATE?.log || []).filter((l) => inRange(l.at, r));
@@ -675,24 +683,50 @@ function renderActivity() {
     kpi("Новых постоянных", f.regular, 0),
     kpi("Всего действий", f.log.length, 0),
   ].join("");
+  // по дням: столбик разбит по сотрудникам, клик — журнал за день
   const t = todayKey();
-  const byDay = {};
-  for (const l of STATE.log || []) byDay[dayKey(l.at)] = (byDay[dayKey(l.at)] || 0) + 1;
   const days = [];
   for (let i = 27; i >= 0; i--) days.push(addDays(t, -i));
-  const max = Math.max(1, ...days.map((d) => byDay[d] || 0));
-  $("#cl-act-days").innerHTML = `<div class="os-days">${days
+  const byDay = {}; // день → логин → действие → число
+  for (const l of STATE.log || []) {
+    const d = dayKey(l.at);
+    if (d < days[0]) continue;
+    const who = l.login || "—";
+    ((byDay[d] ||= {})[who] ||= {})[l.action] = (byDay[d][who][l.action] || 0) + 1;
+  }
+  const sumOf = (o) => Object.values(o || {}).reduce((a, n) => a + n, 0);
+  const totalOf = (d) => Object.values(byDay[d] || {}).reduce((a, o) => a + sumOf(o), 0);
+  const people = [...new Set(Object.values(byDay).flatMap((o) => Object.keys(o)))].sort(
+    (a, b) => (STATE.people?.[a]?.sort ?? 1e4) - (STATE.people?.[b]?.sort ?? 1e4) || personName(a).localeCompare(personName(b)),
+  );
+  const color = Object.fromEntries(people.map((p, i) => [p, STATE.people?.[p]?.color || PALETTE[i % PALETTE.length]]));
+  if (ACT_DAY && !days.includes(ACT_DAY)) ACT_DAY = null;
+  const max = Math.max(1, ...days.map(totalOf));
+  const word = (n) => (n % 10 === 1 && n % 100 !== 11 ? "действие" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "действия" : "действий");
+  $("#cl-act-days").innerHTML = `${
+    people.length > 1 ? `<div class="os-days-people">${people.map((p) => `<span><i style="background:${esc(color[p])}"></i>${esc(personName(p))}</span>`).join("")}</div>` : ""
+  }<div class="os-days${ACT_DAY ? " has-pick" : ""}">${days
     .map((d) => {
-      const n = byDay[d] || 0;
+      const n = totalOf(d);
       const off = new Date(`${d}T12:00:00`).getDay() === 0;
-      return `<div class="os-day ${n ? "" : off ? "is-off" : "is-zero"}" style="height:${n ? Math.max(6, (n / max) * 100) : 6}%" title="${fmtDate(d)}: ${n}"></div>`;
+      const cls = n ? "is-full" : off ? "is-off" : d === t ? "" : "is-zero";
+      const who = people.filter((p) => byDay[d]?.[p]);
+      const lines = who.map((p) => `${personName(p)}: ${Object.entries(byDay[d][p]).map(([a, c]) => `${(ACTIONS[a] || a).toLowerCase()} ${c}`).join(", ")}`);
+      const tip = `${fmtDate(d)}: ${n} ${word(n)}${lines.length ? `\n${lines.join("\n")}` : ""}${n ? "\nнажмите — журнал за день" : ""}`;
+      const segs = who.map((p) => `<i style="flex:${sumOf(byDay[d][p])};background:${esc(color[p])}"></i>`).join("");
+      return `<button type="button" class="os-day ${cls}${d === ACT_DAY ? " is-pick" : ""}" data-act-day="${d}" ${n ? "" : "disabled"} style="height:${n ? Math.max(6, (n / max) * 100) : 6}%" title="${esc(tip)}" aria-label="${esc(tip)}">${segs}</button>`;
     })
-    .join("")}</div><div class="os-days-legend"><span>${fmtDate(days[0])}</span><span>розовый — рабочий день без действий</span><span>${fmtDate(t)}</span></div>`;
-  $("#cl-act-log").innerHTML = f.log.length
-    ? `<div class="table-wrap os-table-scroll"><table class="vtable"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Клиент</th><th>Детали</th></tr></thead><tbody>${f.log
+    .join("")}</div><div class="os-days-legend"><span>${fmtDate(days[0])}</span><span>розовый — рабочий день без действий · нажмите на столбик — журнал за день</span><span>${fmtDate(t)}</span></div>`;
+  // журнал: за выбранный день или за период
+  const rows = ACT_DAY ? (STATE.log || []).filter((l) => dayKey(l.at) === ACT_DAY) : f.log;
+  $("#cl-act-log-title").innerHTML = ACT_DAY
+    ? `Журнал за ${esc(fmtDate(ACT_DAY))} <button type="button" class="os-link os-act-all" data-act-day="">показать за период</button>`
+    : "Журнал";
+  $("#cl-act-log").innerHTML = rows.length
+    ? `<div class="table-wrap os-table-scroll"><table class="vtable"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Клиент</th><th>Детали</th></tr></thead><tbody>${rows
         .map((l) => {
           const c = clientById(l.client_id);
-          return `<tr><td>${fmtDateTime(l.at)}</td><td>${esc(l.login || "")}</td><td>${esc(ACTIONS[l.action] || l.action)}</td>
+          return `<tr><td>${fmtDateTime(l.at)}</td><td>${esc(personName(l.login))}</td><td>${esc(ACTIONS[l.action] || l.action)}</td>
             <td>${c ? `<button class="os-link" data-open="${c.id}">${esc(c.name)}</button>` : "—"}</td><td class="os-wrap">${esc(l.text || "")}</td></tr>`;
         })
         .join("")}</tbody></table></div>`
@@ -1380,7 +1414,7 @@ function openClient(id) {
     ${c.notes ? `<h3>Заметки</h3><p style="white-space:pre-wrap">${esc(c.notes)}</p>` : ""}
     <h3>История</h3>
     <div class="os-timeline">${
-      history.map((l) => `<div><time>${fmtDateTime(l.at)}</time>${esc(ACTIONS[l.action] || l.action)} · ${esc(l.login || "")} — ${esc(l.text || "")}</div>`).join("") ||
+      history.map((l) => `<div><time>${fmtDateTime(l.at)}</time>${esc(ACTIONS[l.action] || l.action)} · ${esc(personName(l.login))} — ${esc(l.text || "")}</div>`).join("") ||
       '<p class="os-muted">пусто</p>'
     }</div>`,
     (root) => {
@@ -1552,10 +1586,12 @@ function setTab(tab) {
   activeTab = tab;
   $$(".mod-tab[data-cltab]").forEach((b) => b.classList.toggle("is-active", b.dataset.cltab === tab));
   $$(".os-panel").forEach((p) => (p.hidden = p.id !== `cl-panel-${tab}`));
-  try {
-    localStorage.setItem(LS_TAB, tab);
-  } catch {
-    /* ignore */
+  if (!EMBED) {
+    try {
+      localStorage.setItem(LS_TAB, tab);
+    } catch {
+      /* ignore */
+    }
   }
   renderActive();
 }
@@ -1606,6 +1642,17 @@ function bindEvents() {
     }
   });
   bindSettings();
+  // график «Действия по дням»: клик по столбику — журнал за день (на главной — открыть раздел на этом дне)
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-act-day]");
+    if (!d) return;
+    if (EMBED) {
+      window.top.location.href = new URL(`./?tab=activity${d.dataset.actDay ? `&day=${d.dataset.actDay}` : ""}`, location.href).href;
+      return;
+    }
+    ACT_DAY = d.dataset.actDay && d.dataset.actDay !== ACT_DAY ? d.dataset.actDay : null;
+    renderActivity();
+  });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-open],[data-edit],[data-touch],[data-new-contract],[data-contract],[data-take],[data-dismiss],[data-snooze],[data-goto]");
     if (!t || !STATE) return;
@@ -1645,7 +1692,11 @@ async function init() {
   } catch {
     /* ignore */
   }
-  setTab(saved || (RIGHTS.lead ? "summary" : "clients"));
+  // ?tab=…&day=ГГГГ-ММ-ДД — ссылка с главной; встроенный блок — сразу его вкладка
+  const qs = new URLSearchParams(location.search);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(qs.get("day") || "")) ACT_DAY = qs.get("day");
+  const embedTab = EMBED.startsWith("cl-act-") ? "activity" : EMBED.startsWith("cl-sum-") ? "summary" : "";
+  setTab(embedTab || qs.get("tab") || saved || (RIGHTS.lead ? "summary" : "clients"));
   setInterval(async () => {
     if (document.hidden || dlg().open || activeTab === "settings") return;
     await loadAll();

@@ -1,5 +1,6 @@
 // Демо-данные облака для «Постоянные клиенты» (GET /clients/state). Всё выдумано: компании, люди,
 // телефоны (+38 000 000 …), квитанции. Даты — относительно сегодняшнего дня (Europe/Kyiv).
+import { MANAGERS } from "./_demo.mjs";
 const pad = (n) => String(n).padStart(2, "0");
 const kyivNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
 const day = (offset) => {
@@ -140,7 +141,7 @@ function build() {
     { action: "stage_changed", client_id: 7, text: "Связались → Предложение", off: -14, h: 12 },
     { action: "client_created", client_id: 7, text: "Клиника «Добробут-Юг» · Найден", off: -20, h: 12 },
     { action: "touch", client_id: 3, channel: "call", text: "Не дозвонились", off: -41, h: 11 },
-  ].map((l, i) => ({ id: 100 - i, at: at(l.off, l.h), login: i % 3 ? "manager1" : "admin", contract_id: null, channel: l.channel || null, action: l.action, client_id: l.client_id, text: l.text }));
+  ].map((l, i) => ({ id: 100 - i, at: at(l.off, l.h), login: i % 3 ? "manager1" : "manager2", contract_id: null, channel: l.channel || null, action: l.action, client_id: l.client_id, text: l.text }));
 
   return {
     ok: true,
@@ -149,6 +150,7 @@ function build() {
     clients: C,
     contracts,
     log,
+    people: Object.fromEntries(MANAGERS.filter((m) => m.login).map((m) => [m.login, { name: m.name, color: m.color, sort: m.sort }])),
     decisions: [],
     conditions: CONDITIONS,
     settings: {

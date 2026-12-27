@@ -125,6 +125,7 @@ function applyState(data) {
   STATE = {
     cases: data.cases || [],
     log: data.log || [],
+    people: data.people || STATE?.people || {},
     plan: data.plan || { daily_agreed: 1, daily_offered: 2 },
     prices: data.prices || {},
     crm: data.crm || null,
@@ -433,7 +434,7 @@ function renderStats() {
   const log = (STATE.log || []).filter((l) => inR(dayKey(l.at)));
   $("#dg-log").innerHTML = log.length
     ? `<div class="table-wrap os-table-scroll"><table class="vtable"><thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Детали</th></tr></thead><tbody>${log
-        .map((l) => `<tr><td>${fmtDateTime(l.at)}</td><td>${esc(l.login || "")}</td><td>${esc(ACTIONS[l.action] || l.action)}</td><td class="os-wrap">${esc(l.text || "")}</td></tr>`)
+        .map((l) => `<tr><td>${fmtDateTime(l.at)}</td><td>${esc(STATE.people?.[String(l.login || "").toLowerCase()]?.name || l.login || "")}</td><td>${esc(ACTIONS[l.action] || l.action)}</td><td class="os-wrap">${esc(l.text || "")}</td></tr>`)
         .join("")}</tbody></table></div>`
     : `<p class="os-muted">За период действий нет.</p>`;
 }
@@ -579,10 +580,12 @@ function setTab(tab) {
   activeTab = tab;
   $$(".mod-tab[data-dgtab]").forEach((b) => b.classList.toggle("is-active", b.dataset.dgtab === tab));
   $$(".os-panel").forEach((p) => (p.hidden = p.id !== `dg-panel-${tab}`));
-  try {
-    localStorage.setItem(LS_TAB, tab);
-  } catch {
-    /* ignore */
+  if (!window.JarvisVitrineAuth?.embed) {
+    try {
+      localStorage.setItem(LS_TAB, tab);
+    } catch {
+      /* ignore */
+    }
   }
   renderActive();
 }
@@ -650,7 +653,9 @@ async function init() {
   } catch {
     /* ignore */
   }
-  setTab(saved || (RIGHTS.work ? "today" : "stats"));
+  // встроенный на главную блок статистики — сразу её вкладка; ?tab=… — ссылка с главной
+  const embedStats = String(window.JarvisVitrineAuth?.embed || "").startsWith("dg-");
+  setTab(embedStats ? "stats" : new URLSearchParams(location.search).get("tab") || saved || (RIGHTS.work ? "today" : "stats"));
   setInterval(async () => {
     if (document.hidden || dlg().open || activeTab === "settings") return;
     await loadAll();

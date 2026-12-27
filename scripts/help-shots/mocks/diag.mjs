@@ -1,5 +1,6 @@
 // Демо-данные «Платной диагностики» для скриншотов справки: выдуманные квитанции, мастера и цены.
 // Вопросы консультанту (GET /tech/questions) отдаёт mocks/tech.mjs.
+import { MANAGERS } from "./_demo.mjs";
 const kyiv = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
 const at = (daysAgo, h = 11, m = 20) => {
   const d = new Date();
@@ -82,6 +83,7 @@ export function diagState() {
     login: "admin",
     cases,
     log,
+    people: Object.fromEntries(MANAGERS.filter((m) => m.login).map((m) => [m.login, { name: m.name, color: m.color, sort: m.sort }])),
     plan: { daily_agreed: 1, daily_offered: 2, updated_at: at(20), updated_by: "admin" },
     prices: PRICES,
     crm: {

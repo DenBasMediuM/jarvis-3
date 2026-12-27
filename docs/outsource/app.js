@@ -959,7 +959,7 @@ function openCandidate(id) {
   const logHtml = log.length
     ? `<div class="os-timeline">${log
         .slice(0, 40)
-        .map((l) => `<div><time>${fmtDateTime(l.at)}</time><b>${esc(ACTIONS[l.action] || l.action)}</b> · ${esc(l.login || "")}${l.text ? ` — ${esc(l.text)}` : ""}</div>`)
+        .map((l) => `<div><time>${fmtDateTime(l.at)}</time><b>${esc(ACTIONS[l.action] || l.action)}</b> · ${esc(personName(l.login))}${l.text ? ` — ${esc(l.text)}` : ""}</div>`)
         .join("")}</div>`
     : `<p class="os-muted">Журнал пуст.</p>`;
 
@@ -1103,7 +1103,7 @@ async function init() {
   // ?tab=activity&day=ГГГГ-ММ-ДД — ссылка с главной; встроенный блок активности — сразу его вкладка
   const qs = new URLSearchParams(location.search);
   if (/^\d{4}-\d{2}-\d{2}$/.test(qs.get("day") || "")) ACT_DAY = qs.get("day");
-  setTab(EMBED.startsWith("os-act-") ? "activity" : qs.get("tab") || saved || (RIGHTS.lead ? "summary" : "funnel"));
+  setTab(EMBED.startsWith("os-act-") ? "activity" : EMBED.startsWith("os-sum-") ? "summary" : qs.get("tab") || saved || (RIGHTS.lead ? "summary" : "funnel"));
   // живые данные облака — обновлять раз в 2 минуты, пока страница открыта и диалог закрыт
   setInterval(async () => {
     if (document.hidden || dlg().open) return;

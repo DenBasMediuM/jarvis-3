@@ -223,6 +223,9 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0017_ops_task
 
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
+Состояние (`/diag/state`), как и у «Аутсорса» и «Постоянных клиентов», содержит `people` — имена и цвета сотрудников
+по логину из карточек «Расписания» (`src/people.js`).
+
 Таблицы `diag_cases`, `diag_log`, `diag_snapshot`; план и цены — в `meta`. Доступ — `processes.diag`
 (менеджер) или `processes.diag_lead` (руководитель, план). Кандидаты и статусы квитанций присылает Jarvis
 через `PUT /admin/diag/snapshot`.

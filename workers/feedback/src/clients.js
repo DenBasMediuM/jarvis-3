@@ -19,6 +19,7 @@
  *   GET   /admin/clients/state                 — клиенты (телефоны, условия), решения, настройки
  *   PUT   /admin/clients/snapshot              — CRM-снимок: метрики клиентов и кандидаты
  */
+import { peopleByLogin } from "./people.js";
 import {
   CL_CHANNELS,
   CL_CONTRACT_STATUSES,
@@ -126,18 +127,20 @@ async function latestTemplates(env) {
 
 async function readState(env, { full = true } = {}) {
   const since = new Date(Date.now() - LOG_DAYS * 86400_000).toISOString();
-  const [cl, ct, lg, dec, snap] = await Promise.all([
+  const [cl, ct, lg, dec, snap, people] = await Promise.all([
     env.DB.prepare("SELECT * FROM clients_clients ORDER BY id").all(),
     env.DB.prepare("SELECT * FROM clients_contracts ORDER BY id").all(),
     env.DB.prepare("SELECT * FROM clients_log WHERE at >= ? ORDER BY id DESC LIMIT 5000").bind(since).all(),
     env.DB.prepare("SELECT * FROM clients_decisions").all(),
     full ? env.DB.prepare("SELECT value, updated_at FROM clients_snapshot WHERE key = 'crm'").first() : null,
+    peopleByLogin(env),
   ]);
   const plan = await metaGet(env, K.plan);
   const out = {
     clients: (cl.results || []).map(clientRow),
     contracts: (ct.results || []).map((c) => (full ? c : { ...c, body: undefined })),
     log: lg.results || [],
+    people,
     decisions: dec.results || [],
     conditions: await catalog(env),
     settings: await settings(env),
