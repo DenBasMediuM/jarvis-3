@@ -1,7 +1,8 @@
 // Скриншоты для справки витрины на демо-данных.
 //   cd scripts/help-shots && npm install && node shoot.mjs            — все снимки
 //   node shoot.mjs debt quality                                        — только перечисленные
-// Снимки данных (docs/*/data.json) обезличиваются на лету (anonymize.mjs), облако отвечает выдуманными
+// Снимки данных (docs/*/data.json, «Отзывы» и «Дебиторка» — через облачный /snapshot/…) обезличиваются на лету
+// (anonymize.mjs), облако отвечает выдуманными
 // данными из mocks/*.mjs. Результат — docs/shared/help/img/<name>.webp. Нужен установленный Google Chrome
 // (или путь в CHROME_PATH).
 import http from "node:http";
@@ -101,6 +102,12 @@ for (const s of SHOTS.filter((x) => !only.length || only.includes(x.name))) {
   await ctx.route(/\.workers\.dev\//, async (route) => {
     const req = route.request();
     const u = new URL(req.url());
+    // снимки «Отзывы» / «Дебиторка» витрина берёт из облака — отдаём тот же обезличенный docs/<name>/data.json
+    const snap = u.pathname.match(/^\/snapshot\/([a-z_]+)$/);
+    if (snap) {
+      const body = data[path.join(DOCS, snap[1], "data.json")];
+      return route.fulfill({ status: body ? 200 : 404, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: body || '{"ok":false,"error":"no_snapshot"}' });
+    }
     const key = `${req.method()} ${u.pathname}`;
     const h = mocks[key] || mocks[`${req.method()} ${u.pathname.replace(/\/\d+(?=\/|$)/g, "/:id")}`];
     const body = h ? await h({ url: u, body: req.postData() }) : { ok: true };

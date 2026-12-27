@@ -192,6 +192,35 @@
     setSession(s);
   }
 
+  /** Запрос в облако витрины по входу (Response как у fetch). */
+  function cloudFetch(path, method = "GET", body) {
+    const token = feedbackToken();
+    if (!token) {
+      const e = new Error("Нет входа в облако — выйдите и войдите на витрину заново");
+      e.code = "no_token";
+      return Promise.reject(e);
+    }
+    return fetch(`${FEEDBACK_URL}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-cache", // снимок: браузер сверяет ETag и берёт из кэша, если не менялся
+    });
+  }
+
+  /** Снимок раздела с личными данными клиентов («reviews», «vyrobotka») — из облака, только по входу и праву. */
+  async function loadSnapshot(name) {
+    const res = await cloudFetch(`/snapshot/${encodeURIComponent(name)}`);
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || data.ok === false) {
+      const e = new Error(data?.message || data?.error || `облако: ${res.status}`);
+      e.code = data?.error;
+      e.status = res.status;
+      throw e;
+    }
+    return data;
+  }
+
   async function fetchFeedbackToken(loginName, password, usersData) {
     // Пароль Worker'у не отправляем: считаем proof = PBKDF2(password, fb_salt) здесь,
     // Worker сверяет sha256(proof) с fb_verifier из users.json.
@@ -564,6 +593,8 @@
     feedbackToken,
     setFeedbackToken,
     fetchFeedbackToken,
+    cloudFetch,
+    loadSnapshot,
     track,
     embed: EMBED_ID,
   };

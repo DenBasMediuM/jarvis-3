@@ -1,4 +1,4 @@
-// Демо «Сбор отзывов» (воркер reviews-inbox): общая очередь — одна квитанция «в работе» у другого
+// Демо «Сбор отзывов» (ящик reviews-inbox через облако витрины): общая очередь — одна квитанция «в работе» у другого
 // менеджера, одна отложена; рейтинг Google за сегодня ещё не внесён (страница открывается на шаге 1).
 import fs from "node:fs";
 import path from "node:path";
@@ -22,8 +22,10 @@ function tickets() {
 }
 
 export default {
-  "GET /queue-state": () => ({ ok: true, tickets: tickets(), google_last: null, now: new Date().toISOString() }),
-  "POST /queue-state": () => ({ ok: true, tickets: tickets() }),
-  "POST /google-stats": () => ({ ok: true }),
-  "POST /result": () => ({ ok: true }),
+  // ящик отзывов — через облако витрины (src/snapshots.js)
+  "GET /reviews-inbox/queue-state": () => ({ ok: true, tickets: tickets(), google_last: null, now: new Date().toISOString() }),
+  "POST /reviews-inbox/queue-state": () => ({ ok: true, tickets: tickets() }),
+  "POST /reviews-inbox/google-stats": () => ({ ok: true }),
+  "POST /reviews-inbox/result": () => ({ ok: true }),
+  "POST /debt-inbox/decision": () => ({ ok: true }),
 };

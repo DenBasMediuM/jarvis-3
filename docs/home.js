@@ -326,7 +326,7 @@
       ]);
     });
     run(["processes.debt", "processes.upsell"], async () => {
-      const d = await load("vyrobotka/data.json");
+      const d = await cloud("/snapshot/vyrobotka"); // телефоны клиентов — только из облака по входу
       const debt = (d.debt_daily || []).slice(-1)[0];
       if (debt) {
         const red = Number(d.debt_table_counts?.red) || 0;
@@ -350,7 +350,7 @@
       }
     });
     run(["processes.reviews", "processes.reviews_stats"], async () => {
-      const d = await load("reviews/data.json");
+      const d = await cloud("/snapshot/reviews");
       const names = Object.fromEntries((d.branches || []).map((b) => [b.id, b.name]));
       const rows = (d.google_latest || []).filter((r) => r.rating != null);
       const pool = d.counts?.pool ?? (d.cards || []).length;

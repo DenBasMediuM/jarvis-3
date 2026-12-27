@@ -84,14 +84,7 @@ function claimedByOthers() {
 }
 
 async function stateRequest(method, body) {
-  const res = await fetch(`${inboxBase()}/queue-state`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${writeKey()}`,
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const res = await cloudFetch("/reviews-inbox/queue-state", method, body);
   const j = await res.json().catch(() => ({}));
   if (res.ok && j.tickets) QSTATE = { tickets: j.tickets };
   if (res.ok && "google_last" in j) GOOGLE_LAST = j.google_last;
@@ -99,9 +92,9 @@ async function stateRequest(method, body) {
 }
 
 async function fetchQueueState() {
-  if (!inboxBase() || !writeKey()) {
+  if (!cloudReady()) {
     QSTATE = null;
-    qstateError = "общая очередь не настроена в снимке";
+    qstateError = "нет входа в облако — выйдите и войдите на витрину заново";
     return;
   }
   try {
@@ -167,13 +160,16 @@ function fmtStamp(iso) {
     : d.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-function inboxBase() {
-  return String(DATA?.inbox?.url || "").replace(/\/$/, "");
+// Ящик «Сбора отзывов» — через облако витрины по входу (ключ записи в браузер не попадает)
+function cloudReady() {
+  return !!window.JarvisVitrineAuth?.feedbackToken?.();
 }
 
-function writeKey() {
-  return DATA?.inbox?.write_key || "";
+function cloudFetch(path, method, body) {
+  return window.JarvisVitrineAuth.cloudFetch(path, method, body);
 }
+
+const cloudError = (j, res) => j.message || j.error || res.statusText;
 
 function fmtWhen(issuedAt) {
   if (!issuedAt) return " недавно";
@@ -382,27 +378,20 @@ async function submitGoogleGate() {
     if (status) status.textContent = "Заполните все три филиала.";
     return;
   }
-  if (!inboxBase() || !writeKey()) {
-    if (status) status.textContent = "Inbox не настроен — опубликуйте витрину из Jarvis после деплоя Worker.";
+  if (!cloudReady()) {
+    if (status) status.textContent = "Нет входа в облако — выйдите и войдите на витрину заново.";
     return;
   }
   if (status) status.textContent = "Отправка…";
   if (btn) btn.disabled = true;
   try {
-    const res = await fetch(`${inboxBase()}/google-stats`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${writeKey()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        day: todayISO(),
-        manager: vitrineLogin() || undefined,
-        branches,
-      }),
+    const res = await cloudFetch("/reviews-inbox/google-stats", "POST", {
+      day: todayISO(),
+      manager: vitrineLogin() || undefined,
+      branches,
     });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j.error || res.statusText);
+    if (!res.ok) throw new Error(cloudError(j, res));
     window.JarvisVitrineAuth?.track?.("change", "Сбор отзывов", "внёс рейтинг Google");
     sessionGoogle = branches;
     GOOGLE_LAST = { day: todayISO(), by: vitrineLogin() || null, at: new Date().toISOString(), branches };
@@ -635,33 +624,26 @@ async function openCard(ticket) {
       const outcome = btn.getAttribute("data-outcome");
       const comment = overlay.querySelector("[data-comment]")?.value || "";
       const statusEl = overlay.querySelector("[data-status]");
-      if (!inboxBase() || !writeKey()) {
-        if (statusEl) statusEl.textContent = "Inbox не настроен в снимке.";
+      if (!cloudReady()) {
+        if (statusEl) statusEl.textContent = "Нет входа в облако — выйдите и войдите на витрину заново.";
         return;
       }
       if (statusEl) statusEl.textContent = "Отправка…";
       try {
-        const res = await fetch(`${inboxBase()}/result`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${writeKey()}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ticket: String(ticket),
-            outcome,
-            comment: comment || undefined,
-            manager: vitrineLogin() || undefined,
-            phone: card.phone,
-            client_name: card.client_name,
-            device: card.device,
-            branch_id: card.branch_id,
-            issued_at: card.issued_at,
-            repair_days: card.repair_days,
-          }),
+        const res = await cloudFetch("/reviews-inbox/result", "POST", {
+          ticket: String(ticket),
+          outcome,
+          comment: comment || undefined,
+          manager: vitrineLogin() || undefined,
+          phone: card.phone,
+          client_name: card.client_name,
+          device: card.device,
+          branch_id: card.branch_id,
+          issued_at: card.issued_at,
+          repair_days: card.repair_days,
         });
         const j = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(j.error || res.statusText);
+        if (!res.ok) throw new Error(cloudError(j, res));
         window.JarvisVitrineAuth?.track?.("change", "Сбор отзывов", `звонок по заказу №${ticket}`, btn.textContent.trim());
         // Worker уже отметил «сделано» в общей очереди; здесь — локально и в кэше браузера
         if (QSTATE) {
@@ -688,9 +670,8 @@ async function openCard(ticket) {
 async function boot() {
   const meta = $("#export-meta");
   try {
-    const res = await fetch(`./data.json?t=${Date.now()}`);
-    if (!res.ok) throw new Error(`data.json: ${res.status}`);
-    DATA = await res.json();
+    // снимок с телефонами клиентов — из облака по входу, не из открытого data.json
+    DATA = await window.JarvisVitrineAuth.loadSnapshot("reviews");
   } catch (err) {
     if (meta) meta.textContent = `Нет снимка: ${err.message || err}`;
     showGate();

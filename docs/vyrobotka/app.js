@@ -361,8 +361,8 @@ function openDebtModal(ticket) {
         `<option value="${escapeHtml(code)}"${row.decision_code === code ? " selected" : ""}>${escapeHtml(label)}</option>`,
     )
     .join("");
-  const inboxUrl = (DATA?.debt_inbox?.url || "").replace(/\/$/, "");
-  const writeKey = DATA?.debt_inbox?.write_key || "";
+  // решение уходит в ящик дебиторки через облако витрины по входу (ключ записи в браузер не попадает)
+  const cloudReady = !!window.JarvisVitrineAuth?.feedbackToken?.();
   const overlay = document.createElement("div");
   overlay.id = "debt-order-modal";
   overlay.className = "debt-order-overlay";
@@ -465,27 +465,20 @@ function openDebtModal(ticket) {
     const code = ev.target.value;
     const statusEl = overlay.querySelector("[data-decision-status]");
     if (!code) return;
-    if (!inboxUrl || !writeKey) {
-      if (statusEl) statusEl.textContent = "Inbox не настроен в снимке — обновите экспорт из Jarvis.";
+    if (!cloudReady) {
+      if (statusEl) statusEl.textContent = "Нет входа в облако — выйдите и войдите на витрину заново.";
       ev.target.value = row.decision_code || "";
       return;
     }
     if (statusEl) statusEl.textContent = "Отправка…";
     try {
-      const res = await fetch(`${inboxUrl}/decision`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${writeKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ticket: String(ticket),
-          decision_code: code,
-          decision_by: vitrineLogin() || undefined,
-        }),
+      const res = await window.JarvisVitrineAuth.cloudFetch("/debt-inbox/decision", "POST", {
+        ticket: String(ticket),
+        decision_code: code,
+        decision_by: vitrineLogin() || undefined,
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || res.statusText);
+      if (!res.ok) throw new Error(j.message || j.error || res.statusText);
       window.JarvisVitrineAuth?.track?.("change", "Дебиторка", `решение по заказу №${ticket}`, ev.target.selectedOptions?.[0]?.textContent || code);
       const next = debtNextBrowseTicket(ticket);
       debtMarkDecided(ticket);
@@ -1996,12 +1989,18 @@ async function boot() {
   }
 
   const meta = $("#export-meta");
+  // снимки с телефонами клиентов — из облака по входу и праву (не из открытого data.json);
+  // без права на «Дебиторку»/«Досогласования» снимок «Выработки» не нужен и облако его не отдаст
+  const snap = window.JarvisVitrineAuth?.loadSnapshot;
   try {
-    const res = await fetch(`./data.json?t=${Date.now()}`);
-    if (!res.ok) throw new Error(`data.json: ${res.status}`);
-    DATA = await res.json();
-    debtProgressLoad();
-    debtProgressReconcile();
+    if (!can("debt") && !can("upsell")) {
+      DATA = null;
+      if (meta) meta.textContent = "";
+    } else {
+      DATA = await snap("vyrobotka");
+      debtProgressLoad();
+      debtProgressReconcile();
+    }
   } catch (err) {
     if (meta) meta.textContent = `Нет снимка: ${err.message || err}. Экспортируйте из Jarvis.`;
     $("#upsell-empty").hidden = false;
@@ -2014,8 +2013,7 @@ async function boot() {
     BRANCH_KPI = null;
   }
   try {
-    const res = await fetch(`../reviews/data.json?t=${Date.now()}`);
-    if (res.ok) REVIEWS_STATS = await res.json();
+    REVIEWS_STATS = can("reviews_stats") || can("reviews") ? await snap("reviews") : null;
   } catch {
     REVIEWS_STATS = null;
   }
