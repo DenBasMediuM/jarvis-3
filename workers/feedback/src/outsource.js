@@ -59,15 +59,20 @@ async function readPlan(env) {
 
 async function readState(env) {
   const since = new Date(Date.now() - LOG_DAYS * 86400_000).toISOString();
-  const [cands, trials, log] = await Promise.all([
+  const [cands, trials, log, cards] = await Promise.all([
     env.DB.prepare("SELECT * FROM outsource_candidates ORDER BY id").all(),
     env.DB.prepare("SELECT * FROM outsource_trials ORDER BY id").all(),
     env.DB.prepare("SELECT * FROM outsource_log WHERE at >= ? ORDER BY id DESC LIMIT 5000").bind(since).all(),
+    env.DB.prepare("SELECT login, name, color, sort FROM sched_managers WHERE deleted_at IS NULL AND login IS NOT NULL ORDER BY sort, id").all(),
   ]);
+  // имена и цвета сотрудников — из карточек «Расписания» (журнал хранит логины)
+  const people = {};
+  for (const c of cards.results || []) people[String(c.login).toLowerCase()] = { name: c.name, color: c.color || null, sort: Number(c.sort) || 100 };
   return {
     candidates: cands.results || [],
     trials: trials.results || [],
     log: log.results || [],
+    people,
     plan: await readPlan(env),
     now: nowIso(),
   };

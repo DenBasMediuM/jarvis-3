@@ -65,7 +65,7 @@ npx wrangler deploy
 
 | Метод | Путь | Что |
 |---|---|---|
-| GET | `/outsource/state` | кандидаты, передачи, журнал (180 дн.), план, права |
+| GET | `/outsource/state` | кандидаты, передачи, журнал (180 дн.), план, права, `people` — `{login: {name, color, sort}}` из карточек «Расписания» |
 | POST | `/outsource/candidates` | новый кандидат |
 | PATCH | `/outsource/candidates/:id` | правка карточки |
 | POST | `/outsource/candidates/:id/stage` | смена стадии (`lost` — с причиной) |

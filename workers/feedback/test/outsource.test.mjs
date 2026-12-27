@@ -171,6 +171,9 @@ test("сценарий: кандидат → пробник → постоянн
 
   const st = await call("boss", "GET", "/outsource/state");
   assert.equal(st.rights.lead, true);
+  // имена из карточек «Расписания» по логину (стартовый справочник schema.sql)
+  assert.ok(Object.values(st.people).length > 0);
+  assert.ok(Object.values(st.people).every((p) => p.name && "color" in p));
   const admin = await call("x", "GET", "/admin/outsource/state");
   assert.equal(admin.candidates.length, 1);
 

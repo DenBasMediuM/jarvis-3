@@ -1,6 +1,7 @@
 // Демо-данные облака для «Аутсорс мастера» (GET /outsource/state). Кандидаты 1–4 совпадают по id
 // с docs/outsource/data.json (CRM-снимок: устройства, возвраты, деньги), остальные — только в облаке.
 // Имена, контакты и квитанции выдуманы; даты — относительно сегодняшнего дня (Europe/Kyiv).
+import { MANAGERS } from "./_demo.mjs";
 const pad = (n) => String(n).padStart(2, "0");
 const kyivNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Kyiv" }));
 const day = (offset) => {
@@ -65,7 +66,7 @@ function build() {
     ["stage_changed", 8, "Пробник → Отказ (по итогам №D-1960)", -30, 18],
     ["stage_changed", 3, "Пробник → Постоянный (по итогам №D-1902)", -54, 12],
   ];
-  const log = [...L].sort((a, b) => b[3] - a[3] || b[4] - a[4]).map(([action, candidate_id, text, off, h], i) => ({ id: 200 - i, at: at(off, h), login: i % 2 ? "manager1" : "admin", action, candidate_id, trial_id: null, text }));
+  const log = [...L].sort((a, b) => b[3] - a[3] || b[4] - a[4]).map(([action, candidate_id, text, off, h], i) => ({ id: 200 - i, at: at(off, h), login: i % 3 ? "manager1" : "manager2", action, candidate_id, trial_id: null, text }));
   return {
     ok: true,
     rights: { work: true, lead: true },
@@ -73,6 +74,7 @@ function build() {
     candidates,
     trials,
     log,
+    people: Object.fromEntries(MANAGERS.filter((m) => m.login).map((m) => [m.login, { name: m.name, color: m.color, sort: m.sort }])),
     plan: { candidates: 10, trials: 3, regular: 1, target_min: 5, target_max: 10, updated_by: "admin", updated_at: at(-25) },
     now: new Date().toISOString(),
   };
