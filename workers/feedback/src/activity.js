@@ -64,7 +64,7 @@ export const ACTION_LABELS = {
   shift_remove: "снял смену",
   week_copy: "скопировал неделю",
 };
-const actionLabel = (code) => ACTION_LABELS[code] || (String(code).startsWith("entry_") ? "новая запись" : code);
+export const actionLabel = (code) => ACTION_LABELS[code] || (String(code).startsWith("entry_") ? "новая запись" : code);
 
 /** Время события от витрины: годное и не дальше 15 минут в прошлое / 1 минуты в будущее, иначе — сейчас. */
 function eventAt(raw, nowMs) {

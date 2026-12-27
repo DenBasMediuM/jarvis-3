@@ -56,6 +56,7 @@
     { id: "block.jarvis_timeline", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-timeline", title: "Монитор Jarvis: день по пользователям", block: true, s: 4 },
     { id: "block.jarvis_summary", group: "Команда", need: "processes.monitor_jarvis", page: "monitor/?view=jarvis", embed: "jv-summary", title: "Монитор Jarvis: сводка", block: true, s: 4 },
     { id: "block.tasks_kpis", group: "Команда", need: "processes.tasks", page: "tasks/", embed: "ts-kpis", title: "Распределение задач: плашки", block: true, s: 4 },
+    { id: "block.tasks_calendar", group: "Команда", need: "processes.tasks", page: "tasks/", embed: "ts-cal", title: "Распределение задач: кто что делал по задачам", block: true, s: 4 },
     { id: "block.tasks_people", group: "Команда", need: "processes.tasks", page: "tasks/", embed: "ts-people", title: "Распределение задач: люди", block: true, s: 4 },
   ];
   const CATALOG_GROUPS = ["Деньги", "Клиенты", "Сервис", "Команда"];

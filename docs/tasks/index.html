@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261225-home2" />
-  <link rel="stylesheet" href="./styles.css?v=20261226-ts1" />
-  <script src="../shared/auth.js?v=20261227-act2"></script>
-  <script src="./app.js?v=20261226-ts1" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261227-cal1" />
+  <script src="../shared/auth.js?v=20261227-cal1"></script>
+  <script src="./app.js?v=20261227-cal1" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -44,6 +44,25 @@
 
     <main class="stack">
       <div class="ts-kpis" id="ts-kpis"></div>
+
+      <article class="card" id="ts-cal-card">
+        <div class="ts-tools">
+          <h3>Кто что делал по задачам</h3>
+          <select id="ts-cal-days" aria-label="Период">
+            <option value="14">14 дней</option>
+            <option value="28">28 дней</option>
+          </select>
+          <select id="ts-cal-user" aria-label="Человек"></select>
+        </div>
+        <div class="ts-legend">
+          <span><i class="ts-c is-done">2</i>менял в разделе задачи (число действий)</span>
+          <span><i class="ts-c is-view"></i>только открывал</span>
+          <span><i class="ts-c is-miss">✕</i>не сделано по графику</span>
+          <span><i class="ts-c is-pre"></i>открытия ещё не записывались</span>
+        </div>
+        <div class="ts-cal-wrap" id="ts-cal"><p class="ts-muted">Загрузка…</p></div>
+        <div class="ts-cal-detail" id="ts-cal-detail" hidden></div>
+      </article>
 
       <article class="card" id="ts-people-card">
         <h3>Люди</h3>

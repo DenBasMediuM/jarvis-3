@@ -1,5 +1,5 @@
 // «Распределение задач»: выдуманные люди, права, задачи и журнал пользования.
-import { MANAGERS } from "./_demo.mjs";
+import { MANAGERS, todayKyiv, addDays, kyivIso, isoWeekday } from "./_demo.mjs";
 
 const daysAgo = (n) => new Date(Date.now() - n * 86400_000).toISOString();
 const card = (login) => {
@@ -36,6 +36,37 @@ const USAGE = {
 };
 const state = () => ({ ok: true, users: USERS, tasks: TASKS, usage: USAGE, tracking_since: daysAgo(40), usage_days: 14 });
 
+// Календарь: действия по дням за 14/28 дней (детерминированно по номеру дня)
+function activity(url) {
+  const n = url.searchParams.get("days") === "28" ? 28 : 14;
+  const today = todayKyiv();
+  const days = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
+  const views = [];
+  const changes = [];
+  const plan = [
+    // логин, раздел, в какие дни (i — номер дня от начала), сколько изменений, действие
+    ["manager1", "Аутсорс мастера", (i, wd) => wd !== 7 && i % 5 !== 3, (i) => 1 + (i % 3), "заметка", "созвонились, ждёт пробник"],
+    ["manager1", "Платная диагностика", (i, wd) => wd !== 7 && i % 4 !== 1, (i) => 1 + (i % 2), "согласовано", "№205231 · ноутбук"],
+    ["manager1", "Расписание менеджеров", (i, wd) => wd === 5, () => 0, null, null],
+    ["manager2", "Постоянные клиенты", (i, wd) => wd === 2 || wd === 4, () => 2, "касание", "звонок по договору"],
+    ["manager2", "Дебиторка", (i, wd) => wd === 1 && i > 7, () => 1, "решение", "ждём оплату до пятницы"],
+    ["manager3", "Платная диагностика", (i, wd) => wd !== 7 && i % 3 !== 0, (i) => i % 2, "предложено клиенту", "№205240 · телевизор"],
+    ["manager3", "Сбор отзывов", (i, wd) => wd !== 7 && i !== n - 4, (i) => 3 + (i % 4), "звонок", "оставит отзыв"],
+    ["manager4", "Техотдел", (i, wd) => wd === 3 || wd === 6, () => 1, "новая запись", "ступени оплаты"],
+  ];
+  days.forEach((d, i) => {
+    const wd = isoWeekday(d);
+    for (const [login, area, on, cnt, action, detail] of plan) {
+      if (!on(i, wd)) continue;
+      views.push({ login, area, day: d, n: 2 + (i % 3), first: kyivIso(d, "09:40"), last: kyivIso(d, "16:15") });
+      for (let k = 0; k < cnt(i); k++) changes.push({ login, area, day: d, at: kyivIso(d, `${10 + k}:${String((i * 7) % 60).padStart(2, "0")}`), action, detail });
+    }
+  });
+  const tracking_day = addDays(today, -9);
+  return { ok: true, days, tracking_since: kyivIso(tracking_day, "09:00"), tracking_day, views: views.filter((v) => v.day >= tracking_day), changes };
+}
+
 export default {
   "GET /tasks": state,
+  "GET /tasks/activity": ({ url }) => activity(url),
 };

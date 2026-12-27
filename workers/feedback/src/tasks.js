@@ -6,10 +6,12 @@
  *   POST   /tasks       — {title, note, module, need, freq, logins} → новая задача
  *   PUT    /tasks/:id   — то же, изменить
  *   DELETE /tasks/:id   — удалить
+ *   GET    /tasks/activity?days=14|28 — для календаря «Кто что делал по задачам»: по дням (Киев) открытия разделов
+ *                         {login, area, day, n, first, last} и изменения {login, area, day, at, action, detail}
  * Статус задачи витрина считает сама: раздел есть / право у исполнителей / пользуется.
  */
-import { logActivity } from "./activity.js";
-import { LOG_TABLES } from "./monitor.js";
+import { actionLabel, logActivity } from "./activity.js";
+import { LOG_TABLES, kyivDay, kyivDayRange } from "./monitor.js";
 
 export const TASKS_ACCESS = "processes.tasks";
 export const FREQS = new Set(["day", "week", "month", "event"]);
@@ -110,6 +112,48 @@ async function saveUsers(env, id, logins) {
   ]);
 }
 
+/** Действия всех за последние N дней по дням Киева: открытия разделов (сводно) и изменения (поштучно). */
+export async function readActivityDays(env, days) {
+  const today = kyivDay(new Date().toISOString());
+  const keys = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - i);
+    keys.push(d.toISOString().slice(0, 10));
+  }
+  const { from } = kyivDayRange(keys[0]);
+  const views = new Map();
+  const changes = [];
+  const lc = (x) => String(x || "").toLowerCase();
+  const own = await env.DB.prepare("SELECT login, kind, area, action, detail, at FROM jv_activity WHERE at >= ? AND kind IN ('view', 'change') ORDER BY at LIMIT 50000")
+    .bind(from)
+    .all();
+  for (const r of own.results || []) {
+    if (!r.login || !r.area) continue;
+    const day = kyivDay(r.at);
+    if (r.kind === "change") {
+      changes.push({ login: lc(r.login), area: r.area, day, at: r.at, action: r.action || null, detail: r.detail || null });
+      continue;
+    }
+    const k = `${lc(r.login)}|${r.area}|${day}`;
+    const v = views.get(k) || { login: lc(r.login), area: r.area, day, n: 0, first: r.at, last: r.at };
+    v.n += 1;
+    if (r.at < v.first) v.first = r.at;
+    if (r.at > v.last) v.last = r.at;
+    views.set(k, v);
+  }
+  for (const { table, area } of LOG_TABLES) {
+    const r = await env.DB.prepare(`SELECT at, login, action, text FROM ${table} WHERE at >= ? ORDER BY at LIMIT 20000`).bind(from).all();
+    for (const x of r.results || []) {
+      if (!x.login) continue;
+      changes.push({ login: lc(x.login), area, day: kyivDay(x.at), at: x.at, action: actionLabel(x.action), detail: clean(x.text, 300) });
+    }
+  }
+  changes.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const first = await env.DB.prepare("SELECT MIN(at) AS at FROM jv_activity").first();
+  return { ok: true, days: keys, tracking_since: first?.at || null, tracking_day: first?.at ? kyivDay(first.at) : null, views: [...views.values()], changes };
+}
+
 export async function handleTasks({ request, env, path, method, requireUser, loadUsers, readJson, HttpError }) {
   if (path !== "/tasks" && !path.startsWith("/tasks/")) return undefined;
   const tokenUser = await requireUser(request, env);
@@ -122,6 +166,10 @@ export async function handleTasks({ request, env, path, method, requireUser, loa
   const list = async () => ({ ok: true, users: await readPeople(env, users), tasks: await readTasks(env), ...(await readUsage(env)), usage_days: USAGE_DAYS });
 
   if (path === "/tasks" && method === "GET") return list();
+  if (path === "/tasks/activity" && method === "GET") {
+    const days = request.url && Number(new URL(request.url).searchParams.get("days")) === 28 ? 28 : 14;
+    return readActivityDays(env, days);
+  }
   if (path === "/tasks" && method === "POST") {
     const t = normalizeTask(await readJson(request), allLogins, HttpError);
     const ins = await env.DB.prepare(

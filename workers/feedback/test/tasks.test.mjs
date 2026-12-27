@@ -80,3 +80,23 @@ test("задачи: только с правом; добавить, измени
   const log = env.DB.db.prepare("SELECT action FROM jv_activity WHERE area = 'Распределение задач' ORDER BY id").all().map((r) => r.action);
   assert.deepEqual(log, ["новая задача", "изменил задачу", "удалил задачу"]);
 });
+
+test("календарь: открытия сводно по дням, изменения из журнала витрины и журналов разделов", async () => {
+  const env = { DB: fakeD1() };
+  const now = new Date().toISOString();
+  const ins = env.DB.db.prepare("INSERT INTO jv_activity (at, login, kind, area, action, detail) VALUES (?, ?, ?, ?, ?, ?)");
+  ins.run(now, "Anna", "view", "Сбор отзывов", "открыл раздел", null);
+  ins.run(now, "anna", "view", "Сбор отзывов", "вкладка «Пул»", null);
+  ins.run(now, "anna", "change", "Сбор отзывов", "звонок", "оставит отзыв");
+  ins.run("2020-01-01T10:00:00Z", "anna", "change", "Сбор отзывов", "звонок", "старое");
+  env.DB.db.prepare("INSERT INTO outsource_log (at, login, action, text) VALUES (?, 'boss', 'note', 'созвонились')").run(now);
+  await assert.rejects(call(env, "anna", "GET", "/tasks/activity"), (e) => e.status === 403);
+  const d = await call(env, "boss", "GET", "/tasks/activity");
+  assert.equal(d.days.length, 14);
+  assert.equal(d.views.length, 1);
+  assert.equal(d.views[0].login, "anna");
+  assert.equal(d.views[0].n, 2);
+  assert.equal(d.views[0].day, d.days[13]);
+  assert.deepEqual(d.changes.map((c) => [c.login, c.area, c.detail]), [["anna", "Сбор отзывов", "оставит отзыв"], ["boss", "Аутсорс мастера", "созвонились"]]);
+  assert.ok(d.tracking_day);
+});

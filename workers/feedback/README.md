@@ -218,6 +218,7 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0017_ops_task
 | POST | `/tasks` | `{title, note, module, need, freq: day/week/month/event, logins}` — новая задача |
 | PUT | `/tasks/:id` | то же — изменить |
 | DELETE | `/tasks/:id` | удалить |
+| GET | `/tasks/activity?days=14\|28` | календарь: `{days, tracking_day, views: [{login, area, day, n, first, last}], changes: [{login, area, day, at, action, detail}]}` — открытия разделов сводно по дням (Киев) и изменения из журнала витрины и журналов разделов |
 
 Каждый ответ возвращает весь список (как GET). Изменения пишутся в `jv_activity` (раздел «Распределение задач»).
 

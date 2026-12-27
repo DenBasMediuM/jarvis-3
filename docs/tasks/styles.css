@@ -142,3 +142,61 @@
   .ts-users { grid-template-columns: 1fr; }
   .ts-tools .ts-btn { margin-left: 0; }
 }
+
+/* календарь «Кто что делал по задачам» */
+.ts-legend .ts-c { width: 16px; height: 16px; font-size: 0.62rem; }
+.ts-cal-wrap { overflow-x: auto; }
+.ts-cal { border-collapse: separate; border-spacing: 2px; font-size: 0.84rem; }
+.ts-cal th { font-weight: 500; color: var(--muted); font-size: 0.74rem; text-align: center; min-width: 24px; line-height: 1.1; padding: 2px 0; }
+.ts-cal th small { display: block; font-size: 0.66rem; }
+.ts-cal th.is-off { color: #b6bdc7; }
+.ts-cal th.is-today { color: var(--ink); font-weight: 700; }
+.ts-cal td { padding: 0; text-align: center; }
+.ts-cal .ts-cal-name { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; min-width: 220px; max-width: 280px; padding: 3px 10px 3px 0; }
+.ts-cal .ts-cal-name small { display: block; color: var(--muted); font-size: 0.74rem; }
+.ts-cal .ts-cal-score { text-align: left; padding-left: 10px; white-space: nowrap; font-size: 0.8rem; }
+.ts-cal .is-good { color: #15803d; font-weight: 600; }
+.ts-cal .is-bad { color: #c2410c; font-weight: 600; }
+.ts-cal-person td { text-align: left; font-weight: 600; padding: 10px 0 2px; position: sticky; left: 0; background: #fff; }
+.ts-cal-person i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+.ts-cal tr.is-out .ts-cal-name { color: var(--muted); }
+.ts-cal-none { color: var(--muted); font-size: 0.78rem; background: repeating-linear-gradient(45deg, #f6f7f9, #f6f7f9 6px, #eef0f3 6px, #eef0f3 12px); border-radius: 5px; }
+.ts-c {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border: 0;
+  border-radius: 5px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #f3f5f7;
+  color: transparent;
+  vertical-align: middle;
+}
+.ts-c[data-cal] { cursor: pointer; }
+.ts-c.is-done { background: #15803d; color: #fff; }
+.ts-c.is-view { background: #cde8d8; }
+.ts-c.is-miss { background: #fdece2; color: #c2410c; }
+.ts-c.is-off { background: #fafbfc; }
+.ts-c.is-pre { background: repeating-linear-gradient(45deg, #f6f7f9, #f6f7f9 3px, #eceff2 3px, #eceff2 6px); }
+.ts-c.is-pick { outline: 2px solid var(--ink, #1c2430); outline-offset: 1px; }
+.ts-cal td.is-today .ts-c { box-shadow: inset 0 0 0 1px rgba(28, 36, 48, 0.25); }
+.ts-cal-note { margin: 8px 0 0; font-size: 0.8rem; }
+.ts-cal-detail { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: #fbfcfc; }
+.ts-cal-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ts-cal-detail ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 0.86rem; }
+.ts-cal-detail li { display: flex; gap: 10px; align-items: baseline; }
+.ts-cal-detail time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ts-cal-detail li em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 0.76rem; white-space: nowrap; }
+.ts-cal-detail p { margin: 6px 0 0; font-size: 0.84rem; }
+@media (max-width: 680px) {
+  .ts-cal .ts-cal-name { min-width: 140px; max-width: 160px; font-size: 0.8rem; }
+}
+/* встроенный на главную календарь: без своего заголовка и белых полос у закреплённых колонок */
+.is-embed #ts-cal-card .ts-tools h3 { display: none; }
+.is-embed .ts-cal .ts-cal-name,
+.is-embed .ts-cal-person td { background: transparent; }
