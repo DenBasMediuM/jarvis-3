@@ -211,6 +211,7 @@ async def lifespan(_: FastAPI):
         db,
         lambda: get_module_settings("vyrobotka"),
         gincore_client_factory=_vyrobotka_gincore,
+        feedback_client_factory=lambda: _feedback_client(),
     )
 
     async def _branch_kpi_gincore():
@@ -229,7 +230,9 @@ async def lifespan(_: FastAPI):
         await client.ensure_login()
         return client
 
-    reviews_service = ReviewsService(db, gincore_client_factory=_reviews_gincore)
+    reviews_service = ReviewsService(
+        db, gincore_client_factory=_reviews_gincore, feedback_client_factory=lambda: _feedback_client()
+    )
 
     async def _outsource_gincore():
         client = await _gincore_client()

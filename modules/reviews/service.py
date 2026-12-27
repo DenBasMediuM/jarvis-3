@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
 from core.config import settings as app_settings
+from core.snapshot_cloud import upload_snapshot
 from modules.reviews.branches import (
     CALL_OUTCOMES,
     DEFAULT_CALL_SCRIPT,
@@ -102,9 +103,12 @@ class ReviewsService:
         self,
         db: Any,
         gincore_client_factory: GincoreFactory | None = None,
+        feedback_client_factory: Callable[[], Any] | None = None,
     ) -> None:
         self.db = db
         self._gincore_factory = gincore_client_factory
+        # облако витрины: снимок с телефонами клиентов выдаётся только по входу (core/snapshot_cloud.py)
+        self._feedback_factory = feedback_client_factory
 
     def inbox_client(self) -> ReviewsInboxClient:
         return ReviewsInboxClient(
@@ -635,11 +639,14 @@ class ReviewsService:
         )
         # call_script уже в builder
         out = write_reviews_pages(payload, path=path)  # type: ignore[arg-type]
+        # свой путь (тесты, ручная выгрузка) — только файл; обычная выгрузка — ещё и в облако
+        cloud = await upload_snapshot(self._feedback_factory, "reviews", out) if path is None else None
         return {
             "ok": True,
             "path": str(out),
             "batch": len(cards) if isinstance(cards, list) else 0,
             "exported_at": payload["exported_at"],
+            "cloud": cloud,
         }
 
     async def publish_pages_snapshot(self) -> dict[str, Any]:

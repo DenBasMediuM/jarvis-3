@@ -122,6 +122,10 @@ class FeedbackClient:
         """Кандидаты и статусы квитанций из CRM — в облако."""
         return await self._request("PUT", "/admin/diag/snapshot", json=snapshot)
 
+    async def put_snapshot(self, name: str, snapshot: dict[str, Any]) -> dict[str, Any]:
+        """Снимок раздела с личными данными клиентов («reviews», «vyrobotka») — в облако; витрина берёт по входу."""
+        return await self._request("PUT", f"/admin/snapshot/{name}", json=snapshot)
+
     async def get_clients_state(self) -> dict[str, Any]:
         """Раздел «Постоянные клиенты»: клиенты (телефоны, условия), решения по кандидатам, настройки."""
         return await self._request("GET", "/admin/clients/state")

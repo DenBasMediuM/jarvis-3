@@ -38,6 +38,7 @@ from modules.vyrobotka.verify import (
     is_atypical_debt_case,
 )
 from core.config import settings as app_settings
+from core.snapshot_cloud import upload_snapshot
 
 SettingsProvider = Callable[[], Awaitable[dict[str, Any]]]
 GincoreClientFactory = Callable[[], Awaitable[Any]]
@@ -80,10 +81,13 @@ class VyrobotkaService:
         db: Database,
         settings_provider: SettingsProvider,
         gincore_client_factory: GincoreClientFactory | None = None,
+        feedback_client_factory: Callable[[], Any] | None = None,
     ) -> None:
         self.db = db
         self._settings_provider = settings_provider
         self._gincore_client_factory = gincore_client_factory
+        # облако витрины: снимок с телефонами клиентов выдаётся только по входу (core/snapshot_cloud.py)
+        self._feedback_factory = feedback_client_factory
 
     async def _client(self) -> tuple[GoogleSheetsClient, str]:
         cfg = await self._settings_provider()
@@ -886,8 +890,11 @@ class VyrobotkaService:
             "methods": METHODS,
         }
         out = write_vyrobotka_pages_json(payload, Path(path) if path else None)
+        # свой путь (тесты, ручная выгрузка) — только файл; обычная выгрузка — ещё и в облако
+        cloud = await upload_snapshot(self._feedback_factory, "vyrobotka", out) if not path else None
         return {
             "ok": True,
+            "cloud": cloud,
             "path": str(out),
             "upsell_sheets": payload["counts"]["upsell_sheets"],
             "debt_table": payload["counts"]["debt_table"],
