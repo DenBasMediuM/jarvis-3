@@ -3,7 +3,8 @@
  * Также разделы «Аутсорс мастера» (src/outsource.js), «Постоянные клиенты» (src/clients.js),
  * «Расписание менеджеров» (src/schedule.js), монитор СЦ: бот Telegram (src/telegram.js) и привязки (src/monitor.js).
  * Bindings: DB (D1). Vars: USERS_URL, ALLOWED_ORIGINS, OPENAI_MODEL, MAX_ROUNDS.
- * Secrets: OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY, TG_WEBHOOK_SECRET.
+ * Secrets: OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY, TG_WEBHOOK_SECRET, REVIEWS_INBOX_WRITE_KEY, DEBT_INBOX_WRITE_KEY.
+ * Снимки «Отзывы» / «Дебиторка» и запись в их ящики по входу — src/snapshots.js (сервисы REVIEWS_INBOX, DEBT_INBOX).
  */
 import {
   LIMITS,
@@ -28,6 +29,7 @@ import { handleHome } from "./home.js";
 import { handleActivity, logActivity } from "./activity.js";
 import { handleTasks } from "./tasks.js";
 import { handleOutsource } from "./outsource.js";
+import { handleSnapshots } from "./snapshots.js";
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -47,7 +49,7 @@ function corsHeaders(request, env) {
   return {
     "Access-Control-Allow-Origin": ok ? origin : allowed[0] || "*",
     "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, If-None-Match",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -480,6 +482,10 @@ async function handle(request, env, ctx) {
   const home = await handleHome({ request, env, path, method, requireUser, loadUsers, readJson, HttpError });
   if (home !== undefined) return home;
 
+  // ---------- Снимки «Отзывы» / «Дебиторка» и запись в их ящики — по входу ----------
+  const snap = await handleSnapshots({ request, env, path, method, requireUser, requireAdmin, loadUsers, readJson, HttpError });
+  if (snap !== undefined) return snap;
+
   // ---------- админ (Jarvis) ----------
   if (path.startsWith("/admin/")) {
     requireAdmin(request, env);
@@ -579,6 +585,13 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
       const data = await handle(request, env, ctx);
+      if (data instanceof Response) {
+        // готовый ответ (снимок с ETag, ответ ящика) — только добавить CORS
+        const headers = new Headers(data.headers);
+        for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+        headers.set("Access-Control-Expose-Headers", "ETag");
+        return new Response(data.body, { status: data.status, headers });
+      }
       return new Response(JSON.stringify(data), {
         headers: { "Content-Type": "application/json; charset=utf-8", ...cors },
       });

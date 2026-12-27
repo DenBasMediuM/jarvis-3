@@ -222,6 +222,30 @@ npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0017_ops_task
 
 Каждый ответ возвращает весь список (как GET). Изменения пишутся в `jv_activity` (раздел «Распределение задач»).
 
+## Снимки «Отзывы» / «Дебиторка» и запись в их ящики (`src/snapshots.js`)
+
+Снимки с личными данными клиентов (телефоны, имена) хранятся здесь, а не в открытом `data.json` на GitHub;
+витрина пишет в ящики `jarvis-reviews-inbox` / `jarvis-debt-inbox` через это облако — ключ записи в браузер не попадает.
+Таблица `snapshots`; привязки `REVIEWS_INBOX`, `DEBT_INBOX`; секреты `REVIEWS_INBOX_WRITE_KEY`, `DEBT_INBOX_WRITE_KEY`
+(те же, что `WRITE_KEY` ящиков).
+
+```bash
+npx wrangler d1 execute jarvis-feedback --remote --file=migrations/0018_snapshots.sql
+npx wrangler secret put REVIEWS_INBOX_WRITE_KEY
+npx wrangler secret put DEBT_INBOX_WRITE_KEY
+```
+
+| Метод | Путь | Что |
+|---|---|---|
+| PUT | `/admin/snapshot/:name` | Jarvis (`ADMIN_KEY`): `reviews` или `vyrobotka` — снимок целиком (до 1,9 МБ); `write_key`/`read_key` вырезаются |
+| GET | `/snapshot/reviews` | снимок «Отзывов» — право `processes.reviews` или `processes.reviews_stats`; `ETag`, 304 если не менялся |
+| GET | `/snapshot/vyrobotka` | снимок «Выработки» (дебиторка, досогласования) — право `processes.debt` или `processes.upsell` |
+| POST | `/reviews-inbox/result`, `/reviews-inbox/google-stats` | → ящик отзывов (`processes.reviews`); `manager` — логин входа |
+| GET / POST | `/reviews-inbox/queue-state` | общая очередь прозвона (`processes.reviews`); `by` — логин входа |
+| POST | `/debt-inbox/decision` | → ящик дебиторки (`processes.debt`); `decision_by` — логин входа |
+
+Ответ ящика (код и тело, например 409 «звонит другой») отдаётся витрине как есть.
+
 ## Раздел «Платная диагностика» (`src/diag.js`)
 
 Состояние (`/diag/state`), как и у «Аутсорса» и «Постоянных клиентов», содержит `people` — имена и цвета сотрудников

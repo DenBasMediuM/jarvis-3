@@ -16,6 +16,7 @@ MAX_ROUNDS = "3"
 
 # Secrets (wrangler secret put …): OPENAI_API_KEY, TOKEN_SECRET, ADMIN_KEY
 # Монитор СЦ, звонки при открытии дня: BINOTEL_API_KEY, BINOTEL_API_SECRET, REVIEWS_INBOX_READ_KEY
+# Запись в ящики по входу на витрину (src/snapshots.js): REVIEWS_INBOX_WRITE_KEY, DEBT_INBOX_WRITE_KEY
 
 [[d1_databases]]
 binding = "DB"
@@ -26,3 +27,8 @@ database_id = "1d8bff26-9d15-4371-abf1-f0d77aeae470"
 [[services]]
 binding = "REVIEWS_INBOX"
 service = "jarvis-reviews-inbox"
+
+# Дебиторка: решения с витрины пересылаются в ящик по входу (src/snapshots.js)
+[[services]]
+binding = "DEBT_INBOX"
+service = "jarvis-debt-inbox"
