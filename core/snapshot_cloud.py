@@ -27,3 +27,16 @@ async def upload_snapshot(factory: Callable[[], Any] | None, name: str, path: Pa
     except Exception as exc:  # noqa: BLE001 — облако не должно ломать обновление снимка
         log.warning("snapshot %s → cloud failed: %s", name, exc)
         return {"ok": False, "error": str(exc)[:300]}
+
+
+def cloud_publish_result(cloud: dict[str, Any] | None) -> dict[str, Any]:
+    """Ответ «публикации» для снимков, которые живут только в облаке (вместо git push)."""
+    cloud = cloud or {}
+    return {
+        "ok": bool(cloud.get("ok")),
+        "skipped": True,
+        "reason": "cloud",
+        "pushed": False,
+        "committed": False,
+        "cloud": cloud,
+    }

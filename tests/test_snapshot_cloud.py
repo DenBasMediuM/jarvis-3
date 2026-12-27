@@ -54,3 +54,21 @@ def test_upload_never_raises(tmp_path):
 
     assert asyncio.run(upload_snapshot(boom, "vyrobotka", f))["ok"] is False
     assert asyncio.run(upload_snapshot(lambda: _client(fail), "vyrobotka", tmp_path / "missing.json"))["ok"] is False
+
+
+def test_private_snapshots_never_published_to_github():
+    import pytest
+
+    from core.pages_publish import publish_docs_files
+
+    for p in ("docs/reviews/data.json", "docs/vyrobotka/data.json"):
+        with pytest.raises(ValueError, match="личными данными"):
+            publish_docs_files([p], message="x")
+
+
+def test_cloud_publish_result():
+    from core.snapshot_cloud import cloud_publish_result
+
+    ok = cloud_publish_result({"ok": True, "size": 1})
+    assert ok["ok"] is True and ok["reason"] == "cloud" and ok["pushed"] is False
+    assert cloud_publish_result(None)["ok"] is False

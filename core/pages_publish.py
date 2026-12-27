@@ -8,6 +8,9 @@ from typing import Any
 
 from core.config import ROOT
 
+# Снимки с личными данными клиентов: только в облаке витрины (core/snapshot_cloud.py), в открытый репозиторий — никогда
+PRIVATE_PATHS = frozenset({"docs/reviews/data.json", "docs/vyrobotka/data.json"})
+
 
 def _run(args: list[str], *, cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -45,6 +48,8 @@ def publish_docs_files(
             raise ValueError(f"Разрешены только файлы в docs/: {raw}")
         if ".." in parts:
             raise ValueError(f"Недопустимый путь: {raw}")
+        if str(p).replace("\\", "/") in PRIVATE_PATHS:
+            raise ValueError(f"Снимок с личными данными клиентов не публикуется на GitHub: {raw}")
         full = root / p
         if not full.is_file():
             raise FileNotFoundError(f"Нет файла: {p}")

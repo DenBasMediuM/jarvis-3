@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
 from core.config import settings as app_settings
-from core.snapshot_cloud import upload_snapshot
+from core.snapshot_cloud import cloud_publish_result, upload_snapshot
 from modules.reviews.branches import (
     CALL_OUTCOMES,
     DEFAULT_CALL_SCRIPT,
@@ -624,10 +624,8 @@ class ReviewsService:
         payload = build_reviews_pages_payload(
             batch={"day": day, "tickets": tickets, "built_at": (batch_row or {}).get("built_at")},
             cards=cards if isinstance(cards, list) else [],
-            inbox={
-                "url": inbox.base_url or None,
-                "write_key": app_settings.reviews_inbox_write_key or None,
-            },
+            # ключ записи в снимок не кладём: витрина пишет в ящик через облако по входу
+            inbox={"url": inbox.base_url or None},
             google_latest=stats.get("google_latest") or [],
             google_series=stats.get("google_series"),
             calls_series=stats.get("calls_series"),
@@ -650,22 +648,9 @@ class ReviewsService:
         }
 
     async def publish_pages_snapshot(self) -> dict[str, Any]:
-        import asyncio
-
-        from core.pages_publish import publish_docs_files
-
+        """Снимок с телефонами клиентов на GitHub не публикуется: выгрузка сама кладёт его в облако витрины."""
         exported = await self.export_pages_snapshot()
-        published = await asyncio.to_thread(
-            publish_docs_files,
-            [
-                "docs/reviews/data.json",
-                "docs/reviews/index.html",
-                "docs/reviews/app.js",
-                "docs/reviews/styles.css",
-            ],
-            message="chore(reviews): обновить снимок витрины сбора отзывов",
-        )
-        return {"ok": True, "export": exported, "publish": published}
+        return {"ok": True, "export": exported, "publish": cloud_publish_result(exported.get("cloud"))}
 
     async def _safe_export(self) -> None:
         try:

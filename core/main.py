@@ -627,7 +627,7 @@ async def vyrobotka_upsell_who() -> dict[str, Any]:
 
 @app.post("/api/vyrobotka/export-pages")
 async def vyrobotka_export_pages() -> dict[str, Any]:
-    """Записать docs/vyrobotka/data.json для GitHub Pages (без push)."""
+    """Записать docs/vyrobotka/data.json и отправить в облако витрины (без git)."""
     if not vyrobotka_service:
         raise HTTPException(503, "Сервис Выработка не готов")
     try:
@@ -636,9 +636,33 @@ async def vyrobotka_export_pages() -> dict[str, Any]:
         raise HTTPException(500, str(exc)) from exc
 
 
+class PagesPublishBody(BaseModel):
+    paths: list[str]
+    message: str | None = None
+
+
+@app.post("/api/pages/publish")
+async def pages_publish(body: PagesPublishBody) -> dict[str, Any]:
+    """git add + commit + push перечисленных файлов docs/ (утренний rebuild.py). Снимки с телефонами клиентов — отказ."""
+    import asyncio
+
+    from core.pages_publish import publish_docs_files
+
+    try:
+        return await asyncio.to_thread(
+            publish_docs_files,
+            body.paths,
+            message=(body.message or "chore(pages): обновить снимки витрины").strip()[:200],
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(500, str(exc)) from exc
+
+
 @app.post("/api/vyrobotka/publish-pages")
 async def vyrobotka_publish_pages() -> dict[str, Any]:
-    """Экспорт docs/vyrobotka/data.json + git commit/push на GitHub Pages."""
+    """Экспорт docs/vyrobotka/data.json → облако витрины (на GitHub не публикуется: телефоны клиентов)."""
     if not vyrobotka_service:
         raise HTTPException(503, "Сервис Выработка не готов")
     try:

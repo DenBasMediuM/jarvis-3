@@ -3082,7 +3082,7 @@ async function publishVyrobotkaPages() {
   const btn = $("#vyrobotka-debt-publish-btn");
   const statusEl = $("#vyrobotka-debt-verify-status");
   if (btn) btn.disabled = true;
-  if (statusEl) statusEl.textContent = "Публикация витрины (export + git push)…";
+  if (statusEl) statusEl.textContent = "Обновление витрины (снимок → облако)…";
   try {
     const res = await fetch("/api/vyrobotka/publish-pages", { method: "POST" });
     const data = await res.json().catch(() => ({}));
@@ -3090,7 +3090,12 @@ async function publishVyrobotkaPages() {
     const pub = data.publish || {};
     const exp = data.export || {};
     let msg;
-    if (pub.skipped && pub.reason === "no_changes") {
+    if (pub.reason === "cloud") {
+      // снимок с телефонами клиентов живёт только в облаке витрины (на GitHub не публикуется)
+      msg = pub.ok
+        ? `Витрина обновлена: ${exp.debt_table ?? "—"} долгов → облако витрины`
+        : `Снимок записан, но облако не ответило: ${pub.cloud?.error || pub.cloud?.skipped || "?"}`;
+    } else if (pub.skipped && pub.reason === "no_changes") {
       msg = `Витрина уже актуальна (долгов ${exp.debt_table ?? "—"}, push не нужен)`;
     } else if (pub.pushed) {
       msg = `Витрина опубликована: ${exp.debt_table ?? "—"} долгов → GitHub Pages`;
@@ -4469,11 +4474,16 @@ $("#reviews-publish-btn")?.addEventListener("click", async () => {
   try {
     const data = await reviewsPost("/api/reviews/publish-pages");
     const pub = data.publish || {};
-    const msg = pub.pushed
-      ? "Витрина отзывов опубликована (git push)"
-      : pub.skipped
-        ? "Изменений нет / push пропущен"
-        : "Экспорт готов";
+    const msg =
+      pub.reason === "cloud"
+        ? pub.ok
+          ? "Витрина отзывов обновлена (облако витрины)"
+          : `Снимок записан, но облако не ответило: ${pub.cloud?.error || pub.cloud?.skipped || "?"}`
+        : pub.pushed
+          ? "Витрина отзывов опубликована (git push)"
+          : pub.skipped
+            ? "Изменений нет / push пропущен"
+            : "Экспорт готов";
     alert(msg);
     if (statusEl) statusEl.textContent = msg;
   } catch (err) {

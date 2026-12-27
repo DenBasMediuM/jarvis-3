@@ -6,7 +6,8 @@
   1) синхронизации блоков (Качество → Досогласования → Дебиторка → КПД → Буфер →
      Аутсорс → Постоянные клиенты → Платная диагностика → Логистика → Техотдел);
   2) экспорт снимков в docs/*/data.json;
-  3) git add изменённых data-файлов + POST /api/vyrobotka/publish-pages (commit + push);
+  3) git add изменённых data-файлов + POST /api/pages/publish (commit + push); снимки «Дебиторка» и
+     «Отзывы» (телефоны клиентов) экспорт сам кладёт в облако витрины — на GitHub их нет;
   4) обновление Google Таблицы «Jarvis — статистика» через воркер;
   5) чтение статистики работы менеджеров и итоговая сводка.
 
@@ -116,13 +117,12 @@ EXPORTS: List[str] = [
 ]
 
 # Файлы данных, которые разрешено стейджить и публиковать. Всё остальное скрипт не трогает.
+# docs/vyrobotka/data.json и docs/reviews/data.json (телефоны клиентов) — только в облаке витрины, их тут нет.
 DATA_FILES: List[str] = [
     "docs/quality/data.json",
-    "docs/vyrobotka/data.json",
     "docs/branch-kpi/data.json",
     "docs/buffer-quality/data.json",
     "docs/outsource/data.json",
-    "docs/reviews/data.json",
     "docs/logistics/data.json",
     "docs/auth/users.json",
 ]
@@ -302,7 +302,7 @@ def git(*args: str) -> str:
 
 
 def publish() -> Dict[str, Any]:
-    """Стейджит только изменённые DATA_FILES и вызывает publish-pages. Чужие изменения не трогает."""
+    """Стейджит только изменённые DATA_FILES и вызывает /api/pages/publish. Чужие изменения не трогает."""
     res: Dict[str, Any] = {"ok": False}
     status_lines = [l for l in git("status", "--porcelain").splitlines() if l.strip()]
     changed, other = [], []
@@ -326,15 +326,15 @@ def publish() -> Dict[str, Any]:
         return res
     files = [l[3:].strip() for l in changed]
     git("add", "--", *files)
-    st, j = http("POST", "/api/vyrobotka/publish-pages", timeout=300)
-    if st != 200 or not isinstance(j, dict) or not (j.get("publish") or {}).get("ok", j.get("ok")):
-        res["error"] = f"publish-pages → {st}: {str(j)[:400]}"
+    st, j = http("POST", "/api/pages/publish",
+                 {"paths": files, "message": "chore(pages): обновить снимки витрины"}, timeout=300)
+    if st != 200 or not isinstance(j, dict) or not j.get("ok"):
+        res["error"] = f"pages/publish → {st}: {str(j)[:400]}"
         return res
-    pub = j.get("publish") or {}
+    pub = j
     if pub.get("skipped") or not pub.get("pushed"):
-        # publish-pages коммитит, только если изменился docs/vyrobotka/data.json; иначе наши файлы
-        # остались бы застейдженными и не опубликованными — сообщаем как ошибку.
-        res["error"] = f"publish-pages ничего не запушил ({pub.get('reason') or 'pushed=false'}); застейджено: {', '.join(files)}"
+        # застейдженные файлы не закоммичены и не опубликованы — сообщаем как ошибку
+        res["error"] = f"pages/publish ничего не запушил ({pub.get('reason') or 'pushed=false'}); застейджено: {', '.join(files)}"
         return res
     head_sha = git("rev-parse", "HEAD").strip()
     # сверяем с веткой, в которую реально пушим (origin/<текущая ветка>), а не с origin HEAD

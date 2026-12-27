@@ -38,7 +38,7 @@ from modules.vyrobotka.verify import (
     is_atypical_debt_case,
 )
 from core.config import settings as app_settings
-from core.snapshot_cloud import upload_snapshot
+from core.snapshot_cloud import cloud_publish_result, upload_snapshot
 
 SettingsProvider = Callable[[], Awaitable[dict[str, Any]]]
 GincoreClientFactory = Callable[[], Awaitable[Any]]
@@ -874,8 +874,8 @@ class VyrobotkaService:
             sync=sync,
             spreadsheet_title=title,
             debt_inbox={
+                # ключ записи в снимок не кладём: витрина пишет в ящик через облако по входу
                 "url": (app_settings.debt_inbox_url or "").rstrip("/"),
-                "write_key": app_settings.debt_inbox_write_key or "",
                 "decision_codes": dict(DECISION_CODES),
             },
             debt_decisions_series=debt.get("decisions_series"),
@@ -903,19 +903,9 @@ class VyrobotkaService:
         }
 
     async def publish_pages_snapshot(self) -> dict[str, Any]:
-        """Пересобрать data.json и git push в origin (GitHub Pages)."""
-        import asyncio
-
-        from core.pages_publish import publish_docs_files
-
+        """Пересобрать снимок: с телефонами клиентов — только в облако витрины, на GitHub не публикуется."""
         exported = await self.export_pages_snapshot()
-        rel = "docs/vyrobotka/data.json"
-        published = await asyncio.to_thread(
-            publish_docs_files,
-            [rel],
-            message="chore(vyrobotka): обновить снимок витрины дебиторки",
-        )
-        return {"ok": True, "export": exported, "publish": published}
+        return {"ok": True, "export": exported, "publish": cloud_publish_result(exported.get("cloud"))}
 
     async def get_debt_verify(self) -> dict[str, Any]:
         state = await self.db.vyrobotka_get_debt_verify_state()

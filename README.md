@@ -73,7 +73,8 @@ jarvis-3/
 
 Локальный Jarvis пишет снимки:
 - `docs/quality/data.json`
-- `docs/vyrobotka/data.json`
+- `docs/vyrobotka/data.json` и `docs/reviews/data.json` — с телефонами клиентов: в репозиторий не попадают
+  (`.gitignore`), Jarvis кладёт их в облако витрины `jarvis-feedback`, витрина берёт по входу и праву
 
 1. В репозитории: **Settings → Pages → Build and deployment**
    - Source: **Deploy from a branch**
@@ -81,7 +82,7 @@ jarvis-3/
 2. Локально обновите данные и нажмите **Экспорт в Pages** (или синк — он тоже пишет снимок)
 3. Закоммитьте и запушьте:
    ```bash
-   git add docs/quality/data.json docs/vyrobotka/data.json
+   git add docs/quality/data.json
    git commit -m "pages: обновление снимков"
    git push
    ```

@@ -17,3 +17,6 @@ node_modules/
 .vscode/
 .wrangler/
 .dev.vars
+# снимки с телефонами клиентов — только в облаке витрины (core/snapshot_cloud.py), не в открытом репозитории
+docs/reviews/data.json
+docs/vyrobotka/data.json
