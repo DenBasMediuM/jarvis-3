@@ -119,7 +119,11 @@ test("день за сегодня: фоновая загрузка раз в 5 
   const db = env.DB.raw;
   const today = kyivDay(new Date().toISOString());
   db.exec(`INSERT INTO sched_managers (id, name, color, status, sort, login, created_at, updated_at) VALUES (101,'Вика','#1f6fb2','active',1,'vika','x','x')`);
-  const at = new Date(Date.now() - 3600_000).toISOString();
+  // «N секунд назад», но не раньше киевской полуночи — иначе с 00:00 до 01:00 события уходят во вчера
+  const kyivSec = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Kyiv", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    .format(new Date()).split(":").reduce((acc, v) => acc * 60 + Number(v), 0);
+  const ago = (sec) => Date.now() - Math.min(sec, Math.max(kyivSec - 1, 0)) * 1000;
+  const at = new Date(ago(3600)).toISOString();
   const inboxReq = [];
   env.REVIEWS_INBOX = {
     fetch: async (url, init) => {
@@ -139,7 +143,7 @@ test("день за сегодня: фоновая загрузка раз в 5 
       };
     },
   };
-  const t = Math.floor(Date.now() / 1000) - 1800;
+  const t = Math.floor(ago(1800) / 1000);
   const realFetch = globalThis.fetch;
   globalThis.fetch = binotelFetch([{ startTime: t, generalCallID: "9", internalNumber: "822", disposition: "NOANSWER", callType: "0" }]).fn;
   try {
