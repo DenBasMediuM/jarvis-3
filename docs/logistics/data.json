@@ -1,15 +1,15 @@
 {
  "schema_version": 1,
- "exported_at": "2026-12-27T23:58:40.798212+00:00",
+ "exported_at": "2026-12-28T23:47:04.799057+00:00",
  "source": "jarvis-logistics",
  "title": "Логистика",
  "category": "Почтовые расходы, логистика",
  "period": {
   "from": "2025-12-01",
-  "to": "2026-12-28"
+  "to": "2026-12-29"
  },
- "fetched_at": "2026-12-27T23:53:12.494253+00:00",
- "crm_total": 227438.0,
+ "fetched_at": "2026-12-28T23:41:31.482349+00:00",
+ "crm_total": 227638.0,
  "warnings": [],
  "kinds": {
   "supplier": "Поставщик",
@@ -19,9 +19,9 @@
   "other": "Другое"
  },
  "summary": {
-  "today": "2026-12-28",
+  "today": "2026-12-29",
   "month": "2026-12",
-  "month_total": 11410.0,
+  "month_total": 11610.0,
   "prev_month": "2026-11",
   "prev_month_total": 16781.0,
   "day_cost": 770.0,
@@ -31,7 +31,30 @@
   "avg_trip_days_4": 4.2,
   "weeks_over_norm_4": 4,
   "over_norm_4": 5250.0,
-  "current_week": null
+  "current_week": {
+   "week": "2026-12-28",
+   "week_end": "2027-01-03",
+   "partial": true,
+   "total": 200.0,
+   "by_kind": {
+    "supplier": 200.0,
+    "courier": 0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 200.0
+   },
+   "count": 1,
+   "trip_days": 1,
+   "trip_day_list": [
+    "2026-12-28"
+   ],
+   "norm": 1540.0,
+   "over_norm": -1340.0,
+   "days_over": 0
+  }
  },
  "weeks": [
   {
@@ -1647,6 +1670,30 @@
    "norm": 1540.0,
    "over_norm": 410.0,
    "days_over": 1
+  },
+  {
+   "week": "2026-12-28",
+   "week_end": "2027-01-03",
+   "partial": true,
+   "total": 200.0,
+   "by_kind": {
+    "supplier": 200.0,
+    "courier": 0,
+    "taxi": 0,
+    "post": 0,
+    "other": 0
+   },
+   "by_branch": {
+    "Сегедская": 200.0
+   },
+   "count": 1,
+   "trip_days": 1,
+   "trip_day_list": [
+    "2026-12-28"
+   ],
+   "norm": 1540.0,
+   "over_norm": -1340.0,
+   "days_over": 0
   }
  ],
  "months": [
@@ -1879,32 +1926,42 @@
   },
   {
    "month": "2026-12",
-   "total": 11410.0,
+   "total": 11610.0,
    "by_kind": {
-    "supplier": 10660.0,
+    "supplier": 10860.0,
     "courier": 750.0,
     "taxi": 0,
     "post": 0,
     "other": 0
    },
    "by_branch": {
-    "Сегедская": 9650.0,
+    "Сегедская": 9850.0,
     "Каретный": 1760.0
    },
-   "count": 39,
-   "trip_days": 17,
+   "count": 40,
+   "trip_days": 18,
    "avg_week": 2670.0
   }
  ],
  "by_cashbox": {
   "Каретный new": 93504.0,
-  "Сегедская": 118339.0,
+  "Сегедская": 118539.0,
   "Сегедская, безнал": 5331.0,
   "Левитан": 2790.0,
   "Сейф": 4629.0,
   "Ваня Касса": 2845.0
  },
  "recent": [
+  {
+   "posted": "2026-12-29",
+   "trip": "2026-12-28",
+   "cashbox": "Сегедская",
+   "branch": "Сегедская",
+   "contractor": "Поставщик",
+   "kind": "supplier",
+   "amount": 200.0,
+   "note": "-200 терміно..."
+  },
   {
    "posted": "2026-12-26",
    "trip": "2026-12-25",
@@ -2694,16 +2751,6 @@
    "kind": "supplier",
    "amount": 450.0,
    "note": "-450 логисти..."
-  },
-  {
-   "posted": "2026-11-09",
-   "trip": "2026-11-06",
-   "cashbox": "Каретный new",
-   "branch": "Каретный",
-   "contractor": "курьер",
-   "kind": "courier",
-   "amount": 50.0,
-   "note": "50 грн курьер"
   }
  ]
 }
