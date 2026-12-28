@@ -5428,8 +5428,8 @@ showView("status");
 
 
 // ── Финансы → «Карта роста»: загрузка из Gincore и настройки (план, константы, выплаты собственникам) ──
-let growthState = null;
-let growthPoll = null;
+var growthState = null; // var: вкладка может открыться при старте, до этой строки
+var growthPoll = null;
 const GROWTH_MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
 function stopGrowthPoll() {
@@ -5471,7 +5471,7 @@ function renderGrowthMain() {
     .reverse()
     .map(
       (m) => `<tr><td>${escapeHtml(m.month)}</td><td>${m.cash_rows}</td><td>${m.orders}${
-        m.orders_total !== null && m.orders_total !== undefined && m.orders_total !== m.orders ? ` из ${m.orders_total}` : ""
+        m.orders_total && m.orders_total !== m.orders ? ` из ${m.orders_total}` : ""
       }</td><td>${escapeHtml((m.fetched_at || "").slice(0, 16).replace("T", " "))}</td><td>${
         m.final ? "закрыт" : "будет обновляться"
       }</td><td>${m.source === "import" ? "перенесён" : "Gincore"}</td></tr>`,
