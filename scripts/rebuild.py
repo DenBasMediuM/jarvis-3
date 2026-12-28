@@ -88,6 +88,10 @@ STEPS: List[Dict[str, Any]] = [
      "body": None, "field": "sync"},
     {"key": "diag", "title": "Платная диагностика", "url": "/api/diag/sync",
      "body": None, "field": "sync"},
+    # после «Аутсорса» и «Платной диагностики» (берёт их данные). Из Gincore — только текущий и незакрытые
+    # месяцы, 1 запрос/с (~10–50 запросов, до 3 мин); снимок — в облако (право «Финансы»).
+    {"key": "growth", "title": "Карта роста", "url": "/api/growth/sync",
+     "body": None, "field": "sync"},
     {"key": "logistics", "title": "Логистика", "url": "/api/logistics/sync",
      "body": None, "field": "sync"},
     # Снимок «Техотдела» (выработка по «В отчете», прогноз, скорость, зависшие, отказы) уходит в облако.

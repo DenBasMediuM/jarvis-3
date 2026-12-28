@@ -10,15 +10,16 @@ const FINANCE_TAB_KEY = "jarvis.finance.tab";
 
 function savedFinanceTab() {
   try {
-    return localStorage.getItem(FINANCE_TAB_KEY) === "cash" ? "cash" : "salary";
+    const v = localStorage.getItem(FINANCE_TAB_KEY);
+    return v === "cash" || v === "growth" ? v : "salary";
   } catch {
     return "salary";
   }
 }
 
-// Финансы: вкладки «Зарплаты мастеров» и «Сведение касс» (в меню — подпункты)
+// Финансы: вкладки «Зарплаты мастеров», «Сведение касс» и «Карта роста» (в меню — подпункты)
 function setFinanceTab(tab) {
-  const id = tab === "cash" ? "cash" : "salary";
+  const id = tab === "cash" || tab === "growth" ? tab : "salary";
   try {
     localStorage.setItem(FINANCE_TAB_KEY, id);
   } catch {
@@ -40,12 +41,18 @@ function setFinanceTab(tab) {
   }
   $("#salary-root").hidden = id !== "salary";
   $("#cashauto-root").hidden = id !== "cash";
+  $("#growth-root").hidden = id !== "growth";
+  if (id !== "growth") stopGrowthPoll();
   if (id === "salary") {
     stopCashAutoPoll();
     loadSalary();
-  } else {
+  } else if (id === "cash") {
     stopSalaryPoll();
     loadCashAuto();
+  } else {
+    stopSalaryPoll();
+    stopCashAutoPoll();
+    loadGrowth();
   }
 }
 
@@ -95,6 +102,7 @@ function showView(view, opts = {}) {
   } else {
     stopSalaryPoll();
     stopCashAutoPoll();
+    stopGrowthPoll();
   }
 }
 
@@ -3953,6 +3961,8 @@ async function runUpdatesAction(actionId) {
       res = await fetch("/api/buffer-quality/export-pages", { method: "POST" });
     } else if (actionId === "diag-sync") {
       res = await fetch("/api/diag/sync", { method: "POST" });
+    } else if (actionId === "growth-sync") {
+      res = await fetch("/api/growth/sync", { method: "POST" });
     } else if (actionId === "monitor-sync" || actionId === "monitor-sync-old") {
       res = await fetch("/api/monitor/sync", {
         method: "POST",
@@ -4033,7 +4043,8 @@ async function runUpdatesAction(actionId) {
       actionId === "tech-backfill" ||
       actionId === "monitor-sync" ||
       actionId === "monitor-sync-old" ||
-      actionId === "diag-sync";
+      actionId === "diag-sync" ||
+      actionId === "growth-sync";
     if (needsPoll) startUpdatesPoll();
     await loadUpdatesStatus({ quiet: true });
   } catch (err) {
@@ -5414,3 +5425,164 @@ $("#cashauto-sync-btn")?.addEventListener("click", async () => {
 
 // Стартовый экран — после всех объявлений, чтобы не обращаться к ним раньше времени.
 showView("status");
+
+
+// ── Финансы → «Карта роста»: загрузка из Gincore и настройки (план, константы, выплаты собственникам) ──
+let growthState = null;
+let growthPoll = null;
+const GROWTH_MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+function stopGrowthPoll() {
+  if (growthPoll) clearInterval(growthPoll);
+  growthPoll = null;
+}
+
+async function loadGrowth({ quiet = false } = {}) {
+  const statusEl = $("#growth-status");
+  try {
+    const prev = ((growthState || {}).sync || {}).finished_at;
+    growthState = await salaryApi("/api/growth/state");
+    const sync = growthState.sync || {};
+    renderGrowthMain();
+    if (!quiet || prev !== sync.finished_at || !$("#growth-settings").dataset.ready) renderGrowthSettings();
+    if (sync.status === "running") {
+      statusEl.textContent = sync.message || "Загружаю…";
+      if (!growthPoll) growthPoll = setInterval(() => loadGrowth({ quiet: true }), 2000);
+    } else {
+      stopGrowthPoll();
+      statusEl.textContent = sync.status === "error" ? `Ошибка: ${sync.message || ""}` : sync.message || "";
+    }
+  } catch (err) {
+    statusEl.textContent = `Ошибка: ${err.message || err}`;
+  }
+}
+
+function growthPct(v) {
+  return v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`;
+}
+
+function renderGrowthMain() {
+  const st = growthState || {};
+  const sm = st.summary || {};
+  const months = st.months || [];
+  const warn = (sm.warnings || []).map((w) => `<li>${escapeHtml(w)}</li>`).join("");
+  const rows = months
+    .slice()
+    .reverse()
+    .map(
+      (m) => `<tr><td>${escapeHtml(m.month)}</td><td>${m.cash_rows}</td><td>${m.orders}${
+        m.orders_total !== null && m.orders_total !== undefined && m.orders_total !== m.orders ? ` из ${m.orders_total}` : ""
+      }</td><td>${escapeHtml((m.fetched_at || "").slice(0, 16).replace("T", " "))}</td><td>${
+        m.final ? "закрыт" : "будет обновляться"
+      }</td><td>${m.source === "import" ? "перенесён" : "Gincore"}</td></tr>`,
+    )
+    .join("");
+  $("#growth-main").innerHTML = `
+    ${
+      sm.finished_at
+        ? `<p class="salary-caption">Последний расчёт: ${escapeHtml(String(sm.finished_at).slice(0, 16).replace("T", " "))} ·
+           запросов к Gincore: ${sm.requests ?? 0}${sm.rate_limited ? ` · отказов CRM: ${sm.rate_limited}` : ""} ·
+           прибыль с начала года: ${salaryMoney(sm.profit_ytd || 0)} · отказы ${growthPct(sm.refusal_rate)} ·
+           пустые ${growthPct(sm.empty_rate)} · облако: ${sm.cloud && sm.cloud.ok ? "отправлено" : "не отправлено"}</p>`
+        : `<p class="salary-caption">Расчёта ещё не было.</p>`
+    }
+    ${warn ? `<ul class="salary-caption">${warn}</ul>` : ""}
+    ${
+      rows
+        ? `<table class="salary-table"><thead><tr><th>Месяц</th><th>Операций касс</th><th>Выданных заказов</th><th>Скачан</th><th>Состояние</th><th>Источник</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<p class="quality-empty">Месяцы ещё не загружены.</p>`
+    }`;
+}
+
+function renderGrowthSettings() {
+  const st = growthState || {};
+  const cfg = st.config || {};
+  const f = st.fields || {};
+  const box = $("#growth-settings");
+  box.dataset.ready = "1";
+  const val = (v) => (v === null || v === undefined ? "" : String(v));
+  const consts = Object.entries(f.constants || {})
+    .map(
+      ([k, label]) =>
+        `<tr><td>${escapeHtml(label)}</td><td><input data-c="${k}" value="${escapeHtml(val((cfg.constants || {})[k]))}" /></td></tr>`,
+    )
+    .join("");
+  const head = `<tr><th></th>${GROWTH_MONTHS.map((m) => `<th>${m}</th>`).join("")}</tr>`;
+  const grid = (attr, key, label, arr) =>
+    `<tr><td>${escapeHtml(label)}</td>${GROWTH_MONTHS.map(
+      (_, i) => `<td><input class="growth-cell" ${attr}="${key}" data-i="${i}" value="${escapeHtml(val((arr || [])[i]))}" /></td>`,
+    ).join("")}</tr>`;
+  const plan = cfg.plan || {};
+  const planRows = Object.entries(f.plan || {}).map(([k, label]) => grid("data-p", k, label, plan[k])).join("");
+  const profitRows = Object.entries(f.profit_rows || {})
+    .map(([k, label]) => grid("data-pp", k, label, (plan.profit || {})[k]))
+    .join("");
+  const fp = { ...(f.full_power_default || {}), ...(cfg.full_power || {}) };
+  const fpRows = Object.entries(f.levers || {})
+    .map(
+      ([k, label]) =>
+        `<tr><td>${escapeHtml(label)}</td><td><input data-fp="${k}" value="${escapeHtml(val(fp[k]))}" /></td></tr>`,
+    )
+    .join("");
+  box.innerHTML = `
+    <p class="salary-caption">Всё хранится только в базе Jarvis на этом компьютере; на витрину уходят готовые итоги.</p>
+    <label class="salary-caption">Год плана <input id="growth-year" value="${escapeHtml(val(cfg.year))}" /></label>
+    <h3>План прибыли, тыс. грн (месяц × рычаг)</h3>
+    <div class="growth-scroll"><table class="salary-table">${head}${profitRows}</table></div>
+    <h3>Планы рычагов по месяцам</h3>
+    <div class="growth-scroll"><table class="salary-table">${head}${planRows}</table></div>
+    <h3>Константы</h3>
+    <table class="salary-table">${consts}</table>
+    <h3>Месяц выхода рычага на полную силу (1–12)</h3>
+    <table class="salary-table">${fpRows}</table>
+    <h3>Кассы</h3>
+    <p class="salary-caption">Получатели «Зарплат», которые считаются выплатами собственникам (часть фамилии, по одному в строке):</p>
+    <textarea id="growth-owners" rows="3">${escapeHtml((cfg.owner_contractors || []).join("\n"))}</textarea>
+    <p class="salary-caption">Кассы, которые не учитываются:</p>
+    <textarea id="growth-excluded" rows="2">${escapeHtml((cfg.excluded_cashboxes || []).join("\n"))}</textarea>
+    <p class="salary-caption">Все кассы Gincore (по ним узнаются переводы между кассами; заполняется само при первой загрузке):</p>
+    <textarea id="growth-boxes" rows="3">${escapeHtml((cfg.cashboxes || []).join("\n"))}</textarea>
+    <p class="salary-caption">Пороги цвета: зелёный от <input id="growth-green" value="${escapeHtml(val((cfg.thresholds || {}).green))}" size="4" />,
+      жёлтый от <input id="growth-yellow" value="${escapeHtml(val((cfg.thresholds || {}).yellow))}" size="4" /> (доля плана)</p>
+    <button type="button" class="cj-import-btn is-primary" id="growth-save-btn">Сохранить</button>`;
+  $("#growth-save-btn").addEventListener("click", saveGrowthSettings);
+}
+
+async function saveGrowthSettings() {
+  const box = $("#growth-settings");
+  const body = { year: $("#growth-year").value, constants: {}, plan: { profit: {} }, full_power: {} };
+  box.querySelectorAll("[data-c]").forEach((el) => (body.constants[el.dataset.c] = el.value));
+  box.querySelectorAll("[data-p]").forEach((el) => {
+    (body.plan[el.dataset.p] = body.plan[el.dataset.p] || [])[Number(el.dataset.i)] = el.value;
+  });
+  box.querySelectorAll("[data-pp]").forEach((el) => {
+    (body.plan.profit[el.dataset.pp] = body.plan.profit[el.dataset.pp] || [])[Number(el.dataset.i)] = el.value;
+  });
+  box.querySelectorAll("[data-fp]").forEach((el) => (body.full_power[el.dataset.fp] = el.value));
+  body.owner_contractors = $("#growth-owners").value;
+  body.excluded_cashboxes = $("#growth-excluded").value;
+  body.cashboxes = $("#growth-boxes").value;
+  body.thresholds = { green: $("#growth-green").value, yellow: $("#growth-yellow").value };
+  const statusEl = $("#growth-status");
+  try {
+    await salaryApi("/api/growth/config", { method: "POST", body });
+    statusEl.textContent = "Настройки сохранены — пересчёт при следующем обновлении";
+    await loadGrowth({ quiet: true });
+  } catch (err) {
+    statusEl.textContent = `Ошибка: ${err.message || err}`;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = $("#growth-sync-btn");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    $("#growth-status").textContent = "Запускаю…";
+    try {
+      await salaryApi("/api/growth/sync", { method: "POST" });
+    } catch (err) {
+      $("#growth-status").textContent = `Ошибка: ${err.message || err}`;
+    }
+    await loadGrowth({ quiet: true });
+  });
+});

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jarvis</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261225-admin1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261228-growth1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
@@ -25,6 +25,7 @@
         <button class="nav-btn" data-view="chat">Чат</button>
         <button class="nav-btn" data-view="finance" data-finance-tab="salary">Зарплаты мастеров</button>
         <button class="nav-btn" data-view="finance" data-finance-tab="cash">Сведение касс</button>
+        <button class="nav-btn" data-view="finance" data-finance-tab="growth">Карта роста</button>
         <button class="nav-btn" data-view="debt">Дебиторка <span class="nav-badge" id="debt-nav-badge" hidden></span></button>
         <button class="nav-btn" data-view="reviews">Отзывы</button>
         <div class="nav-title">Витрина</div>
@@ -259,6 +260,7 @@
         <header class="view-header">
           <h1 data-finance-tab="salary">Зарплаты мастеров</h1>
           <h1 data-finance-tab="cash" hidden>Сведение касс</h1>
+          <h1 data-finance-tab="growth" hidden>Карта роста</h1>
           <p data-finance-tab="salary">
             Зарплаты мастеров: отчёты Али из группы «Борги по зп майстрів…» + выплаты из кассы Gincore →
             сводная таблица долгов. Суммы Али сверяются с отчётами мастеров на Drive.
@@ -267,6 +269,11 @@
             Сведение касс: журналы касс собираются из чатов касс сами (бот в чате) — копировать не нужно. Журнал — от
             вашего утреннего «Касса: … / Карта: …». Строки, которые уже есть в кассе Gincore, отмечены «внесено» и не
             предлагаются повторно.
+          </p>
+          <p data-finance-tab="growth" hidden>
+            Карта роста прибыли: прибыль по кассам Gincore и рычаги (отказы, пустые квитанции, платная диагностика,
+            аутсорс) против плана года. Здесь — загрузка и настройки (план, константы, получатели выплат собственникам:
+            хранятся только на этом компьютере). Сам экран — на витрине, раздел «Финансы».
           </p>
         </header>
         <section class="salary" id="salary-root">
@@ -289,6 +296,17 @@
           <details class="salary-box" id="salary-import-box">
             <summary>История чата до подключения бота</summary>
             <div id="salary-import"></div>
+          </details>
+        </section>
+        <section class="growth" id="growth-root" hidden>
+          <div class="salary-toolbar">
+            <button type="button" class="cj-import-btn is-primary" id="growth-sync-btn">Обновить из Gincore</button>
+            <span class="status" id="growth-status"></span>
+          </div>
+          <div id="growth-main"><p class="quality-empty">Загрузка…</p></div>
+          <details class="salary-box" id="growth-settings-box">
+            <summary>План и настройки</summary>
+            <div id="growth-settings"></div>
           </details>
         </section>
         <section class="cashauto" id="cashauto-root" hidden>
@@ -507,6 +525,6 @@
       </section>
     </main>
   </div>
-  <script src="/static/app.js?v=20261227-snap1"></script>
+  <script src="/static/app.js?v=20261228-growth1"></script>
 </body>
 </html>

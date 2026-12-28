@@ -1,5 +1,5 @@
 /**
- * Снимки разделов с личными данными клиентов и запись в их «почтовые ящики» — только по входу на витрину.
+ * Снимки разделов с личными данными (клиенты, деньги) и запись в «почтовые ящики» — только по входу на витрину.
  *   PUT  /admin/snapshot/:name        — Jarvis (ADMIN_KEY): снимок целиком (JSON); ключи записи вырезаются
  *   GET  /snapshot/:name              — витрина: снимок по праву раздела (ETag, 304 если не менялся)
  *   POST /reviews-inbox/result        — результат звонка → jarvis-reviews-inbox (manager = логин входа)
@@ -15,6 +15,7 @@
 export const SNAPSHOT_ACCESS = {
   reviews: ["processes.reviews", "processes.reviews_stats"],
   vyrobotka: ["processes.debt", "processes.upsell"],
+  finance: ["finance"], // «Карта роста»: прибыль, выплаты собственникам, план
 };
 export const REVIEWS_WRITE_ACCESS = "processes.reviews";
 export const DEBT_WRITE_ACCESS = "processes.debt";

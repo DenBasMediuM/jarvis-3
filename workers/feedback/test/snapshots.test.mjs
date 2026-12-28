@@ -84,6 +84,8 @@ test("snapshotAllowed: по праву раздела", () => {
   assert.equal(snapshotAllowed("vyrobotka", ["processes.upsell"]), true);
   assert.equal(snapshotAllowed("vyrobotka", ["processes.reviews"]), false);
   assert.equal(snapshotAllowed("other", ["processes.reviews"]), false);
+  assert.equal(snapshotAllowed("finance", ["finance"]), true);
+  assert.equal(snapshotAllowed("finance", ["processes.debt", "processes.reviews"]), false);
 });
 
 test("снимок: Jarvis кладёт, витрина берёт по праву, ETag и 304", async () => {

@@ -6,6 +6,8 @@ import os
 import subprocess
 import sys
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import Body, FastAPI, HTTPException
@@ -38,6 +40,7 @@ from modules.gincore.branch_kpi import BranchKpiService
 from modules.buffer_quality import BufferQualityService
 from modules.clients import ClientsService
 from modules.diag import DiagService
+from modules.growth.service import GrowthService
 from modules.tech import TechService
 from modules.logistics import LogisticsService
 from modules.monitor.binotel import BinotelClient
@@ -70,6 +73,7 @@ buffer_quality_service: BufferQualityService | None = None
 outsource_service: OutsourceService | None = None
 clients_service: ClientsService | None = None
 diag_service: DiagService | None = None
+growth_service: GrowthService | None = None
 logistics_service: LogisticsService | None = None
 monitor_service: MonitorService | None = None
 salary_service: SalaryService | None = None
@@ -186,7 +190,7 @@ async def lifespan(_: FastAPI):
     global modules, gincore_module, quality_service, vyrobotka_service, branch_kpi_service
     global buffer_quality_service, masters_kpi_service, reviews_service, outsource_service, clients_service, diag_service
     global logistics_service, monitor_service, salary_service, cash_auto_service, manager_digest_service
-    global tech_service
+    global tech_service, growth_service
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await db.connect()
     modules = load_modules()
@@ -255,6 +259,12 @@ async def lifespan(_: FastAPI):
         quality_service=quality_service,
         gincore_client_factory=_outsource_gincore,
         feedback_client_factory=_feedback_client,
+    )
+    growth_service = GrowthService(
+        db,
+        gincore_client_factory=_outsource_gincore,
+        feedback_client_factory=_feedback_client,
+        snapshot_path=settings.data_dir / "growth_snapshot.json",
     )
     logistics_service = LogisticsService(db, gincore_client_factory=_outsource_gincore)
     monitor_service = MonitorService(
@@ -880,6 +890,71 @@ async def diag_sync_start() -> dict[str, Any]:
         return await diag_service.sync()
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(400, str(exc)) from exc
+
+
+class GrowthImportBody(BaseModel):
+    dir: str
+
+
+def _growth() -> GrowthService:
+    if not growth_service:
+        raise HTTPException(503, "Сервис «Карта роста» не готов")
+    return growth_service
+
+
+@app.get("/api/growth/state")
+async def growth_state() -> dict[str, Any]:
+    """Карта роста: настройки, загруженные месяцы, последняя загрузка."""
+    return await _growth().get_state()
+
+
+@app.post("/api/growth/config")
+async def growth_config(body: dict[str, Any]) -> dict[str, Any]:
+    try:
+        return {"ok": True, "config": await _growth().save_config(body)}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/api/growth/sync")
+async def growth_sync_status() -> dict[str, Any]:
+    return {"ok": True, "sync": await _growth().get_sync_state()}
+
+
+@app.post("/api/growth/sync")
+async def growth_sync_start() -> dict[str, Any]:
+    """Загрузка из Gincore (только текущий и незакрытые месяцы, 1 запрос/с) → расчёт → снимок в облако."""
+    try:
+        return await _growth().sync()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+
+
+@app.post("/api/growth/import")
+async def growth_import(body: GrowthImportBody) -> dict[str, Any]:
+    """Разово положить в кэш уже скачанные месяцы (файлы tx*.json, bycat*.json, orders_issued*.json в папке)."""
+    folder = Path(body.dir).expanduser()
+    files = {
+        "main": sorted(folder.glob("tx*.json")),
+        "bycat": sorted(folder.glob("bycat*.json")),
+        "orders": sorted(folder.glob("orders_issued*.json")),
+    }
+    if not all(files.values()):
+        raise HTTPException(400, f"В папке нужны tx*.json, bycat*.json и orders_issued*.json: {folder}")
+    cash_main: dict[str, list] = {}
+    by_cat: dict[str, dict[str, list]] = {}
+    orders: dict[str, dict[str, Any]] = {}
+    for f in files["main"]:
+        cash_main.update(json.loads(f.read_text(encoding="utf-8")))
+    for f in files["bycat"]:
+        for key, rows in json.loads(f.read_text(encoding="utf-8")).items():
+            month, cat_id = key.split("|", 1)
+            by_cat.setdefault(month, {})[cat_id] = rows
+    for f in files["orders"]:
+        orders.update(json.loads(f.read_text(encoding="utf-8")))
+    fetched_at = datetime.fromtimestamp(min(f.stat().st_mtime for v in files.values() for f in v), timezone.utc).isoformat()
+    return await _growth().import_months(cash_main=cash_main, cash_by_category=by_cat, orders=orders,
+                                         fetched_at=fetched_at, source="import")
 
 
 @app.get("/api/monitor/sync")
@@ -1968,6 +2043,7 @@ async def _updates_modules() -> list[dict[str, Any]]:
         await clients_service.get_sync_state() if clients_service else {"status": "idle"}
     )
     diag_sync_state = await diag_service.get_sync_state() if diag_service else {"status": "idle"}
+    growth_sync_state = await growth_service.get_sync_state() if growth_service else {"status": "idle"}
     logistics_sync_state = await logistics_service.get_sync_state() if logistics_service else {"status": "idle"}
     tech_sync_state = await tech_service.get_sync_state() if tech_service else {"status": "idle"}
     monitor_sync_state = await monitor_service.get_sync_state() if monitor_service else {"status": "idle"}
@@ -2125,6 +2201,22 @@ async def _updates_modules() -> list[dict[str, Any]]:
             "finished_at": diag_sync_state.get("finished_at"),
             "progress": {"done": int(diag_sync_state.get("done") or 0), "total": int(diag_sync_state.get("total") or 0)},
             "actions": [{"id": "diag-sync", "label": "Обновить кандидатов", "kind": "primary"}],
+        },
+        {
+            "id": "processes-growth",
+            "block": "Процессы",
+            "title": "Карта роста",
+            "description": (
+                "Прибыль по кассам и рычаги роста (отказы, пустые квитанции, платная диагностика, аутсорс) → "
+                "снимок в облако для раздела «Финансы». Из Gincore — только текущий и незакрытые месяцы, "
+                "1 запрос в секунду, при отказе CRM загрузка останавливается."
+            ),
+            "status": growth_sync_state.get("status") or "idle",
+            "message": growth_sync_state.get("message"),
+            "started_at": growth_sync_state.get("started_at"),
+            "finished_at": growth_sync_state.get("finished_at"),
+            "progress": {"done": int(growth_sync_state.get("done") or 0), "total": int(growth_sync_state.get("total") or 0)},
+            "actions": [{"id": "growth-sync", "label": "Обновить", "kind": "primary"}],
         },
         {
             "id": "processes-tech",
