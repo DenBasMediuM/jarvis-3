@@ -2,13 +2,23 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Финансы · Jarvis</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261225-home2" />
-  <script src="../shared/auth.js?v=20261227-snap1" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=20261228-growth1" />
+  <script src="../shared/auth.js?v=20261228-growth1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+  <script src="./app.js?v=20261228-growth1" defer></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const auth = window.JarvisVitrineAuth;
+      if (!auth?.requireAuth("finance")) return;
+      auth.applyShellNav("finance");
+    });
+  </script>
 </head>
 <body>
   <div class="shell">
@@ -23,25 +33,49 @@
       <div class="shell-mods"></div>
     </nav>
 
-    <header class="hub-hero">
-      <h1>Финансы</h1>
-      <p>Раздел в подготовке — финансовые отчёты появятся здесь позже.</p>
-    </header>
-    <div class="hub-grid">
-      <div class="hub-card is-soon" aria-disabled="true">
-        <span class="hub-card-kicker">Скоро</span>
-        <h2>Пусто</h2>
-        <p>Блок зарезервирован. Доступ настраивается в Jarvis → Пользователи витрины.</p>
-        <span class="hub-card-cta">—</span>
+    <header class="mod-top">
+      <div>
+        <h1>Финансы</h1>
+        <p class="mod-sub">Карта роста прибыли: где мы сейчас, к чему стремимся и успеваем ли</p>
       </div>
-    </div>
+      <div class="mod-meta" id="gr-meta">Загрузка…</div>
+    </header>
+
+    <div class="gr-banner" id="gr-banner" hidden></div>
+
+    <main class="stack gr-main" id="gr-main" hidden>
+      <section class="card gr-sheet" id="gr-sheet">
+        <div class="gr-hero" id="gr-hero"></div>
+        <div class="gr-body">
+          <div id="gr-bar"></div>
+          <div class="gr-levers" id="gr-levers"></div>
+          <div class="gr-row">
+            <div class="gr-reserve" id="gr-reserve"></div>
+            <div class="gr-decisions" id="gr-decisions"></div>
+          </div>
+          <p class="gr-foot" id="gr-foot"></p>
+        </div>
+      </section>
+
+      <div class="gr-two">
+        <article class="card" id="gr-profit-card">
+          <h3>Прибыль по месяцам</h3>
+          <p class="card-sub">План (светлый) и факт (тёмный), тыс. грн. Текущий месяц — факт на сегодня и пунктиром пересчёт на полный месяц.</p>
+          <div class="gr-chart-wrap"><canvas id="gr-profit"></canvas></div>
+          <div id="gr-remainder"></div>
+        </article>
+        <article class="card" id="gr-forecast"></article>
+      </div>
+
+      <article class="card" id="gr-breakdown"></article>
+
+      <div class="gr-two">
+        <article class="card" id="gr-outsource"></article>
+        <article class="card" id="gr-checks"></article>
+      </div>
+
+      <p class="gr-quality" id="gr-quality"></p>
+    </main>
   </div>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      const auth = window.JarvisVitrineAuth;
-      if (!auth?.requireAuth("finance")) return;
-      auth.applyShellNav("finance");
-    });
-  </script>
 </body>
 </html>

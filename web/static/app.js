@@ -5535,6 +5535,8 @@ function renderGrowthSettings() {
     <table class="salary-table">${consts}</table>
     <h3>Месяц выхода рычага на полную силу (1–12)</h3>
     <table class="salary-table">${fpRows}</table>
+    <h3>«Что решаем вместе» (блок на витрине, по одному решению в строке)</h3>
+    <textarea id="growth-decisions" rows="5">${escapeHtml((cfg.decisions || []).join("\n"))}</textarea>
     <h3>Кассы</h3>
     <p class="salary-caption">Получатели «Зарплат», которые считаются выплатами собственникам (часть фамилии, по одному в строке):</p>
     <textarea id="growth-owners" rows="3">${escapeHtml((cfg.owner_contractors || []).join("\n"))}</textarea>
@@ -5560,6 +5562,7 @@ async function saveGrowthSettings() {
   });
   box.querySelectorAll("[data-fp]").forEach((el) => (body.full_power[el.dataset.fp] = el.value));
   body.owner_contractors = $("#growth-owners").value;
+  body.decisions = $("#growth-decisions").value;
   body.excluded_cashboxes = $("#growth-excluded").value;
   body.cashboxes = $("#growth-boxes").value;
   body.thresholds = { green: $("#growth-green").value, yellow: $("#growth-yellow").value };

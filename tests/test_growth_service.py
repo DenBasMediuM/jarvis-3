@@ -148,7 +148,9 @@ def test_validate_and_calc_config():
         "constants": {"repair_margin": "0,5", "work_days": 20},
         "plan": {"refusal_rate": [0.4, 0.35], "profit": {"base": [10, 20]}},
         "owner_contractors": "Собственников\nСовладельцев",
+        "decisions": "Первое решение\n\nВторое",
     })
+    assert cfg["decisions"] == ["Первое решение", "Второе"]
     assert cfg["constants"]["repair_margin"] == 0.5 and cfg["constants"]["avg_repair"] is None
     assert cfg["plan"]["refusal_rate"][:3] == [0.4, 0.35, None] and len(cfg["plan"]["refusal_rate"]) == 12
     assert cfg["owner_contractors"] == ["Собственников", "Совладельцев"]

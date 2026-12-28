@@ -80,6 +80,7 @@ export const SHOTS = [
   { name: "branch-kpi", url: "vyrobotka/?tab=branch_kpi", clip: "#panel-branch_kpi", maxHeight: 760, marks: [["#branch-kpi-kpis", 1], ["#chart-bk-accept", 2]] },
   // ---- команда ----
   { name: "schedule", url: "schedule/", clip: "#sc-panel-week", maxHeight: 820, marks: [["#sc-week-label", 1], ["#sc-gridwrap", 2], ["#sc-side", 3]] },
+  { name: "finance", url: "finance/", clip: "#gr-sheet", maxHeight: 1000, marks: [["#gr-hero", 1], ["#gr-bar", 2], ["#gr-levers", 3], ["#gr-reserve", 4]] },
   { name: "outsource-activity", url: "outsource/?tab=activity", clip: "#os-panel-activity", maxHeight: 900, marks: [["#os-act-kpis", 1], [".os-days", 2], ["#os-act-log", 3]] },
   { name: "outsource", url: "outsource/", before: tab("funnel"), clip: "#os-panel-funnel", maxHeight: 820, marks: [["#os-add-cand", 1], ["#os-todo", 2], ["#os-board", 3]] },
   { name: "monitor", url: () => `monitor/?view=sc&date=${prevWorkday()}`, clip: "main", maxHeight: 1200, marks: [["#mn-kpis", 1], ["#mn-attn", 2], ["#mn-timeline", 3], ["#mn-summary", 4]] },

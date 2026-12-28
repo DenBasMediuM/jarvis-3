@@ -105,7 +105,8 @@ for (const s of SHOTS.filter((x) => !only.length || only.includes(x.name))) {
     // снимки «Отзывы» / «Дебиторка» витрина берёт из облака — отдаём тот же обезличенный docs/<name>/data.json
     const snap = u.pathname.match(/^\/snapshot\/([a-z_]+)$/);
     if (snap) {
-      const body = data[path.join(DOCS, snap[1], "data.json")];
+      const mock = mocks[`GET ${u.pathname}`]; // снимок без data.json («Финансы») — демо из mocks/
+      const body = data[path.join(DOCS, snap[1], "data.json")] || (mock ? JSON.stringify(await mock({ url: u })) : null);
       return route.fulfill({ status: body ? 200 : 404, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: body || '{"ok":false,"error":"no_snapshot"}' });
     }
     const key = `${req.method()} ${u.pathname}`;

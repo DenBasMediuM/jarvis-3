@@ -404,6 +404,7 @@ def build_snapshot(
         "outsource_table": out_table,
         "plan": plan_public,
         "full_power": full_power,
+        "decisions": list(cfg.get("decisions") or []),
         "quality": data_quality(cur_orders, {k: v for k, v in profit_m.items() if k == cur_key},
                                 loaded_at=max(loaded) if loaded else None),
         "orders_complete": {k: bool(v.get("complete", True)) for k, v in orders_cache.items()},
@@ -443,6 +444,8 @@ def validate_config(body: dict[str, Any]) -> dict[str, Any]:
             "yellow": num((body.get("thresholds") or {}).get("yellow")) or 0.75,
         },
         "full_power": {k: int(v) for k, v in ((body.get("full_power") or {}).items()) if k in LEVERS and v not in (None, "")},
+        "decisions": [x for x in (str(v).strip() for v in (body.get("decisions") if isinstance(body.get("decisions"), list)
+                                                             else re.split(r"\n", str(body.get("decisions") or "")))) if x][:10],
     }
     profit = (body.get("plan") or {}).get("profit") or {}
     out["plan"]["profit"] = {k: twelve(profit.get(k)) for k in PROFIT_ROWS}

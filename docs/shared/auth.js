@@ -3,7 +3,7 @@
   const SESSION_KEY = "jarvis.vitrine.session";
   // Cloudflare Worker модуля «Улучшения» (серверная проверка пароля + заявки)
   const FEEDBACK_URL = "https://jarvis-feedback.isaev-denis-igorevih.workers.dev";
-  const FEEDBACK_V = "20261227-cal1";
+  const FEEDBACK_V = "20261228-growth1";
   // Зафиксировать базу при загрузке скрипта: currentScript пуст в DOMContentLoaded.
   const scriptBase = (() => {
     try {
@@ -383,7 +383,7 @@
       items: [
         { id: "processes.debt", path: "vyrobotka/?tab=debt", tab: "debt", label: "Дебиторка", text: "долги и решения по ним" },
         { id: "processes.branch_kpi", path: "vyrobotka/?tab=branch_kpi", tab: "branch_kpi", label: "КПД филиалов", text: "выручка и возвраты по филиалам" },
-        { id: "finance", path: "finance/", label: "Финансы", text: "раздел в подготовке", soon: true },
+        { id: "finance", path: "finance/", label: "Финансы", text: "карта роста прибыли" },
       ],
     },
     {
