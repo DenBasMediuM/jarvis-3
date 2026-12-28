@@ -202,3 +202,5 @@ def test_build_snapshot_has_no_cash_lines_or_contractors():
     assert snap["breakdowns"]["ytd"]["engineer"][0]["name"] == "Мастер"
     assert snap["breakdowns"]["month"]["engineer"] == []  # 1 февраля заказов месяца ещё нет
     assert len(snap["months"]) == 2  # январь + текущий февраль
+    assert snap["view"]["state"] == "green" and snap["view"]["ytd"]["months"] == 1  # 1 февраля: январь закрыт, 2000 при плане 1000
+    assert snap["prev"]["profit"] == [None] * 12  # прошлого года в кэше нет

@@ -238,3 +238,67 @@ def test_clean_person_strips_date_and_doubling():
     assert clean_person("Петренко Олена Петренко... 24 Дек.") == "Петренко Олена"
     assert clean_person("Мастер Один") == "Мастер Один"
     assert clean_person("") == ""
+
+
+# ── сравнение с прошлым годом ─────────────────────────────────────────────────
+from modules.growth.compute import profit_to_day, year_view  # noqa: E402
+
+
+def _cash(id_, d, income=0, expense=0, cat="Аренда"):
+    return {"id": str(id_), "date_iso": d, "movement": f"{id_}, 1 Янв. Касса А ← x", "category": cat,
+            "contractor": "", "income": income, "expense": expense}
+
+
+def test_profit_to_day_counts_only_up_to_the_day():
+    cfg = {"cashboxes": ["Касса А"], "owner_contractors": [], "excluded_cashboxes": []}
+    rows = [_cash(1, "2026-04-03", expense=60000), _cash(2, "2026-04-10", income=50000, cat="Оплата за товар"),
+            _cash(3, "2026-04-20", income=70000, cat="Оплата за товар")]
+    assert profit_to_day(rows, cfg, "2026-04", 15) == -10000
+    assert profit_to_day(rows, cfg, "2026-04", 30) == 60000
+
+
+def _view(today, profit_months, prev_profit, prev_to_day=None, lever_money=None):
+    plan = {"base": [100] * 12, "diag": [10] * 12}
+    cfg = {"plan": {"profit": {k: [v * 1000 for v in arr] for k, arr in plan.items()},
+                    "diag_per_day": [1000] * 12, "refusal_rate": [0.35] + [0.3] * 11},
+           "thresholds": {"green": 0.95, "yellow": 0.75}}
+    pstatus = profit_status({f"2027-{m:02d}": {"profit": p, "remainder": 0} for m, p in profit_months.items()},
+                            cfg, 2027, today)
+    months_out = [{"month": m, "levers": {"diag": {"money": (lever_money or {}).get(m), "fact": 1, "color": "green"}}}
+                  for m in profit_months]
+    prev = {"profit": prev_profit, "levers": {"refusals": [0.36] * 12}, "closed": [100] * 12}
+    return year_view(pstatus=pstatus, months_out=months_out, prev=prev, prev_to_day=prev_to_day, cfg=cfg,
+                     year=2027, today=today)
+
+
+def test_year_view_before_year_has_plan_and_prev_year_levels():
+    v = _view(date(2026, 12, 29), {}, [80000] * 12)
+    assert v["state"] == "before_year"
+    assert v["plan_total"] == 110000 * 12 and v["prev_total"] == 80000 * 12
+    ref = next(x for x in v["levers"] if x["key"] == "refusals")
+    assert ref["prev"] == 0.36 and ref["prev_is_year"] and ref["target"] == 0.3
+
+
+def test_year_view_judges_year_by_closed_months_and_month_against_prev_year_same_day():
+    # три закрытых месяца по 120 тыс. при плане 110 → в плане; апрель на 15-е: 20 тыс., в 2026 на эту дату 5
+    v = _view(date(2027, 4, 15), {1: 120000, 2: 120000, 3: 120000, 4: 20000}, [90000] * 12, prev_to_day=5000,
+              lever_money={1: 15000, 2: 5000, 3: 10000})
+    assert v["state"] == "green" and v["ytd"]["months"] == 3
+    assert v["ytd"]["fact"] == 360000 and v["ytd"]["plan"] == 330000 and v["ytd"]["prev"] == 270000
+    assert round(v["ytd"]["vs_prev"], 4) == round(360 / 270 - 1, 4)
+    m = v["month"]
+    assert m["method"] == "prev_year"
+    # план на сегодня = 2026 на эту дату + (план − 2026 за месяц) × половина месяца
+    assert m["plan_to_date"] == 5000 + (110000 - 90000) * 0.5
+    # прогноз = 2026 за месяц + нынешний прирост к 2026, растянутый на месяц
+    assert m["projection"] == 90000 + (20000 - 5000) / 0.5
+    diag = next(x for x in v["levers"] if x["key"] == "diag")
+    assert diag["gap_ytd"] == (15000 - 10000) + (5000 - 10000) + (10000 - 10000)
+    assert v["ytd"]["other_gap"] == 30000 - diag["gap_ytd"]
+
+
+def test_year_view_first_days_of_month_are_not_judged():
+    v = _view(date(2027, 2, 3), {1: 100000, 2: -40000}, [90000] * 12, prev_to_day=-50000)
+    assert v["month"]["early"] and v["month"]["projection"] is None and v["month"]["color"] is None
+    assert v["state"] == "yellow"  # январь 100 из 110 = 91%
+    assert all(x["color"] is None for x in v["levers"])

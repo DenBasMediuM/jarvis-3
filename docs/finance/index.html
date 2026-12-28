@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../shared/styles.css?v=20261225-home2" />
-  <link rel="stylesheet" href="./styles.css?v=20261228-growth1" />
-  <script src="../shared/auth.js?v=20261228-growth1"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261229-growth2" />
+  <script src="../shared/auth.js?v=20261229-growth2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script src="./app.js?v=20261228-growth1" defer></script>
+  <script src="./app.js?v=20261229-growth2" defer></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const auth = window.JarvisVitrineAuth;
@@ -36,7 +36,7 @@
     <header class="mod-top">
       <div>
         <h1>Финансы</h1>
-        <p class="mod-sub">Карта роста прибыли: где мы сейчас, к чему стремимся и успеваем ли</p>
+        <p class="mod-sub">Карта роста прибыли: успеваем ли за планом, чем этот год лучше или хуже прошлого и почему</p>
       </div>
       <div class="mod-meta" id="gr-meta">Загрузка…</div>
     </header>
@@ -44,6 +44,48 @@
     <div class="gr-banner" id="gr-banner" hidden></div>
 
     <main class="stack gr-main" id="gr-main" hidden>
+      <section class="gr-verdict" id="gr-verdict"></section>
+
+      <div class="gr-cards" id="gr-cards"></div>
+
+      <div class="gr-two">
+        <article class="card" id="gr-why"></article>
+        <article class="card" id="gr-cum-card">
+          <div class="gr-card-head">
+            <h3>Прибыль: прошлый год, план и факт</h3>
+            <div class="gr-seg" id="gr-cum-seg">
+              <button type="button" data-v="cum" class="is-active">нарастающим итогом</button>
+              <button type="button" data-v="month">по месяцам</button>
+            </div>
+          </div>
+          <p class="card-sub" id="gr-cum-sub"></p>
+          <div class="gr-chart-wrap"><canvas id="gr-cum"></canvas></div>
+          <div id="gr-remainder"></div>
+        </article>
+      </div>
+
+      <article class="card" id="gr-lever-table"></article>
+
+      <div class="gr-two gr-two-even">
+        <article class="card" id="gr-rates-card">
+          <div class="gr-card-head">
+            <h3>Отказы и пустые квитанции по месяцам</h3>
+            <div class="gr-seg" id="gr-rates-seg">
+              <button type="button" data-v="refusal_rate" class="is-active">отказы</button>
+              <button type="button" data-v="empty_rate">пустые квитанции</button>
+            </div>
+          </div>
+          <p class="card-sub" id="gr-rates-sub"></p>
+          <div class="gr-chart-wrap"><canvas id="gr-rates"></canvas></div>
+        </article>
+        <article class="card" id="gr-checks"></article>
+      </div>
+
+      <article class="card" id="gr-breakdown"></article>
+
+      <article class="card" id="gr-outsource"></article>
+
+      <h2 class="gr-section-title" id="gr-plan-title">План на год</h2>
       <section class="card gr-sheet" id="gr-sheet">
         <div class="gr-hero" id="gr-hero"></div>
         <div class="gr-body">
@@ -56,23 +98,6 @@
           <p class="gr-foot" id="gr-foot"></p>
         </div>
       </section>
-
-      <div class="gr-two">
-        <article class="card" id="gr-profit-card">
-          <h3>Прибыль по месяцам</h3>
-          <p class="card-sub">План (светлый) и факт (тёмный), тыс. грн. Текущий месяц — факт на сегодня и пунктиром пересчёт на полный месяц.</p>
-          <div class="gr-chart-wrap"><canvas id="gr-profit"></canvas></div>
-          <div id="gr-remainder"></div>
-        </article>
-        <article class="card" id="gr-forecast"></article>
-      </div>
-
-      <article class="card" id="gr-breakdown"></article>
-
-      <div class="gr-two">
-        <article class="card" id="gr-outsource"></article>
-        <article class="card" id="gr-checks"></article>
-      </div>
 
       <p class="gr-quality" id="gr-quality"></p>
     </main>

@@ -638,3 +638,195 @@ def profit_status(profit_m: dict[str, dict[str, Any]], cfg: dict[str, Any], year
         "base_avg": _const(cfg, "base_profit_avg"),
         "forecast": forecast_year(fact_full, plan, last_full_month=last_full),
     }
+
+
+# ── Сравнение с прошлым годом и «почему» ─────────────────────────────────────
+
+LEVER_PLAN_KEYS = {"diag": "diag_per_day", "refusals": "refusal_rate", "zero_pay": "empty_rate",
+                   "warranty": "warranty_share", "outsource": "outsource_active", "point": "point_per_day"}
+LOWER_BETTER = ("refusals", "zero_pay")
+UNTRACKED = ("warranty", "point")  # в Gincore не отмечаются: факта и денег нет
+EARLY_DAYS = 5  # первые дни месяца: прибыль по кассам ещё не показательна (аренда, зарплаты в начале месяца)
+
+
+def profit_to_day(rows: Iterable[dict[str, Any]], cfg: dict[str, Any], key: str, day: int) -> float | None:
+    """Прибыль месяца key (ГГГГ-ММ) с 1-го по day-е число включительно — для сравнения «на эту же дату»."""
+    sel = []
+    for r in rows:
+        d = str(r.get("date_iso") or "")
+        if d.startswith(key + "-") and d[8:10].isdigit() and int(d[8:10]) <= day:
+            sel.append(r)
+    m = profit_by_month(sel, cfg).get(key)
+    return m["profit"] if m else None
+
+
+def _sum(values: Iterable[float | None]) -> float:
+    return float(sum(v for v in values if v is not None))
+
+
+def year_view(
+    *,
+    pstatus: dict[str, Any],
+    months_out: list[dict[str, Any]],
+    prev: dict[str, Any],
+    prev_to_day: float | None,
+    cfg: dict[str, Any],
+    year: int,
+    today: date,
+) -> dict[str, Any]:
+    """Ответ на «успеваем или нет и почему»: год, месяц и рычаги против плана и прошлого года.
+
+    Оценка года — по закрытым месяцам (прибыль по кассам внутри месяца неровная). Текущий месяц сравнивается
+    с прошлым годом на ту же дату. Деньги рычагов: факт минус план на сегодня; «остальное» — разница прибыли,
+    которую рычаги не объясняют (обычная работа, сезон, расходы, неотслеживаемые рычаги).
+    """
+    plan_profit = (cfg.get("plan") or {}).get("profit") or {}
+    prev_profit = list(prev.get("profit") or [None] * 12)
+    plan_total = _sum(_sum((plan_profit.get(k) or [])) for k in plan_profit)
+    out: dict[str, Any] = {
+        "plan_total": round(plan_total, 2),
+        "prev_total": round(_sum(prev_profit), 2) if any(v is not None for v in prev_profit) else None,
+        "prev_year": year - 1,
+    }
+    started = [m for m in range(1, 13) if month_fraction(year, m, today) > 0]
+    if not started:
+        out["state"] = "before_year"
+        out["levers"] = [_lever_row(lk, cfg, prev, None, {}, year, today, [], early=False) for lk in LEVERS]
+        return out
+    pm = {x["month"]: x for x in pstatus.get("months") or []}
+    full = [m for m in started if month_fraction(year, m, today) == 1.0]
+    cur = started[-1]
+    frac = month_fraction(year, cur, today)
+    running = 0 < frac < 1
+    days = calendar.monthrange(year, cur)[1]
+    early = running and today.day <= EARLY_DAYS
+
+    ytd_fact = _sum(pm[m]["fact"] for m in full)
+    ytd_plan = _sum(pm[m]["plan"] for m in full)
+    ytd_prev = _sum(prev_profit[m - 1] for m in full)
+    ytd_done = completion(ytd_fact, ytd_plan) if full else None
+    out["ytd"] = {
+        "months": len(full),
+        "fact": round(ytd_fact, 2),
+        "plan": round(ytd_plan, 2),
+        "prev": round(ytd_prev, 2),
+        "done": ytd_done,
+        "color": status_color(ytd_done, cfg),
+        "vs_prev": round(ytd_fact / ytd_prev - 1, 4) if full and ytd_prev > 0 else None,
+    }
+    c = pm.get(cur) or {}
+    prev_full = prev_profit[cur - 1]
+    fact_m, plan_m = c.get("fact"), c.get("plan")
+    prev_td = prev_to_day if running else prev_full
+    # Прибыль по кассам внутри месяца неровная (аренда, зарплаты — в начале), поэтому «план на сегодня» —
+    # прошлый год на эту же дату + запланированный прирост к прошлому году, растянутый ровно по дням;
+    # прогноз месяца — прошлый год за месяц + нынешний прирост к прошлому году, растянутый на весь месяц.
+    if running and None not in (prev_td, prev_full, plan_m):
+        plan_td = prev_td + (plan_m - prev_full) * frac
+        proj = prev_full + (fact_m - prev_td) / frac if fact_m is not None and not early else None
+        method = "prev_year"
+    else:
+        plan_td = c.get("plan_to_date")
+        proj = c.get("fact_full_month") if not early else None
+        method = "linear" if running else "full"
+    m_done = completion(proj, plan_m) if proj is not None and plan_m else None
+    out["month"] = {
+        "month": cur,
+        "running": running,
+        "day": today.day if running else days,
+        "days": days,
+        "early": early,
+        "fact": fact_m,
+        "plan": plan_m,
+        "plan_to_date": round(plan_td, 2) if plan_td is not None else None,
+        "projection": round(proj, 2) if proj is not None else None,
+        "method": method,
+        "prev_full": prev_full,
+        "prev_to_date": prev_td,
+        "done": m_done,
+        "color": status_color(m_done, cfg),
+    }
+    out["state"] = out["ytd"]["color"] if full else "first_month"
+
+    # рычаги: 2026 → сейчас → цель, и деньги против плана
+    by_month = {mo["month"]: mo for mo in months_out}
+    levers = [_lever_row(lk, cfg, prev, cur, by_month, year, today, full, early=early) for lk in LEVERS]
+    gaps_month = _sum(x["gap_month"] for x in levers if x["tracked"])
+    gaps_ytd = _sum(x["gap_ytd"] for x in levers if x["tracked"])
+    out["levers"] = levers
+    m_gap = (fact_m - plan_td) if None not in (fact_m, plan_td) else None
+    out["month"]["gap"] = round(m_gap, 2) if m_gap is not None else None
+    out["month"]["other_gap"] = round(m_gap - gaps_month, 2) if m_gap is not None else None
+    out["ytd"]["gap"] = round(ytd_fact - ytd_plan, 2) if full else None
+    out["ytd"]["other_gap"] = round(ytd_fact - ytd_plan - gaps_ytd, 2) if full else None
+    return out
+
+
+def _prev_year_value(lk: str, prev: dict[str, Any]) -> float | None:
+    """Значение рычага за весь прошлый год: доли — средневзвешенные по закрытым заказам, прочее — среднее."""
+    arr = (prev.get("levers") or {}).get(lk) or []
+    if lk in LOWER_BETTER:
+        closed = prev.get("closed") or [None] * 12
+        pairs = [(v, c) for v, c in zip(arr, closed) if v is not None and c]
+        n = sum(c for _, c in pairs)
+        return round(sum(v * c for v, c in pairs) / n, 4) if n else None
+    vals = [v for v in arr if v is not None]
+    return round(sum(vals) / len(vals), 2) if vals else None
+
+
+def _lever_row(
+    lk: str,
+    cfg: dict[str, Any],
+    prev: dict[str, Any],
+    cur: int | None,
+    by_month: dict[int, dict[str, Any]],
+    year: int,
+    today: date,
+    full: list[int],
+    *,
+    early: bool,
+) -> dict[str, Any]:
+    """Строка таблицы рычагов: прошлый год → сейчас → план месяца → цель года, деньги против плана."""
+    arr = list((cfg.get("plan") or {}).get(LEVER_PLAN_KEYS[lk]) or [])
+    vals = [v for v in arr if v is not None]
+    money_plan = ((cfg.get("plan") or {}).get("profit") or {}).get(lk) or []
+    lv = ((by_month.get(cur) or {}).get("levers") or {}).get(lk) or {} if cur else {}
+
+    def plan_money(m: int) -> float | None:
+        v = money_plan[m - 1] if len(money_plan) >= m else None
+        return None if v is None else v * month_fraction(year, m, today)
+
+    tracked = lk not in UNTRACKED  # аутсорс без данных за месяц — отслеживается, просто пусто
+    gap_m = None
+    if cur and lv.get("money") is not None and plan_money(cur) is not None:
+        gap_m = lv["money"] - plan_money(cur)
+    gap_y = None
+    for m in full:
+        mv = (((by_month.get(m) or {}).get("levers") or {}).get(lk) or {}).get("money")
+        pmv = plan_money(m)
+        if mv is not None and pmv is not None:
+            gap_y = (gap_y or 0.0) + mv - pmv
+    prev_arr = (prev.get("levers") or {}).get(lk) or [None] * 12
+    plan_cur = (arr[cur - 1] if cur and len(arr) >= cur else None) if cur else (arr[0] if arr else None)
+    return {
+        "key": lk,
+        "tracked": tracked,
+        "lower_better": lk in LOWER_BETTER,
+        "prev": prev_arr[cur - 1] if cur else _prev_year_value(lk, prev),
+        "prev_is_year": cur is None,
+        "fact": lv.get("fact"),
+        "plan": lv.get("plan", plan_cur),
+        "start": (vals[0] if vals else None) if lk in LOWER_BETTER else 0.0,
+        "target": vals[-1] if vals else None,
+        "done": lv.get("done"),
+        "color": None if early else lv.get("color"),
+        "trend": lv.get("trend"),
+        "not_launched": bool(lv.get("not_launched")),
+        "no_data": lv.get("no_data") if lv else (None if tracked else "не отмечается в Gincore"),
+        "money": lv.get("money"),
+        "money_plan": round(plan_money(cur), 2) if cur and plan_money(cur) is not None else None,
+        "gap_month": round(gap_m, 2) if gap_m is not None else None,
+        "gap_ytd": round(gap_y, 2) if gap_y is not None else None,
+        "plan_year_money": round(_sum(money_plan), 2),
+        "issues": len(lv.get("issues") or []) if lk == "diag" else None,
+    }

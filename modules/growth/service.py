@@ -39,9 +39,11 @@ from modules.growth.compute import (
     order_metrics,
     profit_by_month,
     profit_status,
+    profit_to_day,
     repaired_unpaid,
     reserve_block,
     trend,
+    year_view,
 )
 
 log = logging.getLogger(__name__)
@@ -382,9 +384,55 @@ def build_snapshot(
     cur_orders = (orders_cache.get(cur_key) or {}).get("rows") or [] if cur_key else []
     ytd_orders = [r for k, v in orders_cache.items() if k.startswith(f"{year}-") for r in v.get("rows") or []]
 
-    def bd(orders: list[dict[str, Any]]) -> dict[str, Any]:
-        # один список на разрез (в строке обе доли), от худшего по отказам; витрина пересортирует по пустым
-        return {by: breakdown(orders, by, red_above=red) for by in ("engineer", "accepter", "channel", "category")}
+    # прошлый год — для сравнения «2026 → план → факт»
+    py = year - 1
+    work_days = float((cfg.get("constants") or {}).get("work_days") or 25)
+    prev_orders = [monthly_orders.get(month_key(py, m)) for m in range(1, 13)]
+
+    def prev_diag(m: int) -> float | None:
+        if diag_cases is None:
+            return None
+        return round(diag_month(diag_cases, py, m, None)["revenue"] / work_days, 2)
+
+    prev = {
+        "profit": [(profit_m.get(month_key(py, m)) or {}).get("profit") for m in range(1, 13)],
+        "refusal_rate": [(o or {}).get("refusal_rate") for o in prev_orders],
+        "empty_rate": [(o or {}).get("empty_rate") for o in prev_orders],
+        "closed": [(o or {}).get("closed") for o in prev_orders],
+    }
+    prev["levers"] = {
+        "diag": [prev_diag(m) for m in range(1, 13)],
+        "refusals": prev["refusal_rate"],
+        "zero_pay": prev["empty_rate"],
+        "outsource": [(out_months.get(month_key(py, m)) or {}).get("active") for m in range(1, 13)],
+        "warranty": [None] * 12,
+        "point": [None] * 12,
+    }
+    prev_to_day = None
+    cur_m = months_out[-1]["month"] if months_out else None
+    if cur_m and 0 < month_fraction(year, cur_m, today) < 1:
+        day = min(today.day, calendar.monthrange(py, cur_m)[1])
+        prev_to_day = profit_to_day(rows, cfg, month_key(py, cur_m), day)
+    view = year_view(pstatus=pstatus, months_out=months_out, prev=prev, prev_to_day=prev_to_day, cfg=cfg,
+                     year=year, today=today)
+
+    def bd(orders: list[dict[str, Any]], prev_list: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        # один список на разрез (в строке обе доли), от худшего по отказам; витрина пересортирует по пустым;
+        # prev_* — те же доли у того же человека / канала за тот же период прошлого года
+        out = {}
+        for by in ("engineer", "accepter", "channel", "category"):
+            rows_b = breakdown(orders, by, red_above=red)
+            if prev_list is not None:
+                pmap = {x["name"]: x for x in breakdown(prev_list, by)}
+                for x in rows_b:
+                    px = pmap.get(x["name"]) or {}
+                    x["prev_refusal_rate"] = px.get("refusal_rate")
+                    x["prev_empty_rate"] = px.get("empty_rate")
+            out[by] = rows_b
+        return out
+
+    prev_month_orders = (orders_cache.get(month_key(py, cur_m)) or {}).get("rows") or [] if cur_m else []
+    prev_ytd_orders = [r for m in range(1, (cur_m or 0) + 1) for r in (orders_cache.get(month_key(py, m)) or {}).get("rows") or []]
 
     loaded = [v.get("fetched_at") for v in list(cash_cache.values()) + list(orders_cache.values()) if v.get("fetched_at")]
     plan_public = {k: (cfg.get("plan") or {}).get(k) for k in PLAN_FIELDS}
@@ -399,7 +447,9 @@ def build_snapshot(
         "profit_months": {k: {kk: v.get(kk) for kk in ("revenue", "expenses", "owners", "profit", "remainder")}
                           for k, v in sorted(profit_m.items())},
         "months": months_out,
-        "breakdowns": {"month": bd(cur_orders), "ytd": bd(ytd_orders)},
+        "breakdowns": {"month": bd(cur_orders, prev_month_orders), "ytd": bd(ytd_orders, prev_ytd_orders)},
+        "prev": {k: prev[k] for k in ("profit", "refusal_rate", "empty_rate", "closed")},
+        "view": view,
         "repaired_unpaid": repaired_unpaid(cur_orders)[:200],
         "outsource_table": out_table,
         "plan": plan_public,
