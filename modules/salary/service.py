@@ -1,7 +1,8 @@
 """Сервис «Зарплаты мастеров» (Финансы).
 
 Данные — только в локальной базе Jarvis (settings), в репозиторий и на витрину не уходят:
-- salary_config — группа Telegram, статья зарплат Gincore, мастера (схема, ставка, контрагент, папка Drive);
+- salary_config — группа Telegram, статья зарплат Gincore, мастера (схема, ставка, контрагент, папка Drive),
+  period_overrides — период, выбранный вручную для сообщения Али с ошибочным заголовком;
 - salary_recounts — зафиксированные пересчёты (первый — стартовая точка из таблицы Дениса);
 - salary_import — история чата до подключения бота (вставленный текст);
 - salary_draft — последний расчёт по кнопке «Пересчитать» (не зафиксирован).
@@ -19,6 +20,7 @@ from modules.masters_kpi.config import ROOT_FOLDER_ID
 from modules.masters_kpi.drive import MIME_XLSX, MastersDriveClient, SHEETS_API
 from modules.salary.chat import (
     extract_entries,
+    is_period_key,
     latest_amounts,
     local_date,
     norm_name,
@@ -26,6 +28,8 @@ from modules.salary.chat import (
     period_end,
     period_label,
     period_of_date,
+    repeated_reports,
+    repeated_text,
 )
 from modules.salary.ledger import compute_recount, not_master, split_payouts, stavka_rows, stavka_text, table_text
 from modules.salary.reports import check_amount, name_date, parse_report, periods_from_reports
@@ -43,6 +47,7 @@ CHECK_DAYS = 45             # отчёты мастеров: периоды и �
 MAX_FILES_PER_MASTER = 6
 READ_PAUSE_S = 1.1          # пауза между чтениями файлов (лимит Sheets 60 в минуту)
 MESSAGES_SINCE = "2026-01-01T00:00:00Z"
+REPORTS_SHOWN = 12          # блок «Отчёты Али»: последние сообщения-отчёты с выбором периода
 
 RECOUNT_FIELDS = (
     "id", "kind", "at", "committed_at", "tx_from", "rows", "stavka", "unmatched", "unknown", "unresolved", "warnings",
@@ -68,6 +73,7 @@ def draft_problems(draft: dict[str, Any], periods: list[str]) -> list[str]:
         out.append(f"ответов без периода: {len(draft['unresolved'])}")
     if draft.get("unmatched"):
         out.append("выплаты без мастера: " + ", ".join(sorted({x.get("contractor") or "без контрагента" for x in draft["unmatched"]})))
+    out += [repeated_text(x) for x in draft.get("repeated") or []]
     out += list(draft.get("warnings") or [])
     for r in draft.get("rows") or []:
         check = set(periods) | {x["period"] for x in r.get("added_items") or []}
@@ -179,7 +185,31 @@ class SalaryService:
         cfg.setdefault("category_id", DEFAULT_CATEGORY_ID)
         cfg.setdefault("masters", [])
         cfg.setdefault("not_masters", [])
+        cfg.setdefault("period_overrides", {})
         return cfg
+
+    @staticmethod
+    def _extract(msgs: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]:
+        return extract_entries(msgs, cfg["masters"], cfg.get("period_overrides") or {})
+
+    async def set_period(self, key: str, period: str | None) -> dict[str, Any]:
+        """Период для сообщения Али вручную (None — как в заголовке) и пересчёт."""
+        key = str(key or "").strip()
+        if not key:
+            raise ValueError("Не указано сообщение")
+        if period and not is_period_key(period):
+            raise ValueError(f"Неверный период: {period}")
+        cfg = await self.get_config()
+        overrides = dict(cfg.get("period_overrides") or {})
+        if period:
+            overrides[key] = period
+        else:
+            overrides.pop(key, None)
+        cfg["period_overrides"] = overrides
+        await self.db.set_setting(CONFIG_KEY, cfg)
+        if not await self.list_recounts():
+            return {"ok": True, "started": False}
+        return await self.recount()
 
     async def save_settings(
         self, chat_id: Any = None, category_id: Any = None, not_masters: list[str] | str | None = None
@@ -220,7 +250,7 @@ class SalaryService:
             raise ValueError("Не нашёл сообщений: нужен текст вида «[18.12.2026 18:53] Аля: ЗВІТ 09-15 …»")
         await self.db.set_setting(IMPORT_KEY, msgs)
         cfg = await self.get_config()
-        parsed = extract_entries(msgs, cfg["masters"])
+        parsed = self._extract(msgs, cfg)
         return {
             "messages": len(msgs),
             "entries": len(parsed["entries"]),
@@ -280,7 +310,7 @@ class SalaryService:
         cfg = await self.get_config()
         warnings: list[str] = []
         msgs = await self._messages(warnings)
-        parsed = extract_entries(msgs, cfg["masters"])
+        parsed = self._extract(msgs, cfg)
         known = {m["id"] for m in cfg["masters"]}
         clean_totals = {k: float(v or 0) for k, v in (totals or {}).items() if k in known}
         rec = {
@@ -430,10 +460,14 @@ class SalaryService:
             return "пропущено: нет стартовой точки"
         prev = recs[-1]
         msgs = await self._messages([])
-        periods = new_periods(prev, extract_entries(msgs, cfg["masters"])["entries"], cfg["masters"])
-        if not periods:
+        parsed = self._extract(msgs, cfg)
+        periods = new_periods(prev, parsed["entries"], cfg["masters"])
+        repeated = repeated_reports(parsed, since=prev["at"])
+        if not periods and not repeated:
             return "новых отчётов Али нет"
-        labels = ", ".join(f"ЗВІТ {period_label(p)}" for p in periods)
+        labels = ", ".join(
+            [f"ЗВІТ {period_label(p)}" for p in periods] + [f"повторный ЗВІТ {period_label(x['period'])}" for x in repeated]
+        )
         draft = await self.build_draft(today=today)
         await self.db.set_setting(DRAFT_KEY, draft)
         problems = draft_problems(draft, periods)
@@ -473,7 +507,7 @@ class SalaryService:
 
         await self._set_sync(message="Сообщения Али…")
         msgs = await self._messages(warnings)
-        parsed = extract_entries(msgs, masters)
+        parsed = self._extract(msgs, cfg)
         current = latest_amounts(parsed["entries"])
         no_report = {}
         for e in parsed["entries"]:
@@ -546,6 +580,12 @@ class SalaryService:
             "unknown": parsed["unknown"],
             "unresolved": parsed["unresolved"],
             "warnings": warnings,
+            "repeated": repeated_reports(parsed, since=prev["at"]),
+            "reports": [
+                {**r, "label": period_label(r["period"]), "header_label": period_label(r["header"]) if r["header"] else None,
+                 "option_labels": {o: period_label(o) for o in r["options"]}}
+                for r in reversed(parsed["reports"][-REPORTS_SHOWN:])
+            ],
             "messages": len(msgs),
         }
 

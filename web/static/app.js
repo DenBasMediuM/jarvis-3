@@ -4921,7 +4921,7 @@ function salaryDetails(r) {
   if (r.added_items && r.added_items.length) {
     parts.push(
       `<div><b>Добавилось (сообщения Али):</b> ${r.added_items
-        .map((x) => `${escapeHtml(x.label)} — ${salaryMoney(x.amount)}${x.before ? ` (было ${salaryMoney(x.before)}, +${salaryMoney(x.delta)})` : ""}`)
+        .map((x) => `${escapeHtml(x.label)} — ${salaryMoney(x.amount)}${x.before ? ` (было ${salaryMoney(x.before)}, ${x.delta > 0 ? "+" : "−"}${salaryMoney(Math.abs(x.delta))})` : ""}`)
         .join("; ")}</div>`,
     );
   }
@@ -5000,8 +5000,50 @@ async function salaryAddNotMaster(name) {
   await salaryAction(() => salaryApi("/api/salary/settings", { method: "POST", body: { not_masters: [...cur, name] } }));
 }
 
+function salaryPeriodLabel(key, labels) {
+  return (labels && labels[key]) || key;
+}
+
+function salaryReports(d) {
+  const reps = d.reports || [];
+  if (!reps.length) return "";
+  const flagged = new Set((d.repeated || []).map((x) => x.key));
+  const rows = reps
+    .map((r) => {
+      const header = r.header ? `как в заголовке (${escapeHtml(r.header_label)})` : "как в заголовке";
+      const opts = [`<option value=""${r.forced ? "" : " selected"}>${header}</option>`]
+        .concat(
+          (r.options || []).map(
+            (o) => `<option value="${escapeHtml(o)}"${r.forced && r.period === o ? " selected" : ""}>${escapeHtml(salaryPeriodLabel(o, r.option_labels))}</option>`,
+          ),
+        )
+        .join("");
+      const text = String(r.text || "").replace(/\s+/g, " ").slice(0, 140);
+      return `<tr class="${flagged.has(r.key) ? "is-flagged" : ""}"><td>${salaryDate(r.at)}</td><td>${escapeHtml(text)}</td><td><select class="salary-period" data-key="${escapeHtml(r.key)}">${opts}</select>${r.forced ? ' <span class="salary-hint">выбрано вручную</span>' : ""}</td></tr>`;
+    })
+    .join("");
+  return `<details class="salary-box" id="salary-reports"${flagged.size ? " open" : ""}><summary>Отчёты Али — за какой период считать</summary>
+    <p class="salary-caption">Если Аля ошиблась в заголовке «ЗВІТ …», выберите правильный период — ответы на это сообщение пойдут туда же, расчёт обновится. Выбор хранится только в Jarvis.</p>
+    <table class="salary-table"><thead><tr><th>Когда</th><th>Сообщение</th><th>Период</th></tr></thead><tbody>${rows}</tbody></table></details>`;
+}
+
 function salaryIssues(d) {
   const out = [];
+  if (d.repeated && d.repeated.length) {
+    const labels = Object.assign({}, ...(d.reports || []).map((r) => r.option_labels || {}));
+    out.push(
+      `<div class="salary-issue is-strong"><b>Повторный отчёт за уже учтённый период</b> — похоже, ошибка в заголовке. Не фиксируйте расчёт, пока не проверите:<ul>${d.repeated
+        .map((x) => {
+          const sug = salaryPeriodLabel(x.suggest, labels);
+          const cur = salaryPeriodLabel(x.period, labels);
+          return `<li>Отчёт от ${salaryDate(x.at)} озаглавлен «ЗВІТ ${escapeHtml(cur.slice(0, 5))}», но отчёт за ${escapeHtml(cur)} уже был ${salaryDate(x.first_at)}: суммы заменены у ${x.masters} мастеров.
+            <button type="button" class="salary-chip salary-set-period" data-key="${escapeHtml(x.key)}" data-period="${escapeHtml(x.suggest)}">Считать за ${escapeHtml(sug)}</button>
+            <button type="button" class="salary-chip salary-set-period" data-key="${escapeHtml(x.key)}" data-period="${escapeHtml(x.period)}">Это правда ${escapeHtml(cur)}</button>
+            <a href="#salary-reports">другой период…</a></li>`;
+        })
+        .join("")}</ul></div>`,
+    );
+  }
   if (d.unmatched && d.unmatched.length) {
     out.push(
       `<div class="salary-issue"><b>Выплаты без мастера (${d.unmatched.length})</b> — укажите контрагента в настройках мастера (иначе после фиксации они не попадут в таблицу) или добавьте в «Не мастера»:<ul>${d.unmatched
@@ -5051,6 +5093,7 @@ function renderSalary() {
     html += salaryTable(draft.rows, { withChecks: true });
     html += salaryStavka(draft.stavka);
     html += salaryIssues(draft);
+    html += salaryReports(draft);
   } else {
     html += `<p class="salary-caption">Последний пересчёт: ${salaryDate(last.at)}${last.kind === "start" ? " (стартовая точка)" : ""}. Нажмите «Пересчитать».</p>`;
     html += salaryTable(last.rows, { onlyTotal: last.kind === "start" });
@@ -5070,6 +5113,18 @@ function renderSalary() {
     }),
   );
   main.querySelectorAll(".salary-notmaster").forEach((b) => b.addEventListener("click", () => salaryAddNotMaster(b.dataset.name)));
+  const setPeriod = (key, period) =>
+    salaryAction(() => salaryApi("/api/salary/period", { method: "POST", body: { key, period: period || null } }));
+  main.querySelectorAll(".salary-set-period").forEach((b) => b.addEventListener("click", () => setPeriod(b.dataset.key, b.dataset.period)));
+  main.querySelectorAll(".salary-period").forEach((sel) => sel.addEventListener("change", () => setPeriod(sel.dataset.key, sel.value)));
+  main.querySelector('a[href="#salary-reports"]')?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const box = $("#salary-reports");
+    if (box) {
+      box.open = true;
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
   $("#salary-undo-btn")?.addEventListener("click", async () => {
     if (!confirm("Удалить последний пересчёт? Следующий расчёт пойдёт от предыдущего.")) return;
     await salaryAction(() => salaryApi("/api/salary/recounts/last", { method: "DELETE" }));

@@ -15,6 +15,8 @@ from modules.salary.chat import (
     parse_import_text,
     parse_lines,
     period_label,
+    repeated_reports,
+    repeated_text,
     resolve_period,
 )
 from modules.salary.ledger import compute_recount, match_payout, split_payouts, stavka_rows, stavka_text, table_text
@@ -90,6 +92,96 @@ def test_bot_reply_to_message_before_bot():
     got = {(e["master_id"], e["period"], e["amount"]) for e in parsed["entries"]}
     assert got == {("Бондар", "2026-12-16", 11000), ("Коваль", "2026-12-16", 500)}
     assert [u["key"] for u in parsed["unresolved"]] == ["tg7"]
+
+
+REPEATED_MSGS = [
+    {"key": "tg1", "at": "2026-12-18T10:00:00.000Z", "text": "ЗВІТ 09-15\nКоваль 7000\nБондар 6000"},
+    {"key": "tg2", "at": "2026-12-18T11:00:00.000Z", "text": "ЗВІТ 09-15\nМельник 500", "reply_to": "tg1"},
+    {"key": "tg3", "at": "2026-12-25T10:00:00.000Z", "text": "ЗВІТ 09-15\nКоваль 2500\nБондар 14000"},
+    {"key": "tg4", "at": "2026-12-29T10:00:00.000Z", "text": "Ткач 1200", "reply_to": "tg3"},
+]
+
+
+def test_repeated_report_and_manual_period():
+    """Новый «ЗВІТ 09-15» после уже учтённого 09-15 — предупреждение; период можно выбрать вручную."""
+    parsed = extract_entries(REPEATED_MSGS, MASTERS)
+    rep = repeated_reports(parsed, since="2026-12-24T09:00:00.000Z")
+    # досылка-ответ с заголовком (tg2) — не повтор; tg3 — повтор, вероятно 16-23.12
+    assert [(x["key"], x["period"], x["suggest"], x["masters"]) for x in rep] == [("tg3", "2026-12-09", "2026-12-16", 2)]
+    assert "16-23.12" in repeated_text(rep[0]) and "«ЗВІТ 09-15»" in repeated_text(rep[0])
+    assert latest_amounts(parsed["entries"])["Коваль"] == {"2026-12-09": 2500}
+    assert repeated_reports(parsed, since="2026-12-26T00:00:00.000Z") == []  # уже зафиксирован — не напоминаем
+
+    fixed = extract_entries(REPEATED_MSGS, MASTERS, {"tg3": "2026-12-16"})
+    a = latest_amounts(fixed["entries"])
+    assert a["Коваль"] == {"2026-12-09": 7000, "2026-12-16": 2500}
+    assert a["Ткач"] == {"2026-12-16": 1200}  # ответ на сообщение идёт в выбранный период
+    assert repeated_reports(fixed) == []
+    r3 = next(r for r in fixed["reports"] if r["key"] == "tg3")
+    assert r3["forced"] and r3["header"] == "2026-12-09" and {"2026-12-09", "2026-12-16", "2026-12-24"} <= set(r3["options"])
+    # «это правда 09-15» — подтверждение заголовка снимает предупреждение
+    assert repeated_reports(extract_entries(REPEATED_MSGS, MASTERS, {"tg3": "2026-12-09"})) == []
+
+
+def test_repeated_report_blocks_auto_and_manual_period_recounts():
+    class FakeGincore:
+        async def fetch_transactions(self, **kw):
+            return {"rows": []}
+
+    async def gincore():
+        return FakeGincore()
+
+    class FakeFb:
+        configured = True
+
+        async def get_tg_messages(self, chat_id, since=None):
+            return {"messages": [
+                {"message_id": int(m["key"][2:]), "at": m["at"], "text": m["text"],
+                 "reply_to": int(m["reply_to"][2:]) if m.get("reply_to") else None}
+                for m in REPEATED_MSGS
+            ]}
+
+    sent = []
+
+    async def send(text, **kw):
+        sent.append(text)
+
+    async def drive():
+        return {}
+
+    async def run():
+        db = FakeDb()
+        svc = SalaryService(db, gincore_client_factory=gincore, feedback_client_factory=FakeFb,
+                            drive_settings_factory=drive, send_message=send)
+        await svc.save_settings(chat_id="-100500", category_id="29")
+        k = (await svc.save_master({"name": "Коваль"}))["id"]
+        await svc.save_master({"name": "Бондар"})
+        await svc.create_baseline("2026-12-20T10:00", "2026-12-20", {k: 0})
+        msg = await svc.run_auto(today=date(2026, 12, 29))
+        assert "повторный ЗВІТ 09-15.12" in msg and "нужна проверка" in msg, msg
+        assert not sent and len(await svc.list_recounts()) == 1
+        draft = await db.get_setting("salary_draft")
+        assert draft["repeated"][0]["suggest"] == "2026-12-16"
+        assert {x["name"]: x["added"] for x in draft["rows"]}["Коваль"] == 2500 - 7000
+        assert [r["key"] for r in draft["reports"]] == ["tg3", "tg2", "tg1"] and draft["reports"][0]["label"] == "09-15.12"
+
+        try:
+            await svc.set_period("tg3", "2026-12-17")
+            raise AssertionError("неверный период")
+        except ValueError:
+            pass
+        res = await svc.set_period("tg3", "2026-12-16")
+        assert res["started"]
+        await svc._task
+        draft = await db.get_setting("salary_draft")
+        assert draft["repeated"] == []
+        assert {x["name"]: x["added"] for x in draft["rows"]}["Коваль"] == 2500
+        assert (await svc.get_config())["period_overrides"] == {"tg3": "2026-12-16"}
+        await svc.set_period("tg3", None)
+        await svc._task
+        assert (await svc.get_config())["period_overrides"] == {}
+
+    asyncio.run(run())
 
 
 def test_report_blocks_and_checks():

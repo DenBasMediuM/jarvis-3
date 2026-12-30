@@ -90,6 +90,21 @@ def period_of_date(d: date) -> str:
     return period_key(d.year, d.month, d.day)
 
 
+def next_period(key: str) -> str:
+    return period_of_date(period_end(key) + timedelta(days=1))
+
+
+def prev_period(key: str) -> str:
+    return period_of_date(date.fromisoformat(key) - timedelta(days=1))
+
+
+def is_period_key(key: Any) -> bool:
+    try:
+        return date.fromisoformat(str(key)).day in PERIOD_STARTS
+    except ValueError:
+        return False
+
+
 def period_label(key: str) -> str:
     d = date.fromisoformat(key)
     return f"{d.day:02d}-{period_end(key).day:02d}.{d.month:02d}"
@@ -147,25 +162,55 @@ def parse_lines(text: str) -> list[dict[str, Any]]:
 # ---------- отчёты из сообщений ----------
 
 
-def extract_entries(messages: list[dict[str, Any]], masters: list[dict[str, Any]]) -> dict[str, Any]:
+def period_options(posted: date, header: str | None) -> list[str]:
+    """Периоды на выбор для сообщения-отчёта: текущий на дату сообщения и три прошлых (+ из заголовка и следующий за ним)."""
+    opts = [period_of_date(posted)]
+    for _ in range(3):
+        opts.append(prev_period(opts[-1]))
+    if header:
+        opts += [header, next_period(header)]
+    return sorted(set(opts), reverse=True)
+
+
+def extract_entries(
+    messages: list[dict[str, Any]], masters: list[dict[str, Any]], overrides: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Сообщения чата → строки отчётов.
 
     messages: {key, at (ISO UTC), text, reply_to (key) | None, reply_text | None}.
-    → {entries: [{master_id, period, amount|None, key, at, line}], unknown: [...], unresolved: [...]}
+    overrides: {key сообщения: период}, выбранный вручную (заголовок Али ошибочен) — ответы на него идут туда же.
+    → {entries: [{master_id, period, amount|None, key, at, line}], unknown: [...], unresolved: [...],
+       reports: [{key, at, text, header, period, forced, reply, options}] — сообщения с заголовком или выбранным периодом}
     Сообщение учитывается, если в нём есть заголовок периода или оно ответ на учтённое сообщение
     (или на текст с заголовком). Прочие сообщения (обсуждения, «Иванов за месяц уже взял…») — пропускаются.
     """
+    overrides = overrides or {}
     msgs = sorted(messages, key=lambda m: (str(m.get("at") or ""), str(m.get("key"))))
     period_by_key: dict[str, str] = {}
     entries: list[dict[str, Any]] = []
     unknown: list[dict[str, Any]] = []
     unresolved: list[dict[str, Any]] = []
+    reports: list[dict[str, Any]] = []
     for msg in msgs:
         text = str(msg.get("text") or "")
         posted = local_date(msg["at"])
         own = header_period(text, posted)
-        period = own
+        forced = overrides.get(str(msg["key"]))
+        period = forced or own
         is_reply = bool(msg.get("reply_to") or msg.get("reply_text"))
+        if period:
+            reports.append(
+                {
+                    "key": str(msg["key"]),
+                    "at": msg["at"],
+                    "text": text[:300],
+                    "header": own,
+                    "period": period,
+                    "forced": bool(forced),
+                    "reply": is_reply,
+                    "options": period_options(posted, own),
+                }
+            )
         if period is None and is_reply:
             parent = msg.get("reply_to")
             if parent and str(parent) in period_by_key:
@@ -194,7 +239,50 @@ def extract_entries(messages: list[dict[str, Any]], masters: list[dict[str, Any]
                     "line": ln["line"],
                 }
             )
-    return {"entries": entries, "unknown": unknown, "unresolved": unresolved}
+    return {"entries": entries, "unknown": unknown, "unresolved": unresolved, "reports": reports}
+
+
+def repeated_reports(parsed: dict[str, Any], since: str | None = None) -> list[dict[str, Any]]:
+    """Новые отчёты с заголовком периода, по которому отчёт уже был (вероятно, Аля ошиблась в заголовке).
+
+    Ответы на сообщения (досылки, исправления) и сообщения с выбранным вручную периодом не проверяются.
+    since: проверяем только сообщения позже (последний зафиксированный пересчёт).
+    → [{key, at, period, first_at, masters, suggest}]
+    """
+    first: dict[str, dict[str, Any]] = {}
+    out: list[dict[str, Any]] = []
+    for r in parsed.get("reports") or []:
+        header = r.get("header")
+        if not header or r.get("forced") or r.get("reply") or header not in first:
+            first.setdefault(r["period"], r)
+            continue
+        if since and str(r["at"]) <= since:
+            continue
+        masters = {e["master_id"] for e in parsed.get("entries") or [] if e["key"] == r["key"] and e.get("amount") is not None}
+        if not masters:
+            continue
+        latest = max((p for p in first if p <= period_of_date(local_date(r["at"]))), default=header)
+        out.append(
+            {
+                "key": r["key"],
+                "at": r["at"],
+                "period": header,
+                "first_at": first[header]["at"],
+                "masters": len(masters),
+                "suggest": next_period(latest),
+            }
+        )
+    return out
+
+
+def repeated_text(x: dict[str, Any]) -> str:
+    day = lambda iso: local_date(iso).strftime("%d.%m")  # noqa: E731
+    label = period_label(x["period"])
+    return (
+        f"Отчёт Али от {day(x['at'])} озаглавлен «ЗВІТ {label[:5]}», но отчёт за {label} уже был {day(x['first_at'])}: "
+        f"суммы за этот период заменены у {x['masters']} мастеров. Возможно, это отчёт за {period_label(x['suggest'])} — "
+        "выберите период в блоке «Отчёты Али»"
+    )
 
 
 def latest_amounts(entries: list[dict[str, Any]], until: str | None = None) -> dict[str, dict[str, int]]:

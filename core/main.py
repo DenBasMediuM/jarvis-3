@@ -1063,6 +1063,17 @@ async def salary_recount() -> dict[str, Any]:
     return await _salary_call(_salary().recount())
 
 
+class SalaryPeriodBody(BaseModel):
+    key: str                   # сообщение Али (tg98 / imp21)
+    period: str | None = None  # ГГГГ-ММ-ДД начала периода; пусто — как в заголовке
+
+
+@app.post("/api/salary/period")
+async def salary_period(body: SalaryPeriodBody) -> dict[str, Any]:
+    """Период для сообщения Али вручную (ошибка в заголовке «ЗВІТ …») и пересчёт."""
+    return await _salary_call(_salary().set_period(body.key, body.period))
+
+
 # ---------- Сведение касс (журналы из чатов касс без копирования) ----------
 def _cash_auto() -> CashAutoService:
     if not cash_auto_service:
