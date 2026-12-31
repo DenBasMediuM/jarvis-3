@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-12-31T07:26:35.677416+00:00",
+  "exported_at": "2026-12-31T08:00:57.265645+00:00",
   "title": "КПД филиалов",
   "branches": [
     {
@@ -30,8 +30,8 @@
       "gross_profit": 346492.0,
       "net_profit": 28415.0,
       "expense": -318077.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 107,
+      "return_rate": 0.4147
     },
     {
       "year": 2026,
@@ -41,8 +41,8 @@
       "gross_profit": 44850.0,
       "net_profit": -10930.0,
       "expense": -55780.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 24,
+      "return_rate": 0.4528
     },
     {
       "year": 2026,
@@ -52,8 +52,8 @@
       "gross_profit": 197770.0,
       "net_profit": 21577.0,
       "expense": -176193.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 74,
+      "return_rate": 0.3756
     },
     {
       "year": 2026,
@@ -63,8 +63,8 @@
       "gross_profit": 333025.0,
       "net_profit": 73202.0,
       "expense": -259823.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 92,
+      "return_rate": 0.424
     },
     {
       "year": 2026,
@@ -74,8 +74,8 @@
       "gross_profit": 41560.0,
       "net_profit": 1330.0,
       "expense": -40230.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 25,
+      "return_rate": 0.6098
     },
     {
       "year": 2026,
@@ -85,8 +85,8 @@
       "gross_profit": 228607.0,
       "net_profit": 41640.0,
       "expense": -186967.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 75,
+      "return_rate": 0.3886
     },
     {
       "year": 2026,
@@ -96,8 +96,8 @@
       "gross_profit": 416113.0,
       "net_profit": 68986.0,
       "expense": -347127.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 70,
+      "return_rate": 0.3302
     },
     {
       "year": 2026,
@@ -107,8 +107,8 @@
       "gross_profit": 47850.0,
       "net_profit": -2216.0,
       "expense": -50066.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 28,
+      "return_rate": 0.5385
     },
     {
       "year": 2026,
@@ -118,8 +118,8 @@
       "gross_profit": 262655.0,
       "net_profit": 53050.0,
       "expense": -209605.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 63,
+      "return_rate": 0.3351
     },
     {
       "year": 2026,
@@ -129,8 +129,8 @@
       "gross_profit": 345222.0,
       "net_profit": 60631.99,
       "expense": -284590.01,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 63,
+      "return_rate": 0.358
     },
     {
       "year": 2026,
@@ -140,8 +140,8 @@
       "gross_profit": 47687.0,
       "net_profit": -2340.0,
       "expense": -50027.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 26,
+      "return_rate": 0.4333
     },
     {
       "year": 2026,
@@ -151,8 +151,8 @@
       "gross_profit": 189087.0,
       "net_profit": 667.0,
       "expense": -188420.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 63,
+      "return_rate": 0.2917
     },
     {
       "year": 2026,
@@ -162,8 +162,8 @@
       "gross_profit": 327899.0,
       "net_profit": 55907.0,
       "expense": -271992.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 86,
+      "return_rate": 0.3629
     },
     {
       "year": 2026,
@@ -173,8 +173,8 @@
       "gross_profit": 58700.0,
       "net_profit": -6061.0,
       "expense": -64761.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 24,
+      "return_rate": 0.4528
     },
     {
       "year": 2026,
@@ -184,8 +184,8 @@
       "gross_profit": 265740.0,
       "net_profit": 71197.0,
       "expense": -194543.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 47,
+      "return_rate": 0.2423
     },
     {
       "year": 2026,
@@ -195,8 +195,8 @@
       "gross_profit": 308406.0,
       "net_profit": 63107.0,
       "expense": -245299.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 80,
+      "return_rate": 0.3587
     },
     {
       "year": 2026,
@@ -206,8 +206,8 @@
       "gross_profit": 29475.0,
       "net_profit": 3835.0,
       "expense": -25640.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 45,
+      "return_rate": 0.6618
     },
     {
       "year": 2026,
@@ -217,8 +217,8 @@
       "gross_profit": 290367.0,
       "net_profit": 122013.0,
       "expense": -168354.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 78,
+      "return_rate": 0.3451
     },
     {
       "year": 2026,
@@ -228,8 +228,8 @@
       "gross_profit": 410071.0,
       "net_profit": 109517.0,
       "expense": -300554.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 93,
+      "return_rate": 0.3563
     },
     {
       "year": 2026,
@@ -239,8 +239,8 @@
       "gross_profit": 44537.0,
       "net_profit": 910.0,
       "expense": -43627.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 25,
+      "return_rate": 0.3906
     },
     {
       "year": 2026,
@@ -250,8 +250,8 @@
       "gross_profit": 286044.0,
       "net_profit": 68827.0,
       "expense": -217217.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 68,
+      "return_rate": 0.2969
     },
     {
       "year": 2026,
@@ -261,8 +261,8 @@
       "gross_profit": 400183.0,
       "net_profit": 109722.0,
       "expense": -290461.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 108,
+      "return_rate": 0.4106
     },
     {
       "year": 2026,
@@ -272,8 +272,8 @@
       "gross_profit": 50000.0,
       "net_profit": 6500.0,
       "expense": -43500.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 29,
+      "return_rate": 0.5273
     },
     {
       "year": 2026,
@@ -283,8 +283,8 @@
       "gross_profit": 335555.0,
       "net_profit": 92494.0,
       "expense": -243061.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 84,
+      "return_rate": 0.3294
     },
     {
       "year": 2026,
@@ -294,8 +294,8 @@
       "gross_profit": 373185.0,
       "net_profit": 94137.0,
       "expense": -279048.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 114,
+      "return_rate": 0.4222
     },
     {
       "year": 2026,
@@ -305,8 +305,8 @@
       "gross_profit": 32150.0,
       "net_profit": 250.0,
       "expense": -31900.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 18,
+      "return_rate": 0.6207
     },
     {
       "year": 2026,
@@ -316,8 +316,8 @@
       "gross_profit": 305105.0,
       "net_profit": 117223.0,
       "expense": -187882.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 96,
+      "return_rate": 0.3466
     },
     {
       "year": 2026,
@@ -327,8 +327,8 @@
       "gross_profit": 364717.0,
       "net_profit": 144078.0,
       "expense": -220639.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 112,
+      "return_rate": 0.4609
     },
     {
       "year": 2026,
@@ -338,8 +338,8 @@
       "gross_profit": 11550.0,
       "net_profit": -500.0,
       "expense": -12050.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 18,
+      "return_rate": 0.4737
     },
     {
       "year": 2026,
@@ -349,8 +349,8 @@
       "gross_profit": 286987.01,
       "net_profit": 104587.01,
       "expense": -182400.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 103,
+      "return_rate": 0.3665
     },
     {
       "year": 2026,
@@ -360,8 +360,8 @@
       "gross_profit": 395518.0,
       "net_profit": 121821.0,
       "expense": -273697.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 103,
+      "return_rate": 0.4498
     },
     {
       "year": 2026,
@@ -371,8 +371,8 @@
       "gross_profit": 23750.0,
       "net_profit": 2580.0,
       "expense": -21170.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 16,
+      "return_rate": 0.4571
     },
     {
       "year": 2026,
@@ -382,8 +382,8 @@
       "gross_profit": 319764.0,
       "net_profit": 82709.0,
       "expense": -237055.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 85,
+      "return_rate": 0.3172
     },
     {
       "year": 2026,
@@ -393,8 +393,8 @@
       "gross_profit": 441898.0,
       "net_profit": 154061.0,
       "expense": -287837.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 66,
+      "return_rate": 0.322
     },
     {
       "year": 2026,
@@ -404,8 +404,8 @@
       "gross_profit": 16330.0,
       "net_profit": -1700.0,
       "expense": -18030.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 7,
+      "return_rate": 0.2917
     },
     {
       "year": 2026,
@@ -415,8 +415,8 @@
       "gross_profit": 378596.0,
       "net_profit": 150330.0,
       "expense": -228266.0,
-      "refusals": 0,
-      "return_rate": 0.0
+      "refusals": 52,
+      "return_rate": 0.2464
     }
   ],
   "charts": {
@@ -617,18 +617,18 @@
         "branch_id": "karetn",
         "color": "#0f6e56",
         "data": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          41.47,
+          42.4,
+          33.02,
+          35.8,
+          36.29,
+          35.87,
+          35.63,
+          41.06,
+          42.22,
+          46.09,
+          44.98,
+          32.2
         ]
       },
       {
@@ -636,18 +636,18 @@
         "branch_id": "seged",
         "color": "#1a5f8a",
         "data": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          37.56,
+          38.86,
+          33.51,
+          29.17,
+          24.23,
+          34.51,
+          29.69,
+          32.94,
+          34.66,
+          36.65,
+          31.72,
+          24.64
         ]
       },
       {
@@ -655,18 +655,18 @@
         "branch_id": "levitan",
         "color": "#8a4b1a",
         "data": [
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0,
-          0.0
+          45.28,
+          60.98,
+          53.85,
+          43.33,
+          45.28,
+          66.18,
+          39.06,
+          52.73,
+          62.07,
+          47.37,
+          45.71,
+          29.17
         ]
       }
     ]
