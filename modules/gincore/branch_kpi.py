@@ -141,6 +141,27 @@ def parse_pnl_tfoot(html: str) -> dict[str, float | None]:
     return {"net_profit": net, "gross_profit": gross, "expense": expense}
 
 
+_FOOTER_RE = re.compile(r"Всего(?:\s+записей)?:\s*(\d[\d\s\xa0]*)")
+
+
+def orders_footer_total(html: str) -> int | None:
+    """Число из подвала списка ремонтов CRM: «Всего записей: 103» (старый вид — «Всего: 103»); нет подвала — None."""
+    m = _FOOTER_RE.search(html or "")
+    return int(re.sub(r"\D", "", m.group(1))) if m else None
+
+
+def refusals_from_page(html: str) -> int:
+    """Отказы из первой страницы фильтра: подвал «Всего записей»; пустой список без подвала — 0.
+    Строки есть, а подвала нет — ошибка (раньше тут молча получался 0)."""
+    total = orders_footer_total(html)
+    if total is not None:
+        return total
+    soup = BeautifulSoup(html or "", "lxml")
+    if soup.select("table.table-of-repair-orders tbody tr td"):
+        raise GincoreError("В списке отказов CRM нет подписи «Всего записей» — число отказов не прочитать")
+    return 0
+
+
 def return_rate(refusals: int | None, acceptances: int | None) -> float | None:
     if acceptances is None or refusals is None:
         return None
@@ -321,9 +342,10 @@ class BranchKpiService:
                 "dt": to_gincore_date(date_to),
                 "dep": dep,
                 "st": REFUSAL_STATUSES,
-            }
+            },
+            include_html=True,
         )
-        return int(meta.get("count") or 0)
+        return refusals_from_page(meta.get("html") or "")
 
     async def export_pages_snapshot(self) -> dict[str, Any]:
         from modules.gincore.branch_kpi_export import (

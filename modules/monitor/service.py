@@ -24,7 +24,7 @@ STATE_KEY = "monitor_state"  # {last_day, last_old_at}
 DAILY_WINDOW_DAYS = 2  # вчера и сегодня
 FIRST_WINDOW_DAYS = 14  # первый запуск — две недели истории
 OLD_EVERY_DAYS = 7
-PAGE_PAUSE_S = 0.4
+PAGE_PAUSE_S = 1.0  # между запросами к Gincore — не чаще раза в секунду
 UPLOAD_CHUNK = 500
 
 READY_STATUSES = "35"  # «Готов» — ждут клиента
@@ -96,7 +96,7 @@ class MonitorService:
                 rows = parse_quality_list_rows(meta.get("html") or "")
                 new = {r["order_id"] for r in rows} - ids
                 ids |= new
-                await asyncio.sleep(0.25)
+                await asyncio.sleep(PAGE_PAUSE_S)
                 if not new or len(rows) < 20:
                     break
             return ids
@@ -173,7 +173,7 @@ class MonitorService:
             window = DAILY_WINDOW_DAYS if state.get("last_day") else FIRST_WINDOW_DAYS
             since = today - timedelta(days=window - 1)
             if include_old is None:
-                # первый запуск — без старых (~35 мин); дальше раз в неделю или по кнопке
+                # первый запуск — без старых (~50 мин); дальше раз в неделю или по кнопке
                 last_old = state.get("last_old_at")
                 include_old = bool(last_old) and (datetime.now(timezone.utc) - datetime.fromisoformat(last_old)).days >= OLD_EVERY_DAYS
                 if not last_old:

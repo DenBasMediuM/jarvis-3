@@ -9,7 +9,7 @@ const esc = (s) =>
 
 const GAP_MIN = 45; // «без следов» внутри смены
 // Цвет — по семейству (одинаково на шкале, в списке и в фильтрах): звонки зелёные (входящий темнее),
-// Gincore и отзывы фиолетовые, Telegram голубой, витрина малиновая, не отвечено красное.
+// Gincore фиолетовый, Telegram голубой, витрина (и звонки «Сбора отзывов») малиновая, не отвечено красное.
 const C_CALL_IN = "#15803d";
 const C_CALL_OUT = "#6cb33f";
 const C_GINCORE = "#7a5af8";
@@ -23,7 +23,7 @@ const KINDS = {
   comment: { label: "Комментарий", color: C_GINCORE },
   comment_private: { label: "Внутр. комментарий", color: C_GINCORE },
   sms: { label: "SMS", color: C_GINCORE },
-  review_call: { label: "Звонок по отзыву", color: C_GINCORE },
+  review_call: { label: "Звонок по отзыву", color: C_VITRINE },
   call_in: { label: "Входящий", color: C_CALL_IN },
   call_out: { label: "Исходящий", color: C_CALL_OUT },
   call_missed: { label: "Не отвечено", color: "#dc2626" },
@@ -33,9 +33,9 @@ const KINDS = {
 // На шкале — 4 семейства событий, у каждого своя дорожка (виды различаются в подсказке и в списке).
 const FAMILY = {
   call: { label: "Звонки", color: C_CALL_IN },
-  gincore: { label: "Gincore и отзывы", color: C_GINCORE },
+  gincore: { label: "Gincore", color: C_GINCORE },
   telegram: { label: "Telegram", color: C_TG },
-  vitrine: { label: "Витрина", color: C_VITRINE },
+  vitrine: { label: "Витрина и отзывы", color: C_VITRINE },
 };
 const LANES = ["call", "gincore", "telegram", "vitrine"];
 // Масштаб сегодняшней шкалы: «now» — до «сейчас + 1 ч», «day» — весь день.
@@ -47,11 +47,13 @@ let SCALE = (() => {
     return "now";
   }
 })();
-const familyOf = (e) => (isCall(e) ? "call" : e.source === "telegram" ? "telegram" : e.source === "vitrine" ? "vitrine" : "gincore");
+// Звонки «Сбора отзывов» отмечаются на витрине — их дорожка «Витрина»
+const familyOf = (e) =>
+  isCall(e) ? "call" : e.source === "telegram" ? "telegram" : e.source === "vitrine" || e.kind === "review_call" ? "vitrine" : "gincore";
 const SUMMARY_GROUPS = [
   ["Звонки", "call", [["call_in", "Вх."], ["call_out", "Исх."], ["@talk", "Разговор"]]],
-  ["Заказы", "gincore", [["accepted", "Приём."], ["issued", "Выдачи"], ["status", "Статусы"], ["master", "Мастер"], ["comment+comment_private", "Коммент."], ["sms", "SMS"], ["review_call", "Отзывы"]]],
-  ["Связь", "telegram", [["tg_message", "TG"], ["vitrine_action", "Витрина"]]],
+  ["Заказы", "gincore", [["accepted", "Приём."], ["issued", "Выдачи"], ["status", "Статусы"], ["master", "Мастер"], ["comment+comment_private", "Коммент."], ["sms", "SMS"]]],
+  ["Связь", "telegram", [["tg_message", "TG"], ["vitrine_action", "Витрина"], ["review_call", "Отзывы"]]],
 ];
 const TG_KIND = { text: "текст", photo: "фото", video: "видео", voice: "голосовое", video_note: "кружок", document: "файл", audio: "аудио", sticker: "стикер", animation: "GIF", poll: "опрос" };
 

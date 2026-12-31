@@ -3,7 +3,9 @@ from modules.gincore.branch_kpi import (
     label_to_year_month,
     months_ytd,
     parse_branch_chart,
+    orders_footer_total,
     parse_pnl_tfoot,
+    refusals_from_page,
     return_rate,
 )
 
@@ -66,3 +68,18 @@ def test_return_rate():
     assert return_rate(25, 53) == round(25 / 53, 4)
     assert return_rate(0, 0) is None
     assert return_rate(10, None) is None
+
+
+def test_refusals_from_crm_footer():
+    """Подвал CRM — «Всего записей: N» (раньше искали «Всего: N» и всегда получали 0)."""
+    import pytest
+
+    from modules.gincore.client import GincoreError
+
+    page = '<table class="table-of-repair-orders"><tbody><tr><td>1</td></tr></tbody></table><div>Всего записей: 1\xa0103</div>'
+    assert orders_footer_total(page) == 1103
+    assert refusals_from_page(page) == 1103
+    assert orders_footer_total("Всего: 42") == 42
+    assert refusals_from_page('<table class="table-of-repair-orders"><tbody></tbody></table>') == 0
+    with pytest.raises(GincoreError):
+        refusals_from_page('<table class="table-of-repair-orders"><tbody><tr><td>1</td></tr></tbody></table>')
